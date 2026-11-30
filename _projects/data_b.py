@@ -135,7 +135,7 @@ PROJECTS = [
         ],
         "repo": None,
         "repo_public": False,
-        "links": [],
+        "links": [("The one-sentence model: explainer and code", "/learn/small-llm-from-scratch/"), ("14-step walkthrough", "/learn/small-llm-from-scratch/walkthrough/")],
         "good_first": [
             "Write the table-driven round-trip test cases for the step 2 tokenizer.",
             "Draw the token-count comparison table: GPT-2 tokenizer versus ours on the same sentences.",
