@@ -5,6 +5,7 @@
 Two pages and three downloads:
   /learn/small-llm-from-scratch/             the explainer and the project details
   /learn/small-llm-from-scratch/walkthrough/ 14 screens, one step at a time
+  /learn/small-llm-from-scratch/inference/   serving the toy, with a zip of toy/inference
   one_sentence_llm.py, bigram.py, get_tinystories.py   copied unchanged from the model repo
 
 The model code and the walkthrough come from the LearnLLMStack repo (private), so this page is the
@@ -16,6 +17,7 @@ import importlib.util
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,7 +87,7 @@ def overview():
 </div>
 <p class="corpus">{E(CORPUS)}</p>
 <p>That line is the whole training text. The model has the same kinds of parts as a large one: a tokenizer, a transformer, a training loop and a writing loop. Only the sizes differ.</p>
-<p><a class="big-cta" href="{BASE}walkthrough/">Walk through it in 14 steps</a><a class="big-cta alt" href="#run">Run it yourself</a></p>
+<p><a class="big-cta" href="{BASE}walkthrough/">Walk through it in 14 steps</a><a class="big-cta alt" href="{BASE}inference/">Then serve it: inference</a><a class="big-cta alt" href="#run">Run it yourself</a></p>
 <div class="strip">{strip}</div>
 """ + sec("text", "1 · The text", f"""
 <p>A model learns only from the text it is given. Here that is {len(CORPUS)} characters. With so little, you can check every number by eye, and you can see exactly where the model's knowledge ends.</p>""") + sec(
@@ -156,6 +158,39 @@ def overview():
                    f"{wb.SITE}{BASE}", body, CSS)
 
 
+def inference():
+    rows = lambda head, *r: table(head, [list(x) for x in r])
+
+    def sec(title, body):
+        return f'<section class="s"><h2>{title}</h2>{body}</section>'
+    eng = (SRC / "toy/inference/engine.py").read_text()
+    mod = (SRC / "toy/inference/model.py").read_text()
+    body = f"""<p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › <a href="{BASE}">Small model from scratch</a> › Inference</p>
+<div class="hero" style="padding-top:20px"><h1>Serving the tiny model</h1>
+<p class="thesis">Training makes the model. Inference is running it. Here the one-sentence model is saved, loaded, sampled, cached, batched, served over HTTP, squeezed into fewer bits and timed.</p></div>
+<div class="note"><p><strong>Two networks.</strong> Behaviour is shown on the trained toy (22,112 parameters: one end marker more than on the <a href="{BASE}">first page</a>). The toy is too small to time, so speed uses the same code with a larger network and random weights (width 256, 4 blocks). It writes nonsense but costs the same to run. Measured on an Apple M2 laptop; treat speeds as rough.</p></div>
+""" + sec("1 · Save and load", "<p>Training and inference become separate programs. The model file holds three things: the shape, the tokenizer rules and the weights.</p>" + code(cut(mod, "def save(path", "def untrained"))
+    ) + sec("2 · Sampling", "<p><strong>Temperature</strong> controls how adventurous the choice is. <strong>Top-p</strong> throws away the unlikely tail before choosing. Chances for the token after “the cat”:</p>"
+        + rows(["Temperature", "Chance of “␣sat”", "Tokens kept by top-p 0.9"], ["0.5", "100%", "1 of 269"], ["1.0", "98.9%", "1 of 269"], ["3.0", "13.0%", "232 of 269"], ["8.0", "1.5%", "241 of 269"])
+        + "<p>At temperature 2 the toy writes broken text. At temperature 2 with top-p 0.5 it is nearly correct again.</p>" + code(cut(eng, "def chances", "def pick"))
+    ) + sec("3 · Knowing when to stop", "<p>One extra lesson teaches the model to produce an end marker after the full stop. A reply then reports why it ended: <code>stop</code> (the model finished) or <code>length</code> (it ran out of room). Given “the dog”, which it never saw, the toy never finds its end.</p>"
+    ) + sec("4 · KV cache: do not redo old work", "<p>Without a cache, every new token pushes the whole text through the model again: 276 positions for our sentence. With it, each position goes through once: 23. The cost is memory.</p>"
+        + rows(["New tokens", "Cache off (tokens/s)", "Cache on (tokens/s)", "Speed-up", "Cache memory"], ["50", "~350", "~1,240", "3.5×", "400 KB"], ["200", "~210", "~1,080", "5×", "1.6 MB"], ["500", "~104", "~940", "9×", "4 MB"])
+    ) + sec("5 · Batching and a server", "<p>A server accepts requests over HTTP, streams tokens back and lets several requests share each pass through the model. Sixteen users at once:</p>"
+        + rows(["Server", "Median wait for first token", "Total tokens/s"], ["One request at a time", "~290 ms", "~1,090"], ["Batches of up to 16", "70 to 160 ms", "~1,900 to 2,400"])
+        + "<p>With one or four users, batching gave no gain. This is simple static batching: a newcomer waits for the running batch to finish.</p>" + code(cut(eng, "@torch.inference_mode()\ndef generate_batch", "def main"))
+    ) + sec("6 · Fewer bits per weight", rows(["Bits", "Size of weights", "Loss", "Writes the sentence?"], ["32", "86.4 KB", "0.008", "yes"], ["16", "44.1 KB", "0.008", "yes"], ["8", "23.0 KB", "0.008", "yes"], ["4", "12.5 KB", "0.015", "yes"], ["3", "9.8 KB", "0.311", "no"], ["2", "7.2 KB", "3.115", "no"])
+        + "<p>This saves storage only; the maths still runs in 32 bits. Recalling one memorised sentence is an easy test.</p>"
+    ) + sec("7 · Where the time goes", rows(["Work", "CPU", "Mac GPU"], ["Reading a 256-token prompt, per token", "0.037 ms", "0.023 ms"], ["Writing one token", "~1.35 ms", "~3.3 to 3.9 ms"])
+        + "<p>Attention takes the largest share. For one user and one token the GPU is slower, because the work is too small to repay the cost of sending it there.</p>"
+    ) + sec("What a real serving system adds", "<p>Continuous batching, careful management of cache memory, reuse of shared prompt beginnings, faster attention code, several GPUs, and around all of it: access keys, rate limits and safety checks. None of these is here yet.</p>"
+    ) + sec("Run it", f"""{code("pip install torch" + chr(10) + "python train.py" + chr(10) + "python engine.py" + chr(10) + "python -m unittest -v test_inference.py")}
+<p><a class="big-cta" href="{BASE}toy-inference.zip" download>Download all the files (zip)</a></p>""")
+    return wb.page("LLM Inference from Scratch",
+                   "Run a tiny language model: save and load, temperature and top-p, KV cache, batching, an HTTP server, quantization and profiling, with measured results.",
+                   f"{wb.SITE}{BASE}inference/", body, CSS)
+
+
 def walkthrough():
     src = (SRC / "toy/walkthrough.html").read_text()
     css = src[src.index("*{box-sizing"):src.index("</style>")]
@@ -212,6 +247,12 @@ def main():
     (OUT / "walkthrough").mkdir(parents=True, exist_ok=True)
     (OUT / "index.html").write_text(overview())
     (OUT / "walkthrough" / "index.html").write_text(walkthrough())
+    (OUT / "inference").mkdir(exist_ok=True)
+    (OUT / "inference" / "index.html").write_text(inference())
+    with zipfile.ZipFile(OUT / "toy-inference.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted((SRC / "toy/inference").glob("*")):
+            if f.suffix in (".py", ".md"):     # fixed date, so an unchanged file gives an unchanged zip
+                z.writestr(zipfile.ZipInfo(f"toy-inference/{f.name}", (2026, 12, 1, 0, 0, 0)), f.read_text())
     for f in FILES:
         shutil.copyfile(SRC / f, OUT / Path(f).name)
     print("wrote", OUT)
