@@ -78,6 +78,7 @@ def body():
         ("owasp", "OWASP LLM Top 10", "how apps get attacked"),
         ("euact", "EU AI Act", "the law"),
         ("iso", "ISO/IEC 42001", "proving it, every year"),
+        ("data", "Training data", "who must disclose it"),
         ("certs", "Certifications", "which, cost, format"),
         ("build", "Learn by building", "seven small projects")])
     return f"""<p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › <a href="/learn/ai-governance/">AI governance</a> › The frameworks, summarised</p>
@@ -213,6 +214,45 @@ def body():
         ]) + """
 <p>Annex B gives guidance for putting each control in place. Annexes C and D list typical objectives, risk sources and sectors. Related standards: ISO/IEC 23894 (AI risk management), ISO/IEC 42005 (AI impact assessment) and ISO/IEC 42006 (rules for the bodies that certify).</p>
 <div class="warn"><p><strong>No PDF here.</strong> ISO/IEC 42001 is sold by ISO and national standards bodies, and copying it is not allowed. You can buy it from <a href="https://www.iso.org/standard/81230.html">iso.org</a>, and ISO's <a href="https://www.iso.org/obp/ui/en/#iso:std:iso-iec:42001:ed-1:v1:en">Online Browsing Platform</a> shows the opening sections free. For learning, the clause and Annex A outline above is enough; buy the text when you implement or audit it.</p></div>""") + sec(
+        "data", "Across all five: where did the training data come from?", """
+<div class="minute"><strong>In one minute.</strong> Every one of these documents asks you to know where an AI system's data came from and whether it can be trusted. This is called <strong>data provenance</strong>. Model makers disclose it only partly, and the model itself cannot tell you. You have to get it from the maker's documents, or choose a model whose data is published.</div>
+<h3>Where it is written</h3>""" + table(
+        ["Document", "Where", "What it asks"], [
+            ["EU AI Act", "Article 53(1)(d)", "Every maker of a general-purpose model must \"draw up and make publicly available a sufficiently detailed summary about the content used for training\", using a template from the EU AI Office"],
+            ["", "Article 53(1)(c)", "A policy to respect copyright, including website owners who opt out of text and data mining"],
+            ["", "Article 10(2)(b)", "For high-risk systems, record \"data collection processes and the origin of data\", and for personal data, the purpose it was first collected for"],
+            ["NIST AI 600-1", "Risks 4, 10 and 12, and many actions", "Track where data came from, its licence and how it was changed. The word \"provenance\" appears 67 times"],
+            ["OWASP LLM Top 10", "LLM03 and LLM04", "A model or dataset whose origin you cannot check is a supply-chain and poisoning risk"],
+            ["ISO/IEC 42001", "Annex A.7, data for AI systems", "Controls on getting data, its quality and its provenance, with records kept"],
+        ]) + """
+<h3>Do model makers make it transparent?</h3>""" + table(
+        ["Kind of model", "Examples", "What you can see about the data"], [
+            ["Closed", "GPT, Claude, Gemini", "General categories only: public web data, licensed data, synthetic data, and user data where allowed. The EU training-content summary adds the main sources, but not a full list of datasets"],
+            ["Open weights", "Llama, Qwen, Mistral, Gemma", "You can download the model, but the data is usually still secret. Open weights do not mean open data"],
+            ["Fully open", "OLMo (its Dolma dataset), Pythia (The Pile), BLOOM, SmolLM (FineWeb), Apertus", "The data, the code and the training recipe are all published, so you can check the data yourself"],
+        ]) + """
+<p>Stanford's <a href="https://crfm.stanford.edu/fmti/">Foundation Model Transparency Index</a> has found again and again that training data is the area big model makers disclose least. The usual reasons are competition and copyright lawsuits.</p>
+<div class="warn"><p><strong>The model cannot tell you.</strong> Ask a model "what were you trained on?" and you get a guess, which may be invented. A model keeps no record of its sources. Our <a href="/learn/small-llm-from-scratch/">one-sentence model</a> has no idea that it learned from one sentence. Transparency comes from documents the maker writes, never from the model's own answers.</p></div>
+<h3>How to trust a model whose data you cannot see</h3>
+<ol>
+<li><strong>Documents:</strong> the model card, the system card, and the EU training-content summary.</li>
+<li><strong>Contract:</strong> some large providers promise to defend customers who are sued over copyright in the model's output. Read the conditions.</li>
+<li><strong>Audits:</strong> an ISO/IEC 42001 or SOC 2 certificate shows that a process exists. It does not show what the data was.</li>
+<li><strong>Your own tests:</strong> check for leaked benchmark answers, memorised private text and biased behaviour. The model's behaviour is evidence you can collect yourself.</li>
+</ol>
+<p>If knowing the data is a hard rule, as in some regulated work or when making a research claim, choose a fully open model.</p>
+<h3>A data card: being transparent about your own data</h3>
+<p>When you train or tune a model, write a short <strong>data card</strong> beside it. It answers the questions these documents ask, in one page:</p>""" + table(
+        ["Field", "Example: the TinyStories file used in our small model"], [
+            ["Name and source", "TinyStories, validation file, from <a href=\"https://huggingface.co/datasets/roneneldan/TinyStories\">huggingface.co/datasets/roneneldan/TinyStories</a>"],
+            ["Who made it, and how", "Researchers at Microsoft. The stories were <em>written by GPT-3.5 and GPT-4</em>, so this data itself came from other models"],
+            ["Licence", "CDLA-Sharing-1.0, as stated on the dataset page"],
+            ["Fingerprint", "The SHA-256 hash of the exact file, so anyone can confirm it is the same one"],
+            ["What was done to it", "Nothing removed; the first 90% used for training, the last 10% held back for testing"],
+            ["Personal data", "None expected: invented children's stories"],
+            ["Known limits", "Simple English only; the vocabulary of small children; any bias of the models that wrote it"],
+        ]) + """
+<p>Even a tiny "own" model depends on someone else's model through its data. That is the value chain risk, number 12 in NIST's list, in its smallest form.</p>""") + sec(
         "certs", "Certifications", """
 <p>No certificate is needed to do this work, and projects prove more. One governance certificate is still worth having, because hiring managers and buyers recognise it.</p>""" + table(
         ["Certificate", "Body", "What it proves", "Prerequisite", "Verdict"], [
@@ -247,7 +287,7 @@ def body():
             ["G1", "<strong>OWASP attack suite</strong>: one test per item, run against a small LLM app you own, using promptfoo's red-team mode or garak", "OWASP LLM Top 10", GO],
             ["G2", "<strong>EU AI Act classifier</strong>: a fixed question flow that returns the tier and the duties with article numbers. No LLM inside", "EU AI Act", GO],
             ["G3", "<strong>Guardrail gateway</strong> in front of a model server: hide personal data, catch prompt injection, rate and cost limits, with counts on a metrics page", "OWASP 01, 02, 10; NIST Manage", GO],
-            ["G4", "<strong>Model card and system card</strong> for a small model, with the 12 NIST generative AI risks answered", "NIST AI 600-1; EU AI Act Article 53", GO],
+            ["G4", "<strong>Model card, system card and <a href=\"#data\">data card</a></strong> for a small model: the 12 NIST generative AI risks answered, and where every byte of training data came from, with its licence and SHA-256 fingerprint", "NIST AI 600-1; EU AI Act Articles 10 and 53; ISO/IEC 42001 A.7", GO],
             ["G5", "<strong>Safety test</strong>: run the Do-Not-Answer set on three open models with Inspect", "NIST Measure", GO],
             ["G6", "<strong>Fairness check</strong> on a small loan classifier with Fairlearn", "EU AI Act Article 10; responsible AI", MAYBE],
             ["G7", "<strong>Statement of Applicability</strong> for an imagined company: the 38 controls, each marked applies or not, with evidence", "ISO/IEC 42001", GO],
