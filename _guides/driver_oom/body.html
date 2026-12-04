@@ -1,0 +1,135 @@
+<p class="verify">How Spark behaves here is general knowledge of Apache Spark 3.x, checked on a real run of PySpark {{SPARK}} in local mode (s6). Databricks messages and defaults are from experience, not re-checked against today's docs. See the "Not confirmed" list at the bottom.</p>
+
+<section id="s1"><p class="eyebrow">The idea</p><h2>One driver, many executors</h2>
+<p>A Spark application has one <b>driver</b> and many <b>executors</b>. The driver is the coordinator: it runs your notebook or script, turns your code into a plan, splits the plan into tasks and hands the tasks out. The executors do the heavy work: they read files, filter, join, aggregate and write, each on its own slice of the data (a <b>partition</b>).</p>
+<p>The data is meant to stay spread across the executors from start to finish. Trouble starts when your code asks for the data to come <b>back</b> to the driver. The driver is a single machine with a single memory. Ten executors can hold ten times more than it can.</p>
+{{FLOW}}
+<div class="box"><p><b>The one-line rule.</b> Anything that turns a distributed DataFrame into a local Python or Java object (a list, a dict, a pandas DataFrame, a broadcast hash table) lands in the driver's memory, all at once. If it is bigger than the driver, the driver dies. Writing to storage and aggregating on the cluster do not have this problem.</p></div></section>
+
+<section id="s2"><p class="eyebrow">Two ways to fail</p><h2>The guard, and the crash</h2>
+<p>Spark has a safety catch called <code>spark.driver.maxResultSize</code> (default 1 GB). Every action adds up the size of the results its tasks send back. When the total goes over the limit, Spark stops the job before the driver fills up. You get a clean error and the driver stays alive.</p>
+<p>When the guard is off (<code>0</code>), set too high, or not involved at all, the driver keeps loading until its memory is gone. Then you get the real <code>java.lang.OutOfMemoryError</code>, and the driver usually dies, taking every running job and notebook with it.</p>
+<div class="tw"><table class="t">
+<tr><th></th><th>The guard trips</th><th>Real out of memory</th></tr>
+<tr><td>Message</td><td><code>Total size of serialized results of N tasks (X MiB) is bigger than spark.driver.maxResultSize (Y MiB)</code></td><td><code>java.lang.OutOfMemoryError: Java heap space</code> or <code>GC overhead limit exceeded</code></td></tr>
+<tr><td>Driver after it</td><td>Alive. Only this job fails.</td><td>Usually dead. On Databricks: "The spark driver has stopped unexpectedly and is restarting."</td></tr>
+<tr><td>What it tells you</td><td>One action tried to bring too much back</td><td>Something filled the driver: a result, a broadcast, plans, file lists, or pandas</td></tr>
+<tr><td>Right reaction</td><td>Stop pulling the data. Do not just raise the limit.</td><td>Find what filled it (s7), then fix that (s8)</td></tr></table></div>
+<p>Python adds a third way. In PySpark the driver is really two processes: the Java one (the JVM) and your Python one. A pandas DataFrame from <code>toPandas()</code> lives in the <b>Python</b> process, outside the Java heap. If that process uses up the machine, the operating system kills it. On Databricks you see "The Python kernel is unresponsive" instead of a Java error.</p>
+{{MEMORY}}</section>
+
+<section id="s3"><p class="eyebrow">The list</p><h2>Which operations bring data to the driver</h2>
+<p>Grouped by how much they bring back. The first group is where nearly every driver out-of-memory error starts.</p>
+<h3>Group 1: the whole result comes back</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Why it bites</th></tr>
+<tr><td><code>df.collect()</code>, <code>collectAsList()</code></td><td>Every row, as a list</td><td>The textbook case. Fine on 20 rows, fatal on 200 million.</td></tr>
+<tr><td><code>df.toPandas()</code>, <code>df.pandas_api().to_pandas()</code></td><td>Every row, then copied into a pandas DataFrame</td><td>Two copies for a while (Java and Python). Arrow makes it faster but still brings everything.</td></tr>
+<tr><td><code>for row in df.collect():</code></td><td>Every row</td><td>A loop that looks harmless in a notebook. The loop body runs on the driver, one row at a time, after all rows arrived.</td></tr>
+<tr><td><code>df.rdd.collect()</code>, <code>rdd.collect()</code></td><td>Every element</td><td>Same as collect, often slower because rows are pickled into Python.</td></tr>
+<tr><td><code>rdd.collectAsMap()</code></td><td>Every key and value, as a dict</td><td>Often used to build a "lookup". The lookup is as big as the table.</td></tr>
+<tr><td><code>rdd.countByKey()</code>, <code>countByValue()</code></td><td>One count per distinct key</td><td>Small for 10 regions, huge for 50 million customer ids.</td></tr>
+<tr><td><code>df.toJSON().collect()</code>, <code>df.toLocalIterator()</code> with huge partitions</td><td>Every row as text; or one whole partition at a time</td><td><code>toLocalIterator</code> is safe only if the largest partition fits</td></tr>
+<tr><td><code>display(df)</code> and notebook result rendering</td><td>A limited number of rows, plus their size</td><td>Usually capped, but very wide rows (big JSON or binary columns) still weigh a lot</td></tr></table></div>
+<h3>Group 2: a whole table is copied to the driver on the way somewhere else</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Why it bites</th></tr>
+<tr><td>Broadcast join: <code>broadcast(df)</code> hint, or Spark's automatic choice under <code>spark.sql.autoBroadcastJoinThreshold</code> (default 10 MB)</td><td>The whole smaller side of the join</td><td>The driver collects it, builds a hash table, then sends a copy to each executor (s4). A "small" table that grew is a classic surprise.</td></tr>
+<tr><td><code>sc.broadcast(big_python_object)</code></td><td>The object is already on the driver, then serialized</td><td>A big dict or model held twice while it is being sent out</td></tr>
+<tr><td>A function that captures a big variable, for example a UDF using a large dict</td><td>The variable, serialized with the function</td><td>Built on the driver, shipped with tasks. Use a broadcast, or better, a join.</td></tr></table></div>
+<h3>Group 3: data that starts on the driver</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>Where the memory goes</th><th>Why it bites</th></tr>
+<tr><td><code>spark.createDataFrame(pandas_df)</code>, <code>sc.parallelize(big_list)</code></td><td>The whole input sits on the driver, then is cut up and sent out</td><td>The data had to fit on the driver first. Read files with <code>spark.read</code> instead.</td></tr>
+<tr><td><code>pd.read_csv(...)</code>, <code>json.load(...)</code>, plain Python on a big file</td><td>The Python process on the driver node</td><td>Not Spark at all. The executors sit idle while the driver struggles.</td></tr></table></div>
+<h3>Group 4: only a small answer comes back (safe)</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Verdict</th></tr>
+<tr><td><code>df.count()</code></td><td>One number per partition</td><td class="v pursue">Safe</td></tr>
+<tr><td><code>df.take(n)</code>, <code>head(n)</code>, <code>first()</code>, <code>show()</code>, <code>limit(n).collect()</code></td><td>Only n rows</td><td class="v pursue">Safe for small n</td></tr>
+<tr><td><code>df.groupBy(...).agg(...).collect()</code></td><td>One row per group</td><td class="v pursue">Safe when groups are few</td></tr>
+<tr><td><code>describe()</code>, <code>summary()</code>, <code>approxQuantile()</code></td><td>A few summary rows</td><td class="v pursue">Safe</td></tr>
+<tr><td><code>rdd.reduce</code>, <code>aggregate</code>, <code>fold</code></td><td>One partial result per partition, merged on the driver</td><td class="v pursue">Safe if each partial result is small (a sum, not a list)</td></tr>
+<tr><td><code>df.write...</code>, <code>saveAsTable</code>, <code>MERGE</code>, <code>foreachPartition</code></td><td>Only task status</td><td class="v pursue">Safe: data goes from executors to storage</td></tr></table></div></section>
+
+<section id="s4"><p class="eyebrow">The hidden one</p><h2>Broadcast joins pass through the driver</h2>
+<p>A broadcast join is a speed trick. Instead of shuffling both tables across the network, Spark sends a full copy of the <b>small</b> table to every executor, and each executor joins its part of the big table locally. The copy is built on the driver.</p>
+{{BROADCAST}}
+<p>So a broadcast join is a <code>collect()</code> in disguise. You will not find the word <code>collect</code> in the code, only a join. Signs that this is your problem:</p>
+<ul>
+<li>The error names broadcasting: <code>Not enough memory to build and broadcast the table to all worker nodes</code>, or <code>Cannot broadcast the table that is larger than 8GB</code>, or the maxResultSize message with <code>BroadcastExchangeExec</code> in the stack trace.</li>
+<li>The plan (<code>df.explain()</code> or the SQL tab in the Spark UI) shows <code>BroadcastExchange</code> above a table that is not small.</li>
+<li>The job worked for months and broke when a dimension table grew, or after someone added a <code>broadcast()</code> hint "to make it faster".</li></ul>
+<p>Spark's automatic choice relies on size estimates. After filters and joins the estimate can be far from the truth, so a table Spark thinks is 8 MB can be 800 MB. Adaptive query execution (AQE) helps, because it re-plans from real sizes at run time, but a hard <code>broadcast()</code> hint overrides it.</p></section>
+
+<section id="s5"><p class="eyebrow">Not only data</p><h2>What else fills the driver</h2>
+<p>Sometimes no rows come back at all and the driver still runs out. The driver also holds the <b>bookkeeping</b> for everything the cluster does.</p>
+<div class="tw"><table class="t">
+<tr><th>Cause</th><th>What grows on the driver</th><th>Typical code</th></tr>
+<tr><td>Very long plans</td><td>The query plan and lineage, analysed again for every new step</td><td><code>withColumn</code> or <code>union</code> inside a loop of hundreds or thousands of steps</td></tr>
+<tr><td>Huge numbers of files</td><td>The list of files and their statistics, used to plan the read</td><td>A table or folder with millions of small files; a Delta table that was never compacted</td></tr>
+<tr><td>Huge numbers of tasks</td><td>Status for every task and every shuffle block</td><td>Tens of thousands of partitions on both sides of a shuffle</td></tr>
+<tr><td>Many jobs on one driver</td><td>The Spark UI history, listeners, open streaming queries</td><td>One cluster running dozens of streams, or a notebook left running for weeks</td></tr>
+<tr><td>Big accumulators</td><td>The accumulated value</td><td>An accumulator that collects a list of bad rows instead of counting them</td></tr></table></div>
+<p>For these, a bigger driver is a fair fix, together with the real cure: shorter plans, fewer and larger files, fewer partitions, fewer streams per cluster.</p></section>
+
+<section id="s6"><p class="eyebrow">Measured</p><h2>One run: what reaches the driver and what does not</h2>
+<p>To make the difference visible without crashing a laptop, the script in s10 sets the guard very low: <code>spark.driver.maxResultSize = {{LIMIT}}</code>. The table holds {{ROWS}} rows in {{PARTS}} partitions, about 42 MB of hard-to-compress text. Anything that brings the whole table back must trip the guard. Anything that does not, passes. One run on a laptop, PySpark {{SPARK}}, Python {{PYTHON}}, local mode:</p>
+{{RESULTS}}
+<p>The two broadcast lines are the same join pattern. With a 4-row table, the broadcast is harmless. With the big table on the broadcast side, the driver has to collect it first, and the guard trips, even though the code never calls <code>collect()</code>.</p>
+<p><code>toLocalIterator()</code> brought back all {{ROWS}} rows and still passed, because it asks for one partition at a time (each about 1 MB). It was also the slowest line apart from the write, since it runs one small job per partition.</p>
+<h3>And with the guard switched off</h3>
+<p>A second run gave the driver {{OOM_MEM}} of memory (Spark refuses to start with much less), set <code>maxResultSize</code> to <code>0</code>, and called <code>collect()</code> on {{OOM_ROWS}} rows (about 1.1 GB). What happened:</p>
+{{OOM}}
+<p class="callout w">In local mode, used here, the driver and the executors share one Java process, so the heap ran out while the rows were being built and gathered. On a real cluster the executors build their parts in their own memory and the driver dies while receiving them. The ending is the same: the driver process is gone, and Python only sees a lost connection.</p></section>
+
+<section id="s7"><p class="eyebrow">Diagnose</p><h2>From the error message to the cause</h2>
+<div class="tw"><table class="t">
+<tr><th>You see</th><th>Most likely cause</th><th>Look at</th></tr>
+<tr><td><code>... is bigger than spark.driver.maxResultSize</code></td><td>A Group 1 action, or a broadcast of a big table</td><td>The stack trace: <code>collect</code>, <code>toPandas</code>, or <code>BroadcastExchangeExec</code></td></tr>
+<tr><td><code>Not enough memory to build and broadcast the table</code></td><td>Broadcast join with a side too big for the driver</td><td><code>df.explain()</code> and the size of each join side</td></tr>
+<tr><td><code>OutOfMemoryError: Java heap space</code> right after an action</td><td>A collect-style action with the guard off or set high</td><td>The last cell or line that ran</td></tr>
+<tr><td><code>OutOfMemoryError</code> or <code>GC overhead limit exceeded</code> before any job starts, or while planning</td><td>Long plans, millions of files, huge task counts (s5)</td><td>The Spark UI: is a job even running? How many files and tasks?</td></tr>
+<tr><td>"The Python kernel is unresponsive", or the Python process killed</td><td>pandas on the driver: <code>toPandas</code>, <code>pd.read_*</code>, big Python lists</td><td>Driver node memory chart; Python code in the cell</td></tr>
+<tr><td><code>Answer from Java side is empty</code>, <code>Connection refused</code> (Py4J)</td><td>The Java driver already died; Python is the messenger</td><td>The driver log, not the Python error</td></tr>
+<tr><td>Container killed for exceeding memory limits, exit code 137, OOMKilled</td><td>The whole driver process (heap plus off-heap plus Python) went over its container limit</td><td><code>spark.driver.memoryOverhead</code> and Python memory, not only heap</td></tr></table></div>
+<p>On Databricks, the driver log (Compute, your cluster, Driver logs) and the driver's memory chart in the cluster metrics tell you which of these it was. A steady climb over hours points to s5; a sudden jump at one cell points to s3.</p></section>
+
+<section id="s8"><p class="eyebrow">Fix</p><h2>What to do instead</h2>
+<div class="tw"><table class="t">
+<tr><th>Instead of</th><th>Do this</th><th>Verdict</th></tr>
+<tr><td><code>collect()</code> to save results somewhere</td><td>Write from the executors: <code>df.write</code>, <code>saveAsTable</code>, <code>MERGE</code>, or <code>foreachPartition</code> for an external system</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collect()</code> then compute in Python</td><td>Compute on the cluster (<code>groupBy</code>, window functions), collect only the small answer</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Python logic in a driver loop over rows</td><td>Run the same Python on the executors: pandas UDFs, <code>mapInPandas</code>, <code>applyInPandas</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collect()</code> to look at data</td><td><code>take(20)</code>, <code>show()</code>, <code>limit(1000)</code>, or a sample</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collectAsMap()</code> to build a lookup</td><td>Join to the lookup table instead</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Driver code that truly must see every row</td><td><code>toLocalIterator()</code>, after making sure no partition is huge</td><td class="v pursue">Pursue with care: slow</td></tr>
+<tr><td><code>broadcast()</code> hint on a table that grows</td><td>Remove the hint, let AQE decide from real sizes; keep hints for tables that are small by nature</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>toPandas()</code> on a big table</td><td>Aggregate first; if you must, turn on Arrow (<code>spark.sql.execution.arrow.pyspark.enabled</code>) for speed</td><td class="v pursue">Pursue: Arrow alone does not shrink the result</td></tr>
+<tr><td><code>withColumn</code> or <code>union</code> in a long loop</td><td>One <code>select</code> with a list of columns; <code>checkpoint</code> or <code>localCheckpoint</code> to cut very long lineage</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Millions of small files</td><td>Compact them (<code>OPTIMIZE</code> on Delta), fewer partitions on write</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Raising <code>spark.driver.maxResultSize</code> as the first fix</td><td>It only moves the failure from the guard to a real crash</td><td class="v drop">Drop</td></tr>
+<tr><td>Setting <code>maxResultSize</code> to <code>0</code></td><td>Removes the only clean warning you get</td><td class="v drop">Drop</td></tr>
+<tr><td>A bigger driver as the only fix for a collect</td><td>Works until the data grows again, and you pay for it every hour</td><td class="v drop">Drop</td></tr>
+<tr><td>A bigger driver for bookkeeping load (s5)</td><td>Many files, many streams or wide plans really need driver memory</td><td class="v pursue">Pursue, after the cures in s5</td></tr></table></div></section>
+
+<section id="s9"><p class="eyebrow">Reference</p><h2>Settings and a code-review checklist</h2>
+<div class="tw"><table class="t">
+<tr><th>Setting</th><th>Default (Spark 3.5)</th><th>What it does</th></tr>
+<tr><td><code>spark.driver.memory</code></td><td>1g</td><td>The driver's Java heap. Set it when the cluster or job starts; changing it in running code does nothing.</td></tr>
+<tr><td><code>spark.driver.maxResultSize</code></td><td>1g</td><td>The guard: total size of results one action may bring back. <code>0</code> means no limit.</td></tr>
+<tr><td><code>spark.driver.memoryOverhead</code></td><td>10% of driver memory, at least 384 MB</td><td>Extra room outside the heap, in cluster mode on YARN and Kubernetes</td></tr>
+<tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td>10 MB</td><td>Largest estimated table Spark broadcasts by itself. <code>-1</code> turns automatic broadcast off.</td></tr>
+<tr><td><code>spark.sql.adaptive.autoBroadcastJoinThreshold</code></td><td>Same as above</td><td>The same limit, used by AQE with real sizes at run time</td></tr>
+<tr><td><code>spark.sql.broadcastTimeout</code></td><td>300 seconds</td><td>How long the broadcast may take before the join fails</td></tr></table></div>
+<p>On Databricks, the driver memory follows from the driver node type you pick. Most of these settings are set for you, and a bigger driver node raises the heap.</p>
+<h3>Search the code before it runs</h3>
+<p>These are worth flagging in review, or in an automatic check (see <a href="/learn/shift-left/">Shift left</a>). Each one is fine on small data and needs a reason on big data.</p>
+<pre class="code">.collect(   .collectAsList(   .toPandas(   .to_pandas(   .collectAsMap(
+.countByKey(   .countByValue(   .toLocalIterator(   broadcast(   sc.broadcast(
+spark.createDataFrame(pd.   sc.parallelize(   for row in df.collect()</pre></section>
+
+<section id="s10"><p class="eyebrow">Try it</p><h2>The script behind s6</h2>
+<p>Needs only PySpark. <code>python demo.py</code> runs the twelve cases; <code>python demo.py --oom</code> adds the real crash in its own process, so the script survives to report it. It writes <code>results.json</code>, which built the table in s6.</p>
+<pre class="code">{{DEMO}}</pre>
+<div class="callout w"><p><b>Not confirmed.</b> The Databricks error wording ("The spark driver has stopped unexpectedly and is restarting", "The Python kernel is unresponsive") and where to find driver logs and metrics in the Databricks screens were not re-checked today. The 8 GB broadcast limit and the memoryOverhead default are from Spark 3.x source and docs as remembered, not re-read. The sizes in s6 (MiB counts) vary a little from run to run, because they depend on which tasks finish first.</p></div></section>

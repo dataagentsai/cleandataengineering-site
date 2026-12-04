@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark driver OutOfMemoryError: which operations bring data to the driver · Clean Data Engineering</title>
+<meta name="description" content="Why the Spark driver runs out of memory, explained from zero: the operations that pull data back to the driver (collect, toPandas, collectAsMap, broadcast joins and more), the safe ones, what else fills the driver, a real PySpark run showing each one, how to read the error, and what to do instead."><link rel="canonical" href="https://cleandataengineering.ai/learn/spark-driver-out-of-memory/">
+<meta property="og:title" content="Spark driver OutOfMemoryError: which operations bring data to the driver"><meta property="og:description" content="Why the Spark driver runs out of memory, explained from zero: the operations that pull data back to the driver (collect, toPandas, collectAsMap, broadcast joins and more), the safe ones, what else fills the driver, a real PySpark run showing each one, how to read the error, and what to do instead."><meta property="og:url" content="https://cleandataengineering.ai/learn/spark-driver-out-of-memory/">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Patrick+Hand&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="alternate" type="application/rss+xml" title="Clean Data Engineering · Writing" href="/writing/feed.xml">
+<style>
+  /* Clean Data Engineering: white, soothing, hand-drawn. Light only, on purpose. */
+  :root {
+    color-scheme: light;
+    --paper:#FFFFFF; --surface:#FFFFFF; --surface-2:#F7F6F2;
+    --ink:#1F1F1F; --ink-soft:#3D3D3D; --muted:#555555; --faint:#8A8A8A;
+    --rule:#ECE9E2; --rule-firm:#CFCAC0;
+    --accent:#3B4F8F; --accent-wash:#F1F4FB;
+    --peri:#A3B5DF; --peri-wash:#F1F4FB; --butter:#FFD98A; --butter-wash:#FFF8E8;
+    --rose:#E6BFD2; --rose-wash:#FCF2F7; --mint:#B9DFC8; --mint-wash:#F0F8F3;
+    --lilac:#CDBFE6; --lilac-wash:#F6F2FC; --sky:#AED9E8; --sky-wash:#EFF8FB;
+    --hand:"Patrick Hand","Comic Sans MS",cursive;
+    --sans:"DM Sans",ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --serif:var(--sans);
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --line:1.5px solid var(--ink);
+    --wob:255px 18px 225px 18px/18px 225px 18px 255px;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme:light; background:#FFFFFF; }
+  body { margin:0; background:#FFFFFF; color:var(--ink); font-family:var(--sans); font-size:17px; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:860px; margin:0 auto; padding:0 20px; }
+  a { color:var(--accent); text-underline-offset:3px; }
+
+  header { padding:26px 0 0; }
+  nav { display:flex; align-items:baseline; gap:6px 18px; flex-wrap:wrap; }
+  .brand { font-family:var(--hand); font-size:25px; color:var(--ink); text-decoration:none; margin-right:auto; }
+  nav a.n { font-size:14.5px; color:var(--muted); text-decoration:none; }
+  nav a.n:hover { color:var(--ink); text-decoration:underline; text-decoration-style:wavy; }
+
+  h1, h2, h3 { font-family:var(--hand); font-weight:400; letter-spacing:0; }
+  .hero { padding:52px 0 8px; }
+  .hero.art-hero { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:center; }
+  h1 { font-size:clamp(40px,6vw,58px); line-height:1.05; margin:0 0 18px; }
+  .thesis { font-size:19px; line-height:1.6; color:var(--ink-soft); }
+  .thesis em { font-style:normal; background:linear-gradient(transparent 62%, var(--butter) 62%); }
+  .art svg { width:100%; height:auto; display:block; }
+
+  section { padding:48px 0 0; margin-top:48px; border-top:1.5px dashed var(--rule-firm); }
+  h2 { font-size:34px; line-height:1.15; margin:0 0 10px; }
+  .eyebrow { font-family:var(--sans); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 6px; }
+  p { margin:0 0 16px; }
+
+  .questions { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:22px 0 0; }
+  .q { background:var(--peri-wash); border:var(--line); border-radius:var(--wob); padding:14px 18px; }
+  .q b { display:block; font-family:var(--hand); font-size:22px; font-weight:400; color:var(--ink); margin-bottom:2px; }
+  .q span { font-size:14.5px; color:var(--muted); line-height:1.5; }
+  a.q { text-decoration:none; color:inherit; }
+
+  .standards { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-top:22px; }
+  .std { background:var(--peri-wash); border:var(--line); border-radius:var(--wob); padding:18px 22px; display:flex; flex-direction:column; }
+  #learn .std { background:var(--mint-wash); }
+  .std h3 { font-size:25px; margin:0 0 2px; color:var(--ink); }
+  .std .v { font-family:var(--mono); font-size:11.5px; color:var(--faint); margin-bottom:8px; }
+  .std p { font-size:15px; color:var(--ink-soft); margin:0 0 12px; line-height:1.55; }
+  .std .links { font-size:14.5px; margin-top:auto; display:flex; gap:14px; flex-wrap:wrap; }
+  .std .doi { font-family:var(--mono); font-size:11.5px; color:var(--faint); }
+
+  .research { background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:22px 26px; margin-top:22px; }
+  .research h3 { font-size:25px; margin:0 0 8px; }
+  .research p, .research li { font-size:15.5px; color:var(--ink-soft); line-height:1.6; }
+  .research ol { margin:0 0 14px; padding-left:20px; } .research li { margin:4px 0; }
+  .status { display:inline-block; font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink); background:var(--butter); border:1.5px solid var(--ink); padding:1px 10px; border-radius:999px; vertical-align:middle; }
+
+  ul.posts { list-style:none; margin:20px 0 0; padding:0; }
+  ul.posts li { padding:14px 0; border-bottom:1.5px dashed var(--rule); }
+  ul.posts li:first-child { border-top:1.5px dashed var(--rule); }
+  ul.posts .t { font-size:18px; font-weight:600; color:var(--ink); display:block; text-decoration:none; }
+  ul.posts a.t:hover { text-decoration:underline; text-decoration-style:wavy; }
+  ul.posts .d { font-family:var(--sans); font-size:13px; color:var(--faint); display:block; margin-top:3px; }
+
+  .picker { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; margin:18px 0 0; font-size:16px; background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:14px 18px; }
+  .picker label { display:flex; gap:8px; align-items:center; }
+  .picker select { font:inherit; font-size:15.5px; border:1.5px solid var(--ink); border-radius:10px; padding:5px 8px; background:#fff; color:var(--ink); max-width:100%; }
+  .picker button { font:inherit; font-weight:700; font-size:15.5px; border:1.5px solid var(--ink); border-radius:var(--wob); padding:6px 16px; background:var(--ink); color:#fff; cursor:pointer; }
+  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:22px; }
+  .role { border:var(--line); border-radius:var(--wob); padding:16px 20px; background:var(--wash); display:flex; flex-direction:column; }
+  .role h3 { font-size:25px; margin:0 0 4px; } .role h3 a { color:var(--ink); text-decoration:none; }
+  .role p { font-size:15px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5; }
+  .role .lv { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+  .role .lv a { font-size:14px; font-weight:700; border:1.5px solid var(--ink); border-radius:999px; padding:1px 12px; background:#fff; color:var(--ink); text-decoration:none; }
+  .role .pl { font-size:13px; color:var(--faint); margin-top:10px; } .role .pl a { color:var(--muted); }
+
+  footer { border-top:1.5px dashed var(--rule-firm); margin-top:64px; padding:26px 0 56px; font-size:14px; color:var(--faint); }
+  footer a { color:var(--muted); }
+  .art img { width:100%; height:auto; display:block; }
+  .spot { float:right; width:min(270px,40%); height:auto; margin:-18px 0 12px 26px; }
+  .hub-hero { display:grid; grid-template-columns:1.2fr .8fr; gap:30px; align-items:center; }
+  .hub-hero img { width:100%; height:auto; }
+  section::after { content:""; display:block; clear:both; }
+  @media (max-width:760px) { .hero.art-hero, .hub-hero { grid-template-columns:1fr; } .art { max-width:440px; } .spot { width:42%; } }
+</style><style>
+  .post-meta { font-family:var(--sans); font-size:13px; color:var(--faint); margin:0 0 14px; }
+  .post-meta a { color:var(--muted); }
+  article h1 { max-width:none; }
+  .summary { background:var(--butter-wash); border:1.5px solid var(--ink); border-radius:var(--wob); padding:14px 20px; font-family:var(--sans); font-size:15.5px; color:var(--ink-soft); margin:0 0 28px; }
+  article h2 { margin-top:34px; }
+  article ul, article ol { padding-left:22px; } article li { margin:6px 0; }
+  article code { font-family:var(--mono); font-size:.86em; background:var(--surface-2); padding:1px 5px; border-radius:3px; }
+  article pre { background:var(--surface-2); border:1px solid var(--rule); padding:14px 16px; overflow-x:auto; }
+  article pre code { background:none; padding:0; }
+  article blockquote { margin:0 0 16px; padding:10px 18px; background:var(--rose-wash); border:1.5px solid var(--ink); border-radius:var(--wob); color:var(--ink-soft); }
+  .tw { overflow-x:auto; } article table { border-collapse:collapse; font-family:var(--sans); font-size:14px; width:100%; margin:0 0 18px; }
+  article th, article td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  article th { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  .drawing { margin:22px 0; background:#fff; border:1.5px solid var(--ink); border-radius:var(--wob); padding:14px 18px; }
+  .drawing svg { width:100%; height:auto; display:block; } .drawing figcaption { font-family:var(--sans); font-size:13px; color:#6A6259; margin-top:8px; }
+  .deeper { border-top:1px solid var(--rule); margin-top:36px; padding-top:18px; font-family:var(--sans); font-size:15px; }
+  .deeper p { margin:0 0 8px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 6px; font-family:var(--sans); }
+  .chips button { font:13.5px var(--sans); border:1.5px solid var(--ink); background:#fff; color:var(--ink); padding:3px 13px; border-radius:var(--wob); cursor:pointer; }
+  .chips button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  ul.posts .soon { color:var(--faint); }
+  ul.posts .what { display:block; font-family:var(--sans); font-size:14px; color:var(--muted); margin:2px 0; }
+</style><style>
+  .crumbs { font-size:13.5px; color:var(--faint); margin:28px 0 0; } .crumbs a { color:var(--muted); }
+  .lede { font-size:20px; color:var(--ink-soft); }
+  .toc { border:var(--line); border-radius:var(--wob); padding:12px 20px; background:var(--butter-wash); font-size:15px; margin:20px 0; }
+  .toc ol { margin:6px 0 0; padding-left:20px; columns:2; column-gap:30px; } .toc li { margin:3px 0; }
+  .diagram { margin:18px 0; border:var(--line); border-radius:var(--wob); padding:14px 16px; background:#fff; overflow-x:auto; }
+  .diagram svg { width:100%; min-width:640px; height:auto; display:block; } .diagram text { font-family:var(--hand); }
+  .diagram figcaption { font-size:13.5px; color:var(--muted); margin-top:6px; }
+  .layer { border:var(--line); border-radius:var(--wob); padding:16px 20px; margin:14px 0; background:var(--w, #fff); }
+  .layer h3 { font-size:27px; margin:0 0 4px; } .layer .one { font-size:17px; color:var(--ink-soft); margin:0 0 10px; }
+  .layer dl { display:grid; grid-template-columns:150px 1fr; gap:4px 14px; margin:0; font-size:15px; }
+  .layer dt { color:var(--faint); font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding-top:3px; }
+  .layer dd { margin:0; }
+  .tw { overflow-x:auto; } table.t { border-collapse:collapse; width:100%; font-size:14.5px; margin:8px 0 18px; }
+  table.t th, table.t td { text-align:left; padding:7px 9px; border-bottom:1.5px dashed var(--rule-firm); vertical-align:top; }
+  table.t th { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  table.t code, .layer code, p code, li code { font-family:var(--mono); font-size:.84em; background:var(--surface-2); padding:1px 4px; border-radius:3px; }
+  table.rows td { font-family:var(--mono); font-size:12.5px; white-space:nowrap; } table.rows td.bad { background:var(--rose-wash); } table.rows td.new { background:var(--mint-wash); }
+  .rule { display:flex; gap:12px; padding:8px 0; border-bottom:1.5px dashed var(--rule); } .rule b.n { font-family:var(--hand); font-size:24px; min-width:34px; }
+  .note { font-size:14px; color:var(--faint); }
+  .ideas { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 14px; }
+  .ideas a { font-size:14px; border:1.5px solid var(--ink); border-radius:999px; padding:2px 12px; background:#fff; color:var(--ink); text-decoration:none; }
+  details.faq { border-bottom:1.5px dashed var(--rule-firm); padding:10px 0; } details.faq summary { cursor:pointer; font-weight:600; }
+  details.faq p { margin:8px 0 0; }
+  @media (max-width:640px) { .toc ol { columns:1; } .layer dl { grid-template-columns:1fr; } }
+</style><style>
+  pre.code { font-family:var(--mono); font-size:12.5px; line-height:1.5; background:var(--surface-2); border:1px solid var(--rule); border-radius:8px; padding:12px 14px; overflow-x:auto; }
+  .cap { font-size:13px; color:var(--faint); margin:-8px 0 16px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px) { .split { grid-template-columns:1fr; } }
+  .card { border:var(--line); border-radius:var(--wob); padding:12px 16px; background:#fff; } .card h4 { font-family:var(--hand); font-weight:400; font-size:21px; margin:0 0 4px; }
+  .card.good { background:var(--mint-wash); } .card.bad { background:var(--rose-wash); }
+  .sib { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; font-size:14px; } .sib a, .sib span { border:1.5px solid var(--ink); border-radius:999px; padding:2px 12px; text-decoration:none; color:var(--ink); background:#fff; } .sib span { background:var(--ink); color:#fff; }
+</style><style>
+  .bi .fig { border:var(--line); border-radius:var(--wob); padding:12px 14px; margin:16px 0; background:#fff; overflow-x:auto; }
+  .bi .fig svg { width:100%; min-width:680px; height:auto; display:block; } .bi .fig text { font-family:var(--hand); fill:#111; }
+  .bi .fig p { font-size:13.5px; color:var(--muted); margin:6px 0 0; }
+  .bi .box { border:var(--line); border-radius:var(--wob); padding:10px 16px; margin:14px 0; background:var(--butter-wash); }
+  .bi .warn { border:var(--line); border-radius:var(--wob); padding:10px 16px; margin:14px 0; background:var(--rose-wash); }
+  .bi .tabs3 { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+  .bi .tabs3 a { border:1.5px solid var(--ink); border-radius:999px; padding:4px 14px; background:#fff; color:var(--ink); text-decoration:none; font-size:15px; }
+  .bi .tabs3 a.on { background:var(--butter-wash); font-weight:700; }
+  .bi table.t td { font-size:14px; }
+  .bi td.v { font-weight:700; white-space:nowrap; }
+  .bi .toc { columns:2; } @media (max-width:700px){ .bi .toc { columns:1; } }
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Spark driver OutOfMemoryError: which operations bring data to the driver", "description": "Why the Spark driver runs out of memory, explained from zero: the operations that pull data back to the driver (collect, toPandas, collectAsMap, broadcast joins and more), the safe ones, what else fills the driver, a real PySpark run showing each one, how to read the error, and what to do instead.", "url": "https://cleandataengineering.ai/learn/spark-driver-out-of-memory/", "inLanguage": "en", "isAccessibleForFree": true, "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Basant Choudhary", "url": "https://cleandataengineering.ai/#about"}, "publisher": {"@type": "Organization", "name": "Clean Data Engineering", "url": "https://cleandataengineering.ai"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What causes OutOfMemoryError on the Spark driver?", "acceptedAnswer": {"@type": "Answer", "text": "Usually an action that brings a large result back to the driver, such as collect(), toPandas() or collectAsMap(), or a broadcast join whose smaller side is not small. Less often the driver fills with bookkeeping: very long query plans, millions of files to list, or a huge number of tasks."}}, {"@type": "Question", "name": "Does a broadcast join use driver memory?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Spark collects the smaller table to the driver, builds a hash table there, and then sends a copy to every executor. A broadcast join of a large table fails the same way a collect() does."}}, {"@type": "Question", "name": "Should I increase spark.driver.maxResultSize?", "acceptedAnswer": {"@type": "Answer", "text": "Only when you know the result is bounded and a little over the limit. As a first fix it just turns a clean error into a real crash. The better fix is to stop bringing the data to the driver: write it from the executors, or aggregate on the cluster first."}}, {"@type": "Question", "name": "Is toLocalIterator safe?", "acceptedAnswer": {"@type": "Answer", "text": "Safer than collect, because it fetches one partition at a time, so the driver needs room only for the largest partition. It is slow, since it runs a small job for each partition, and one huge partition still breaks it."}}, {"@type": "Question", "name": "Is count() or show() dangerous?", "acceptedAnswer": {"@type": "Answer", "text": "No. count() brings back one number per partition and show() brings back 20 rows by default. Both are safe on any size of table."}}]}</script></head><body>
+<header>
+  <div class="wrap">
+    <style>
+  .topbar { display:flex; align-items:center; gap:10px; padding:4px 0; }
+  .topbar .brand { font-family:var(--hand); font-size:25px; color:var(--ink); text-decoration:none; margin-right:auto; line-height:1.2; }
+  .topbar .lnk { font-size:14.5px; color:var(--ink-soft); text-decoration:none; padding:4px 6px; }
+  .topbar .lnk:hover { text-decoration:underline; text-decoration-style:wavy; }
+  .topbar .act { font-size:14px; font-weight:700; text-decoration:none; border:1.5px solid var(--ink); border-radius:999px; padding:4px 13px; color:var(--ink); background:#fff; white-space:nowrap; }
+  .topbar .act.dark { background:var(--ink); color:#fff; }
+  .sxbtn { font:inherit; font-size:14px; color:var(--ink-soft); border:1.5px solid var(--rule-firm); border-radius:999px; padding:4px 12px; background:#fff; cursor:pointer; white-space:nowrap; }
+  .sxbtn:hover { border-color:var(--ink); } .sxbtn kbd { font:inherit; font-size:12px; color:var(--faint); margin-left:6px; }
+  .sx-modal { display:none; position:fixed; inset:0; z-index:100; } .sx-modal.open { display:block; }
+  .sx-bg { position:absolute; inset:0; background:rgba(0,0,0,.28); }
+  .sx-panel { position:relative; margin:7vh auto 0; width:min(720px,94vw); max-height:84vh; display:flex; flex-direction:column; background:#fff; border:1.5px solid var(--ink); border-radius:16px; box-shadow:5px 5px 0 var(--ink); padding:14px; font-family:var(--sans); }
+  #sx-page .sx-list { max-height:none; }
+  .sx-box { display:flex; gap:8px; } .sx-in { flex:1; font:inherit; font-size:17px; padding:10px 14px; border:1.5px solid var(--ink); border-radius:12px; outline:none; background:var(--butter-wash); }
+  .sx-x { font:inherit; font-size:12px; border:1.5px solid var(--rule-firm); background:#fff; border-radius:8px; padding:0 10px; cursor:pointer; color:var(--faint); }
+  .sx-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 2px; } .sx-chips button { font:inherit; font-size:13px; border:1.5px solid var(--rule-firm); background:#fff; border-radius:999px; padding:2px 10px; cursor:pointer; color:var(--ink-soft); }
+  .sx-chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sx-list { overflow-y:auto; margin-top:6px; } .sx-hint { color:var(--muted); margin:14px 4px; font-size:15px; }
+  a.sx-r { display:block; padding:9px 12px; border-radius:10px; text-decoration:none; color:var(--ink); border:1.5px solid transparent; }
+  a.sx-r:hover, a.sx-r.on { background:var(--peri-wash); border-color:var(--rule-firm); }
+  .sx-t { font-weight:700; font-size:16px; } .sx-s { margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+  .sx-e { display:block; font-size:14px; color:var(--muted); line-height:1.5; margin-top:2px; } .sx-e mark { background:var(--butter); color:var(--ink); border-radius:3px; padding:0 1px; }
+  .menubtn { font:inherit; font-size:14px; font-weight:700; border:1.5px solid var(--ink); border-radius:999px; padding:4px 12px; background:var(--butter-wash); cursor:pointer; color:var(--ink); }
+  .sidepanel { position:fixed; top:0; left:0; bottom:0; width:248px; overflow-y:auto; overscroll-behavior:contain; background:#fff;
+    border-right:1.5px dashed var(--rule-firm); padding:22px 12px 40px 16px; z-index:60; font-family:var(--sans); font-size:14.5px; line-height:1.4; }
+  .sidepanel .sbrand { font-family:var(--hand); font-size:22px; color:var(--ink); text-decoration:none; display:block; margin:0 0 6px 8px; }
+  .sidepanel h4 { font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
+  .sidepanel ul { list-style:none; margin:0; padding:0; } .sidepanel li { margin:0; }
+  .sidepanel a { display:block; padding:4px 8px; border-radius:9px; color:var(--ink); text-decoration:none; }
+  .sidepanel a:hover { background:var(--peri-wash); }
+  .sidepanel a.on { background:var(--ink); color:#fff; }
+  .sidepanel details > summary { list-style:none; display:flex; align-items:center; cursor:pointer; }
+  .sidepanel details > summary::-webkit-details-marker { display:none; }
+  .sidepanel details > summary a { flex:1; }
+  .sidepanel details > summary::after { content:"›"; font-size:17px; color:var(--faint); padding:0 6px; transition:transform .15s; }
+  .sidepanel details[open] > summary::after { transform:rotate(90deg); }
+  .sidepanel details ul { margin:0 0 4px 12px; border-left:1.5px dashed var(--rule-firm); padding-left:4px; font-size:13.5px; }
+  .sidepanel li.cap { margin-left:12px; border-left:1.5px dashed var(--rule-firm); padding-left:2px; }
+  .sidepanel li.sub { font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); padding:9px 8px 2px; }
+  .sidepanel .close { display:none; }
+  .scrim { display:none; }
+  @media (min-width:900px) {
+    body { padding-left:248px; }
+    .menubtn { display:none; } .topbar .brand { visibility:hidden; }
+  }
+  @media (max-width:899px) {
+    .sidepanel { display:none; width:min(300px,86vw); box-shadow:4px 0 0 var(--ink); border-right:1.5px solid var(--ink); }
+    .sidepanel.open { display:block; } .sidepanel .close { display:block; float:right; font:inherit; border:0; background:none; font-size:24px; line-height:1; cursor:pointer; }
+    .scrim.open { display:block; position:fixed; inset:0; background:rgba(0,0,0,.18); z-index:55; }
+  }
+  @media (max-width:640px) { .sxbtn kbd { display:none; } .topbar .lnk, .topbar .act:not(.dark) { display:none; } .topbar .brand { font-size:17px; } .topbar .act.dark { padding:3px 10px; font-size:13px; } .menubtn { padding:3px 9px; font-size:13px; } }
+</style>
+    <nav class="topbar" aria-label="Site"><button class="menubtn" id="menubtn" aria-label="Open menu">☰ Menu</button><a class="brand" href="/">Clean Data Engineering</a><button class="sxbtn" type="button" aria-label="Search the site">🔍 Search<kbd>/</kbd></button><a class="lnk" href="/certifications/">Certifications</a><a class="lnk" href="/writing/">Blog</a><a class="act" href="/paths/">Find my path</a><a class="act dark" href="/leaders/">For leaders</a></nav>
+    <aside class="sidepanel" id="sidepanel" aria-label="Site sections"><button class="close" aria-label="Close menu">×</button><a class="sbrand" href="/">Clean Data Engineering</a><h4>Concepts</h4><ul><li><details><summary><a href="/leaders/">For leaders</a></summary><ul><li><a href="/leaders/">The one-minute version</a></li><li><a href="/leaders/#questions">Questions leaders ask</a></li><li><a href="/leaders/spec-driven/">Spec-driven development: agents</a></li><li><a href="/leaders/spec-driven/data-platform/">Spec-driven development: data platforms</a></li><li><a href="/papers/">Technical papers</a></li></ul></details></li><li><details><summary><a href="/learn/fundamentals/">Fundamentals</a></summary><ul><li><a href="/learn/fundamentals/">All fundamentals</a></li><li><a href="/learn/fundamentals/performance/">Performance</a></li><li><a href="/learn/fundamentals/cost/">Cost</a></li><li><a href="/learn/fundamentals/processing/">Processing</a></li><li><a href="/learn/fundamentals/security/">Security</a></li><li><a href="/learn/fundamentals/storage/">Storage</a></li><li><a href="/learn/fundamentals/database-families/">Database families</a></li></ul></details></li><li><details><summary><a href="/learn/data-systems/">Data systems</a></summary><ul><li><a href="/learn/data-systems/">The whole system, end to end</a></li><li><a href="/learn/where-data-engineering-time-goes/">Where data engineering time goes</a></li><li class="sub">Upstreams</li><li><a href="/learn/data-systems/upstreams/">Know your sources</a></li><li><a href="/learn/data-systems/upstreams/big-picture/">Upstreams, the big picture</a></li><li><a href="/learn/data-systems/upstreams/apis/">API sources</a></li><li><a href="/learn/data-systems/upstreams/files/">File sources</a></li><li><a href="/learn/data-systems/upstreams/joins/">Learning the joins</a></li><li><a href="/learn/data-systems/upstreams/answers/">Where the answers go</a></li><li><a href="/learn/data-systems/upstreams/questionnaire/">Source system questionnaire</a></li><li class="sub">Downstreams</li><li><a href="/learn/data-systems/downstreams/">Know your consumers</a></li></ul></details></li><li><details><summary><a href="/learn/data-systems/platform/">Data and AI platform</a></summary><ul><li class="sub">Conceptual architecture</li><li><a href="/learn/data-systems/platform/">The platform, whole</a></li><li><a href="/learn/data-platform-architecture/">Data platform architecture</a></li><li><a href="/learn/medallion-architecture/">Medallion architecture</a></li><li><a href="/learn/real-time-analytics/">Real-time analytics</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/data-systems/platform/#hops">Data engineering</a></summary><ul><li><a href="/learn/data-platform-suite/">Our platform, picture to code</a></li><li class="sub">The hops</li><li><a href="/learn/data-platform-architecture/ingestion/">Hop 1: sources to bronze</a></li><li><a href="/learn/data-platform-architecture/bronze-to-silver/">Hop 2: bronze to silver</a></li><li><a href="/learn/data-platform-architecture/gold/">Hop 3: silver to gold</a></li><li><a href="/learn/data-platform-architecture/metadata-store/">The metadata store</a></li><li class="sub">Tables and formats</li><li><a href="/learn/delta-vs-iceberg/">Delta vs Iceberg</a></li><li><a href="/learn/row-vs-column-storage/">Row vs column storage</a></li><li><a href="/learn/how-delta-works/">How reads and writes work: Delta and Spark</a></li><li><a href="/learn/table-maintenance/">Who maintains your tables</a></li><li><a href="/learn/iceberg-lakehouse-aws-databricks/">Iceberg lakehouse: who owns the catalog?</a></li><li><a href="/learn/databricks-vs-aws-lakehouse/">AWS-native vs Databricks lakehouse</a></li><li><a href="/learn/metric-views/">Metric views, taught from zero</a></li><li><a href="/learn/databricks-permissions/">Databricks permissions</a></li><li><a href="/learn/table-view-materialized-view-metric-view/">Table, view, materialized view or metric view</a></li><li><a href="/learn/materialized-views/">Databricks materialized views</a></li><li class="sub">Databricks compute and cost</li><li><a href="/learn/databricks-compute/">All compute and cost pages</a></li><li><a href="/learn/databricks-compute/cluster-architecture/">Cluster architecture, memory, machine types</a></li><li><a href="/learn/databricks-compute/warehouses-and-serverless/">SQL warehouses and serverless</a></li><li><a href="/learn/databricks-compute/choosing-compute/">Choosing compute: serverless, classic, warehouses</a></li><li><a href="/learn/databricks-compute/compute-settings/">Compute settings: warehouses, jobs, node types</a></li><li><a href="/learn/databricks-compute/cost-by-workload/">Cost map: workloads, compute and DBU rates</a></li><li><a href="/learn/databricks-compute/photon-and-caches/">Photon and every cache</a></li><li><a href="/learn/databricks-compute/how-billing-works/">How billing works: DBUs, SKUs, autoscaling</a></li><li><a href="/learn/databricks-compute/dividing-the-bill/">Dividing the bill (chargeback)</a></li><li><a href="/learn/databricks-compute/system-tables/">System tables and what reading them costs</a></li><li><a href="/learn/databricks-compute/logs-and-visibility/">Serverless visibility and logs</a></li><li><a href="/learn/databricks-compute/delta-sharing-and-regions/">Delta Sharing and cross-region cost</a></li><li><a href="/learn/databricks-compute/sharing-data-out/">Sharing data in and out (all ways)</a></li><li><a href="/learn/databricks-compute/backup-and-recovery-architecture/">Backup and recovery architecture</a></li><li><a href="/learn/databricks-compute/cost-saving-hacks/">Cost-saving hacks</a></li><li class="sub">Databricks interview prep</li><li><a href="/learn/databricks-interview/">All interview topics</a></li><li><a href="/learn/databricks-interview/delta-maintenance/">OPTIMIZE, VACUUM, compaction</a></li><li><a href="/learn/databricks-interview/table-maintenance-pictures/">Table maintenance in pictures (real runs)</a></li><li><a href="/learn/databricks-interview/clustering-and-compaction/">Compaction, partitioning, Z-order, liquid</a></li><li><a href="/learn/databricks-interview/maintenance-strategy/">Maintenance strategy: auto or scheduled</a></li><li><a href="/learn/databricks-interview/slow-writes/">Why writes are slow</a></li><li><a href="/learn/databricks-interview/backup-and-recovery-azure/">Backup and recovery on Azure</a></li><li><a href="/learn/databricks-interview/tagging-best-practices/">Tagging best practices</a></li><li><a href="/learn/databricks-interview/row-level-security/">Row-level security and masking</a></li><li><a href="/learn/databricks-interview/compute-choice/">Which compute for which job</a></li><li><a href="/learn/databricks-interview/joins/">Join types</a></li><li><a href="/learn/databricks-interview/skew-and-shuffle/">Skew, salting and shuffle</a></li><li><a href="/learn/databricks-interview/aqe-photon-po/">AQE, Photon, Predictive Optimization</a></li><li><a href="/learn/databricks-interview/cost-and-performance/">Biggest cost and performance levers</a></li><li><a href="/learn/databricks-interview/declarative-and-semantic/">What declarative means + semantic example</a></li><li><a href="/learn/databricks-interview/asset-bundles/">Asset Bundles</a></li><li><a href="/learn/databricks-interview/lakeflow-connect/">Lakeflow Connect</a></li><li><a href="/learn/databricks-interview/uniform/">UniForm</a></li><li><a href="/learn/databricks-interview/vector-search/">Vector Search</a></li><li><a href="/learn/databricks-interview/dbt-and-odcs/">dbt and ODCS</a></li><li><a href="/learn/databricks-interview/egress-and-ingress/">Egress and ingress cost</a></li><li><a href="/learn/databricks-interview/hard-problems-and-questions/">Hard problems and question bank</a></li><li class="sub">History, SCD and facts</li><li><a href="/learn/gold-data-modelling/">Gold data modelling</a></li><li><a href="/learn/silver-to-gold/">Silver to gold: the harness</a></li><li><a href="/learn/silver-to-gold/worked-example/">› Worked example (start here)</a></li><li><a href="/learn/silver-to-gold/kinds-of-fact/">› Six kinds of fact</a></li><li><a href="/learn/silver-to-gold/fact-examples/">› Fact examples in SQL</a></li><li><a href="/learn/silver-to-gold/dimension-examples/">› Dimension examples in SQL</a></li><li><a href="/learn/silver-to-gold/rulebook-harness/">› Rulebook: the harness</a></li><li><a href="/learn/spark-declarative-pipelines/">Declarative pipelines: open source vs Lakeflow</a></li><li><a href="/learn/scd2-auto-cdc-vs-pyspark/">SCD2: AUTO CDC or own PySpark?</a></li><li><a href="/learn/gold-harness-spec/">Gold harness spec: facts and SCD2</a></li><li><a href="/learn/time-travel-vs-scd2/">Time travel as SCD Type 2?</a></li><li class="sub">Streaming and real time</li><li><a href="/learn/streaming/">Streaming on AWS and Databricks</a></li><li><a href="/learn/streaming/options/">Streaming: all options</a></li><li><a href="/learn/streaming/sim/">Streaming simulator</a></li><li><a href="/learn/streaming/real-time-mode/">Databricks real time: RTM and Lakehouse//RT</a></li><li class="sub">Quality and testing</li><li><a href="/learn/shift-left/">Shift left: fail fast on data code</a></li><li><a href="/learn/data-platform-sim/data-quality/">Data quality, metadata-driven</a></li><li class="sub">Hands-on simulators</li><li><a href="/learn/data-platform-sim/">One batch through Spark and Delta</a></li><li><a href="/learn/data-platform-sim/spark/">Spark internals</a></li><li><a href="/learn/data-platform-sim/delta/">Delta Lake internals</a></li><li><a href="/learn/data-platform-sim/performance/">Spark performance: 12 problems</a></li><li><a href="/learn/spark-driver-out-of-memory/">Spark driver out of memory</a></li><li><a href="/learn/data-platform-sim/problems/">Problems solved: SCD2, late data, duplicates</a></li><li class="sub">On AWS</li><li><a href="/learn/data-platform-architecture/aws-databricks/">AWS + Databricks, ETL end to end</a></li><li><a href="/learn/iceberg-lakehouse-aws-databricks/">Iceberg lakehouse on AWS: A vs B</a></li><li><a href="/learn/databricks-vs-aws-lakehouse/">AWS-native vs Databricks, all concerns</a></li><li><a href="/learn/aws-data-services/">AWS data services catalog</a></li><li class="sub">Open specs</li><li><a href="/learn/datatwin/">DataTwin</a></li><li><a href="/projects/data-eng-specs/">Clean Data Engineering specs</a></li></ul></details></li><li class="cap"><details><summary><a href="/concepts/semantic-layer/">BI and analytics</a></summary><ul><li><a href="/concepts/semantic-layer/">Hop 4: the semantic layer</a></li><li><a href="/writing/genie-metric-views/">Genie and metric views</a></li><li><a href="/learn/metric-views/">Metric views, taught from zero</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/">Power BI vs Databricks AI/BI</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/power-bi/">Power BI and Fabric, in depth</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/ai-bi/">Databricks AI/BI, in depth</a></li><li><a href="/learn/data-systems/downstreams/">Know your consumers</a></li></ul></details></li><li class="cap"><details><summary><a href="/concepts/#ml-engineering">ML</a></summary><ul><li><a href="/concepts/#ml-engineering">Key ML ideas (pages coming)</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/ai-universe/">AI</a></summary><ul><li><a href="/learn/ai-universe/">The AI Universe</a></li><li><a href="/learn/agent-harness-intro/">Agent Harness, the big picture</a></li><li><a href="/learn/agent-harness/">Agent Harness</a></li><li><a href="/learn/agent-harness-stack-map/">Agent Harness: architecture map</a></li><li><a href="/learn/drug-safety-agent-databricks/">Drug-safety agent on Databricks: the tour</a></li><li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li><li><a href="/learn/which-model/">Which AI model for which job</a></li><li><a href="/learn/frontier-ai-roadmaps/">Frontier AI roadmaps: four roles</a></li><li><a href="/learn/eval-harness/">Eval Harness</a></li><li><a href="/learn/agent-guardrails/">Agent guardrails</a></li><li><a href="/learn/responsible-ai/">Responsible AI, explained</a></li><li><a href="/learn/ai-ops-dashboard/">AI ops dashboard: seven sample views</a></li><li><a href="/learn/ai-governance/">AI governance: running AI you can trust</a></li><li><a href="/learn/ai-gateways/">AI gateways: which one to use</a></li><li><a href="https://dataagentsai.github.io/ai-assurance-catalog/">Open spec: AI Assurance Catalog</a></li><li><a href="https://dataagentsai.github.io/ai-harness-catalog/">Open spec: AI Harness Catalog</a></li><li><a href="/learn/agenttwin/">Open spec: AgentTwin</a></li><li><a href="/lab/">The AgentTwin Lab</a></li><li><a href="https://github.com/dataagentsai/reference-agent">Code: Reference Agent</a></li><li><a href="https://github.com/dataagentsai/agenttwin">Code: AgentTwin library</a></li><li><a href="https://github.com/dataagentsai/eval-harness-framework">Code: Eval Harness Framework</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/data-systems/platform/#concerns">Across all of them</a></summary><ul><li><a href="/learn/data-systems/platform/#concerns">All 24 concerns</a></li><li><a href="/learn/data-platform-mind-map/">Mind map: every concern, every cloud</a></li><li><a href="/learn/data-systems/platform/layout/">Layout: catalogs and schemas</a></li><li><a href="/learn/data-systems/platform/environments/">Environments and CI/CD</a></li><li><a href="/learn/data-systems/platform/cost/">Cost and FinOps</a></li><li><a href="/learn/data-platform-architecture/testing/">Test architecture for data</a></li><li><a href="/learn/data-platform-architecture/test-strategy/">Test strategy in practice</a></li></ul></details></li><li><a href="/concepts/#a-z">Key concepts, A to Z</a></li></ul><h4>On your cloud</h4><ul><li><details><summary><a href="/platforms/databricks/">Databricks</a></summary><ul><li><a href="/platforms/databricks/#systems">Data systems</a></li><li><a href="/platforms/databricks/#de">Data engineering</a></li><li><a href="/platforms/databricks/#bi">BI and analytics</a></li><li><a href="/platforms/databricks/#ml">ML</a></li><li><a href="/platforms/databricks/#ai">AI</a></li><li><a href="/platforms/databricks/#across">Across all of them</a></li><li><a href="/platforms/databricks/#paths">Learning paths</a></li><li><a href="/platforms/databricks/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/aws/">AWS</a></summary><ul><li><a href="/platforms/aws/#systems">Data systems</a></li><li><a href="/platforms/aws/#de">Data engineering</a></li><li><a href="/platforms/aws/#bi">BI and analytics</a></li><li><a href="/platforms/aws/#ml">ML</a></li><li><a href="/platforms/aws/#ai">AI</a></li><li><a href="/platforms/aws/#across">Across all of them</a></li><li><a href="/platforms/aws/#paths">Learning paths</a></li><li><a href="/platforms/aws/#certs">Certifications</a></li><li><a href="/learn/aws-data-services/">AWS data services: all 66</a></li></ul></details></li><li><details><summary><a href="/platforms/azure/">Azure and Fabric</a></summary><ul><li><a href="/platforms/azure/#systems">Data systems</a></li><li><a href="/platforms/azure/#de">Data engineering</a></li><li><a href="/platforms/azure/#bi">BI and analytics</a></li><li><a href="/platforms/azure/#ml">ML</a></li><li><a href="/platforms/azure/#ai">AI</a></li><li><a href="/platforms/azure/#across">Across all of them</a></li><li><a href="/platforms/azure/#paths">Learning paths</a></li><li><a href="/platforms/azure/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/gcp/">Google Cloud</a></summary><ul><li><a href="/platforms/gcp/#systems">Data systems</a></li><li><a href="/platforms/gcp/#de">Data engineering</a></li><li><a href="/platforms/gcp/#bi">BI and analytics</a></li><li><a href="/platforms/gcp/#ml">ML</a></li><li><a href="/platforms/gcp/#ai">AI</a></li><li><a href="/platforms/gcp/#across">Across all of them</a></li><li><a href="/platforms/gcp/#paths">Learning paths</a></li><li><a href="/platforms/gcp/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/open/">Open source</a></summary><ul><li><a href="/platforms/open/#systems">Data systems</a></li><li><a href="/platforms/open/#de">Data engineering</a></li><li><a href="/platforms/open/#bi">BI and analytics</a></li><li><a href="/platforms/open/#ml">ML</a></li><li><a href="/platforms/open/#ai">AI</a></li><li><a href="/platforms/open/#across">Across all of them</a></li><li><a href="/platforms/open/#paths">Learning paths</a></li><li><a href="/platforms/open/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/anthropic/">Claude (Anthropic)</a></summary><ul><li><a href="/platforms/anthropic/#ai">AI</a></li><li><a href="/platforms/anthropic/#certs">Certifications</a></li></ul></details></li><li class="cap"><details><summary><a href="/certifications/">Certifications</a></summary><ul><li><a href="/certifications/">All certifications</a></li><li><a href="/certifications/databricks-data-engineer-professional/">Databricks Data Engineer Professional prep</a></li><li><a href="/certifications/databricks-genai-engineer/">Databricks GenAI Engineer prep</a></li><li><a href="/certifications/claude-certified-architect/">Claude Certified Architect prep</a></li><li><a href="/certifications/azure-ai-engineer/">Azure AI Engineer (AI-103) prep</a></li></ul></details></li></ul><h4>Your role</h4><ul><li><a href="/paths/">Find your path</a></li><li><details><summary><a href="/data-engineering/">Data Engineering</a></summary><ul><li><a href="/data-engineering/">Start here</a></li><li><a href="/paths/data-engineering/">Learning path</a></li><li><a href="/data-engineering/#tools">Practice and simulators</a></li><li><a href="/projects/?subject=data">Projects to join</a></li><li><a href="/concepts/#data-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/ai-engineering/">AI Engineering</a></summary><ul><li><a href="/paths/ai-engineering/">Learning path</a></li><li><a href="/learn/agent-harness-sim/">Simulator: Agent Harness</a></li><li><a href="/ai-engineering/vertical-agents/">Vertical agents</a></li><li><a href="/projects/?subject=ai">Projects to join</a></li><li><a href="/concepts/#ai-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/llm-engineering/">LLM Engineering</a></summary><ul><li><a href="/paths/llm-engineering/">Learning path</a></li><li><a href="/learn/frontier-ai-roadmaps/">Frontier AI roadmaps</a></li><li><a href="/learn/llm-api-sim/">Simulator: Claude API</a></li><li><a href="/projects/?subject=llm">Projects to join</a></li><li><a href="/concepts/#llm-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/ml-engineering/">ML Engineering</a></summary><ul><li><a href="/paths/ml-engineering/">Learning path</a></li><li><a href="/concepts/#ml-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/software-engineering/">Software Engineering</a></summary><ul><li><a href="/paths/software-engineering/">Learning path</a></li><li><a href="/concepts/#software-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/forward-deployed/">Forward Deployed Engineering</a></summary><ul><li><a href="/forward-deployed/">Start here: the roadmap</a></li><li><a href="/paths/forward-deployed/">Learning path</a></li><li><a href="/concepts/#forward-deployed">Key concepts</a></li></ul></details></li><li><a href="/mindset/">Worried about AI?</a></li><li><a href="/projects/">All projects to join</a></li></ul><h4>How we work</h4><ul><li><details><summary><a href="/how-we-work/data-essentials/">Data project essentials</a></summary><ul><li><a href="/how-we-work/data-essentials/">The roadmap: 15 topics</a></li><li><a href="/how-we-work/data-essentials/programme/">The programme: 6 weeks</a></li><li><a href="/how-we-work/data-essentials/starter-kit/">The starter kit</a></li><li><a href="/how-we-work/data-essentials/cast/">The cast</a></li><li><a href="/how-we-work/data-essentials/seats/">The three seats</a></li><li><a href="/how-we-work/data-essentials/stakeholders/">Stakeholders</a></li><li><a href="/how-we-work/data-essentials/alignment/">Alignment</a></li><li><a href="/how-we-work/data-essentials/picture/">A project in one picture</a></li><li><a href="/how-we-work/data-essentials/why-fail/">Why projects fail</a></li><li><a href="/how-we-work/data-essentials/ddlc/">DDLC by seat</a></li><li><a href="/how-we-work/data-essentials/layers/sources/">Upstream: sources</a></li><li><a href="/how-we-work/data-essentials/ecosystem/">The ecosystem (big picture)</a></li><li><a href="/how-we-work/data-essentials/gather/">Gather information</a></li><li><a href="/how-we-work/data-essentials/extraction/">Extraction in depth</a></li><li><a href="/how-we-work/data-essentials/layers/landing/">Landing to people use it</a></li><li><a href="/how-we-work/data-essentials/layers/across/">Across everything</a></li><li><a href="/how-we-work/data-essentials/backlog/">The corpus backlog</a></li><li><a href="/how-we-work/data-essentials/plan/">Plan and estimates</a></li><li><a href="/how-we-work/data-essentials/reviews/">Reviews and sign-offs</a></li><li><a href="/how-we-work/data-essentials/fail-fast/">Fail fast</a></li></ul></details></li><li><details><summary><a href="/how-we-work/#thinking">Thinking principles</a></summary><ul><li><a href="/how-we-work/#thinking">All thinking principles</a></li><li><a href="/how-we-work/critical-thinking/">Critical thinking in data projects</a></li></ul></details></li><li><a href="/how-we-work/#ba">Business analysis</a></li><li><details><summary><a href="/how-we-work/#pm">Project management</a></summary><ul><li><a href="/how-we-work/#pm">All project management</a></li><li><a href="/how-we-work/estimation/">Estimation mistakes in data projects</a></li><li><a href="/how-we-work/project-management-mistakes/">Top project management mistakes</a></li><li><a href="/learn/where-data-engineering-time-goes/">Where data engineering time goes</a></li></ul></details></li><li><details><summary><a href="/learn/technical-anchor/">The technical anchor</a></summary><ul><li><a href="/learn/technical-anchor/">The role</a></li><li><a href="/learn/technical-anchor/discovery/">Discovery</a></li><li><a href="/learn/technical-anchor/project-review/">Project review</a></li><li><a href="/learn/technical-anchor/project-review/checks/">Project review: the checks</a></li><li><a href="/learn/checks-as-code/">Checks as code, and the Ops gate</a></li></ul></details></li></ul><h4>Causes and deep tech</h4><ul><li><details><summary><a href="/ai-for-cause/">AI for a cause</a></summary><ul><li><a href="/projects/babu-companion/">Babu, companion for elders</a></li><li><a href="/road-safety/">AI for road safety</a></li><li><a href="/ai-for-cause/raah/">Raah, guide for blind people</a></li></ul></details></li><li><details><summary><a href="/deep-tech/">Deep tech</a></summary><ul><li><a href="/problems/">Hard problems</a></li><li><a href="/learn/hard-problems/">Hard problems by layer</a></li><li><a href="/projects/hinglish-pretraining-data/">Hinglish pre-training data</a></li><li><a href="/projects/robotics-data-benchmark/">Robot data benchmark</a></li></ul></details></li></ul><h4>About</h4><ul><li><a href="/about/">About this site</a></li><li><a href="/about/#join">Write or teach</a></li><li><a href="/writing/">Blog</a></li><li><a href="/research/">All open specifications</a></li><li><a href="/assets/">All open-source code</a></li></ul></aside><div class="scrim" id="scrim"></div>
+    <script>
+(function(){
+  (function(){ var loaded = false;
+    function go(){ if (window.cdeSearch) return window.cdeSearch.open(); if (loaded) return; loaded = true; window.__sxOpen = true;
+      var sc = document.createElement('script'); sc.src = '/search/search.js'; document.head.appendChild(sc); }
+    document.querySelectorAll('.sxbtn').forEach(function(b){ b.onclick = function(){ if (location.pathname.indexOf('/search/') === 0) { var i = document.querySelector('.sx-in'); if (i) i.focus(); } else go(); }; });
+    if (location.pathname.indexOf('/search/') !== 0) document.addEventListener('keydown', function h(e){ var a = document.activeElement || {};
+      if (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable) return;
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || e.key === '/') { e.preventDefault(); document.removeEventListener('keydown', h); go(); } });
+  })();
+  var p = document.getElementById('sidepanel'), s = document.getElementById('scrim');
+  function t(o){ p.classList.toggle('open', o); s.classList.toggle('open', o); }
+  document.getElementById('menubtn').onclick = function(){ t(true); };
+  p.querySelector('.close').onclick = s.onclick = function(){ t(false); };
+  var here = location.pathname.replace(/index\.html$/, '') + location.hash, best = null, len = 0;
+  p.querySelectorAll('a[href^="/"]').forEach(function(a){
+    var h = a.getAttribute('href');
+    if (h !== '/' && here.indexOf(h) === 0 && h.length > len) { best = a; len = h.length; }
+  });
+  if (best) { best.classList.add('on'); for (var e = best.parentElement; e && e !== p; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true;
+    if (best.getBoundingClientRect().bottom > innerHeight) best.scrollIntoView({block:'center'}); }
+})();
+</script>
+  </div>
+</header>
+<main class="wrap">
+<div class="bi"><p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › Spark driver out of memory</p>
+<p class="eyebrow" style="margin-top:22px">Data engineering · Spark performance</p>
+<h1>Spark driver OutOfMemoryError: which operations bring data to the driver</h1><p class="lede">Why the Spark driver runs out of memory, explained from zero: the operations that pull data back to the driver (collect, toPandas, collectAsMap, broadcast joins and more), the safe ones, what else fills the driver, a real PySpark run showing each one, how to read the error, and what to do instead.</p>
+<p class="verify">How Spark behaves here is general knowledge of Apache Spark 3.x, checked on a real run of PySpark 3.5.1 in local mode (s6). Databricks messages and defaults are from experience, not re-checked against today's docs. See the "Not confirmed" list at the bottom.</p>
+
+<section id="s1"><p class="eyebrow">The idea</p><h2>One driver, many executors</h2>
+<p>A Spark application has one <b>driver</b> and many <b>executors</b>. The driver is the coordinator: it runs your notebook or script, turns your code into a plan, splits the plan into tasks and hands the tasks out. The executors do the heavy work: they read files, filter, join, aggregate and write, each on its own slice of the data (a <b>partition</b>).</p>
+<p>The data is meant to stay spread across the executors from start to finish. Trouble starts when your code asks for the data to come <b>back</b> to the driver. The driver is a single machine with a single memory. Ten executors can hold ten times more than it can.</p>
+<div class="fig"><svg viewBox="0 0 1000 300" role="img" aria-label="Left: with collect, three executors each send their partitions up to one driver, so all the data lands in one memory. Right: with write, each executor writes its own partitions straight to storage and only tells the driver it is done, shown with dashed arrows."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="250" y="24" font-size="16" text-anchor="middle">collect(): every partition travels to the driver</text><text x="750" y="24" font-size="16" text-anchor="middle">write(): each executor writes its own part</text><rect x="160" y="40" width="180" height="56" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="250.0" y="64.0" font-size="15" text-anchor="middle">Driver</text><text x="250.0" y="82.0" font-size="13" text-anchor="middle">one machine</text><rect x="30" y="180" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="95.0" y="201.16666666666666" font-size="14" text-anchor="middle">Executor 1</text><text x="95.0" y="218.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M95,178 L210,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="190" y="180" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="255.0" y="201.16666666666666" font-size="14" text-anchor="middle">Executor 2</text><text x="255.0" y="218.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M255,178 L250,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="350" y="180" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="415.0" y="201.16666666666666" font-size="14" text-anchor="middle">Executor 3</text><text x="415.0" y="218.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M415,178 L290,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><text x="250" y="262" font-size="14" text-anchor="middle">All slices land in one memory at once.</text><text x="250" y="284" font-size="14" text-anchor="middle">Too big: the driver dies.</text><rect x="660" y="40" width="180" height="56" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="750.0" y="64.0" font-size="15" text-anchor="middle">Driver</text><text x="750.0" y="82.0" font-size="13" text-anchor="middle">only hears &#x27;done&#x27;</text><rect x="530" y="140" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="595.0" y="161.16666666666666" font-size="14" text-anchor="middle">Executor 1</text><text x="595.0" y="178.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M595,138 L720,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)" stroke-dasharray="5 5"/><path d="M595,192 L595,222" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="690" y="140" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="755.0" y="161.16666666666666" font-size="14" text-anchor="middle">Executor 2</text><text x="755.0" y="178.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M755,138 L750,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)" stroke-dasharray="5 5"/><path d="M755,192 L755,222" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="850" y="140" width="130" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="915.0" y="161.16666666666666" font-size="14" text-anchor="middle">Executor 3</text><text x="915.0" y="178.16666666666666" font-size="12" text-anchor="middle">partitions</text><path d="M915,138 L780,98" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)" stroke-dasharray="5 5"/><path d="M915,192 L915,222" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="540" y="224" width="420" height="40" rx="10" fill="#eaf6ef" stroke="#111" stroke-width="1.5"/><text x="750.0" y="248.66666666666666" font-size="14" text-anchor="middle">Storage: Parquet, Delta, Iceberg</text><text x="750" y="284" font-size="14" text-anchor="middle">Data never passes through the driver.</text><line x1="500" y1="40" x2="500" y2="290" stroke="#111" stroke-width="1" stroke-dasharray="4 6"/></svg><p>collect brings the data to one place; write keeps it spread out.</p></div>
+<div class="box"><p><b>The one-line rule.</b> Anything that turns a distributed DataFrame into a local Python or Java object (a list, a dict, a pandas DataFrame, a broadcast hash table) lands in the driver's memory, all at once. If it is bigger than the driver, the driver dies. Writing to storage and aggregating on the cluster do not have this problem.</p></div></section>
+
+<section id="s2"><p class="eyebrow">Two ways to fail</p><h2>The guard, and the crash</h2>
+<p>Spark has a safety catch called <code>spark.driver.maxResultSize</code> (default 1 GB). Every action adds up the size of the results its tasks send back. When the total goes over the limit, Spark stops the job before the driver fills up. You get a clean error and the driver stays alive.</p>
+<p>When the guard is off (<code>0</code>), set too high, or not involved at all, the driver keeps loading until its memory is gone. Then you get the real <code>java.lang.OutOfMemoryError</code>, and the driver usually dies, taking every running job and notebook with it.</p>
+<div class="tw"><table class="t">
+<tr><th></th><th>The guard trips</th><th>Real out of memory</th></tr>
+<tr><td>Message</td><td><code>Total size of serialized results of N tasks (X MiB) is bigger than spark.driver.maxResultSize (Y MiB)</code></td><td><code>java.lang.OutOfMemoryError: Java heap space</code> or <code>GC overhead limit exceeded</code></td></tr>
+<tr><td>Driver after it</td><td>Alive. Only this job fails.</td><td>Usually dead. On Databricks: "The spark driver has stopped unexpectedly and is restarting."</td></tr>
+<tr><td>What it tells you</td><td>One action tried to bring too much back</td><td>Something filled the driver: a result, a broadcast, plans, file lists, or pandas</td></tr>
+<tr><td>Right reaction</td><td>Stop pulling the data. Do not just raise the limit.</td><td>Find what filled it (s7), then fix that (s8)</td></tr></table></div>
+<p>Python adds a third way. In PySpark the driver is really two processes: the Java one (the JVM) and your Python one. A pandas DataFrame from <code>toPandas()</code> lives in the <b>Python</b> process, outside the Java heap. If that process uses up the machine, the operating system kills it. On Databricks you see "The Python kernel is unresponsive" instead of a Java error.</p>
+<div class="fig"><svg viewBox="0 0 1000 275" role="img" aria-label="A PySpark driver node runs two processes. The Java process holds results of collect, broadcast tables, query plans, file lists and task and UI state, inside the heap set by spark.driver.memory, with results guarded by maxResultSize. The Python process holds pandas DataFrames from toPandas and your own lists and files, outside the Java heap."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="500" y="22" font-size="16" text-anchor="middle">What lives on a PySpark driver node</text><rect x="20" y="40" width="600" height="190" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="320" y="62" font-size="15" text-anchor="middle">Java process (the JVM)</text><rect x="36" y="78" width="108" height="66" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="90.0" y="115.33333333333333" font-size="13" text-anchor="middle">Results of collect</text><rect x="152" y="78" width="108" height="66" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="206.0" y="115.33333333333333" font-size="13" text-anchor="middle">Broadcast tables</text><rect x="268" y="78" width="108" height="66" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="322.0" y="115.33333333333333" font-size="13" text-anchor="middle">Query plans</text><rect x="384" y="78" width="108" height="66" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="438.0" y="115.33333333333333" font-size="13" text-anchor="middle">File lists</text><rect x="500" y="78" width="108" height="66" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="554.0" y="115.33333333333333" font-size="13" text-anchor="middle">Task + UI state</text><text x="320" y="172" font-size="14" text-anchor="middle">Heap: spark.driver.memory</text><text x="320" y="196" font-size="14" text-anchor="middle">Guard on results: spark.driver.maxResultSize</text><text x="320" y="218" font-size="13" text-anchor="middle">Off-heap room: spark.driver.memoryOverhead</text><rect x="650" y="40" width="330" height="190" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="815" y="62" font-size="15" text-anchor="middle">Python process</text><rect x="670" y="78" width="140" height="66" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="740.0" y="107.33333333333333" font-size="13" text-anchor="middle">pandas from</text><text x="740.0" y="123.33333333333333" font-size="11" text-anchor="middle">toPandas()</text><rect x="825" y="78" width="140" height="66" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="895.0" y="107.33333333333333" font-size="13" text-anchor="middle">Your lists,</text><text x="895.0" y="123.33333333333333" font-size="11" text-anchor="middle">dicts, files</text><text x="815" y="172" font-size="14" text-anchor="middle">Not inside the Java heap.</text><text x="815" y="196" font-size="14" text-anchor="middle">Limited only by the machine.</text><text x="500" y="262" font-size="14" text-anchor="middle">Pink: rows you asked for.  Butter: bookkeeping that grows with plans, files and tasks.</text></svg><p>Two processes, two kinds of memory trouble.</p></div></section>
+
+<section id="s3"><p class="eyebrow">The list</p><h2>Which operations bring data to the driver</h2>
+<p>Grouped by how much they bring back. The first group is where nearly every driver out-of-memory error starts.</p>
+<h3>Group 1: the whole result comes back</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Why it bites</th></tr>
+<tr><td><code>df.collect()</code>, <code>collectAsList()</code></td><td>Every row, as a list</td><td>The textbook case. Fine on 20 rows, fatal on 200 million.</td></tr>
+<tr><td><code>df.toPandas()</code>, <code>df.pandas_api().to_pandas()</code></td><td>Every row, then copied into a pandas DataFrame</td><td>Two copies for a while (Java and Python). Arrow makes it faster but still brings everything.</td></tr>
+<tr><td><code>for row in df.collect():</code></td><td>Every row</td><td>A loop that looks harmless in a notebook. The loop body runs on the driver, one row at a time, after all rows arrived.</td></tr>
+<tr><td><code>df.rdd.collect()</code>, <code>rdd.collect()</code></td><td>Every element</td><td>Same as collect, often slower because rows are pickled into Python.</td></tr>
+<tr><td><code>rdd.collectAsMap()</code></td><td>Every key and value, as a dict</td><td>Often used to build a "lookup". The lookup is as big as the table.</td></tr>
+<tr><td><code>rdd.countByKey()</code>, <code>countByValue()</code></td><td>One count per distinct key</td><td>Small for 10 regions, huge for 50 million customer ids.</td></tr>
+<tr><td><code>df.toJSON().collect()</code>, <code>df.toLocalIterator()</code> with huge partitions</td><td>Every row as text; or one whole partition at a time</td><td><code>toLocalIterator</code> is safe only if the largest partition fits</td></tr>
+<tr><td><code>display(df)</code> and notebook result rendering</td><td>A limited number of rows, plus their size</td><td>Usually capped, but very wide rows (big JSON or binary columns) still weigh a lot</td></tr></table></div>
+<h3>Group 2: a whole table is copied to the driver on the way somewhere else</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Why it bites</th></tr>
+<tr><td>Broadcast join: <code>broadcast(df)</code> hint, or Spark's automatic choice under <code>spark.sql.autoBroadcastJoinThreshold</code> (default 10 MB)</td><td>The whole smaller side of the join</td><td>The driver collects it, builds a hash table, then sends a copy to each executor (s4). A "small" table that grew is a classic surprise.</td></tr>
+<tr><td><code>sc.broadcast(big_python_object)</code></td><td>The object is already on the driver, then serialized</td><td>A big dict or model held twice while it is being sent out</td></tr>
+<tr><td>A function that captures a big variable, for example a UDF using a large dict</td><td>The variable, serialized with the function</td><td>Built on the driver, shipped with tasks. Use a broadcast, or better, a join.</td></tr></table></div>
+<h3>Group 3: data that starts on the driver</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>Where the memory goes</th><th>Why it bites</th></tr>
+<tr><td><code>spark.createDataFrame(pandas_df)</code>, <code>sc.parallelize(big_list)</code></td><td>The whole input sits on the driver, then is cut up and sent out</td><td>The data had to fit on the driver first. Read files with <code>spark.read</code> instead.</td></tr>
+<tr><td><code>pd.read_csv(...)</code>, <code>json.load(...)</code>, plain Python on a big file</td><td>The Python process on the driver node</td><td>Not Spark at all. The executors sit idle while the driver struggles.</td></tr></table></div>
+<h3>Group 4: only a small answer comes back (safe)</h3>
+<div class="tw"><table class="t">
+<tr><th>Operation</th><th>What travels to the driver</th><th>Verdict</th></tr>
+<tr><td><code>df.count()</code></td><td>One number per partition</td><td class="v pursue">Safe</td></tr>
+<tr><td><code>df.take(n)</code>, <code>head(n)</code>, <code>first()</code>, <code>show()</code>, <code>limit(n).collect()</code></td><td>Only n rows</td><td class="v pursue">Safe for small n</td></tr>
+<tr><td><code>df.groupBy(...).agg(...).collect()</code></td><td>One row per group</td><td class="v pursue">Safe when groups are few</td></tr>
+<tr><td><code>describe()</code>, <code>summary()</code>, <code>approxQuantile()</code></td><td>A few summary rows</td><td class="v pursue">Safe</td></tr>
+<tr><td><code>rdd.reduce</code>, <code>aggregate</code>, <code>fold</code></td><td>One partial result per partition, merged on the driver</td><td class="v pursue">Safe if each partial result is small (a sum, not a list)</td></tr>
+<tr><td><code>df.write...</code>, <code>saveAsTable</code>, <code>MERGE</code>, <code>foreachPartition</code></td><td>Only task status</td><td class="v pursue">Safe: data goes from executors to storage</td></tr></table></div></section>
+
+<section id="s4"><p class="eyebrow">The hidden one</p><h2>Broadcast joins pass through the driver</h2>
+<p>A broadcast join is a speed trick. Instead of shuffling both tables across the network, Spark sends a full copy of the <b>small</b> table to every executor, and each executor joins its part of the big table locally. The copy is built on the driver.</p>
+<div class="fig"><svg viewBox="0 0 1000 275" role="img" aria-label="Step 1: each executor sends its piece of table B to the driver. Step 2: the driver builds one hash table holding all of table B. Step 3: the driver sends a full copy to every executor. With a small table this is fast; with a big table the driver runs out of memory first."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="500" y="22" font-size="16" text-anchor="middle">A broadcast join, step by step</text><rect x="30" y="50" width="150" height="48" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="105.0" y="70.33333333333333" font-size="13" text-anchor="middle">Executor 1</text><text x="105.0" y="86.33333333333333" font-size="11" text-anchor="middle">piece of table B</text><path d="M182,74 L368,128" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="30" y="112" width="150" height="48" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="105.0" y="132.33333333333334" font-size="13" text-anchor="middle">Executor 2</text><text x="105.0" y="148.33333333333334" font-size="11" text-anchor="middle">piece of table B</text><path d="M182,136 L368,128" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="30" y="174" width="150" height="48" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="105.0" y="194.33333333333334" font-size="13" text-anchor="middle">Executor 3</text><text x="105.0" y="210.33333333333334" font-size="11" text-anchor="middle">piece of table B</text><path d="M182,198 L368,128" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><text x="275" y="44" font-size="14" text-anchor="middle">1  collect every piece</text><rect x="370" y="90" width="260" height="80" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="500.0" y="117.0" font-size="15" text-anchor="middle">Driver</text><text x="500.0" y="135.0" font-size="13" text-anchor="middle">builds one hash table</text><text x="500.0" y="153.0" font-size="13" text-anchor="middle">of ALL of table B</text><text x="500" y="196" font-size="14" text-anchor="middle">2  the whole table sits in</text><text x="500" y="214" font-size="14" text-anchor="middle">driver memory, once</text><rect x="820" y="50" width="150" height="48" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="895.0" y="70.33333333333333" font-size="13" text-anchor="middle">Executor 1</text><text x="895.0" y="86.33333333333333" font-size="11" text-anchor="middle">full copy of B</text><path d="M632,128 L818,74" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="820" y="112" width="150" height="48" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="895.0" y="132.33333333333334" font-size="13" text-anchor="middle">Executor 2</text><text x="895.0" y="148.33333333333334" font-size="11" text-anchor="middle">full copy of B</text><path d="M632,128 L818,136" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="820" y="174" width="150" height="48" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="895.0" y="194.33333333333334" font-size="13" text-anchor="middle">Executor 3</text><text x="895.0" y="210.33333333333334" font-size="11" text-anchor="middle">full copy of B</text><path d="M632,128 L818,198" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><text x="725" y="44" font-size="14" text-anchor="middle">3  send a copy to each</text><text x="500" y="258" font-size="15" text-anchor="middle">Small B (a few MB): fast, no shuffle.  Big B: the driver runs out first.</text></svg><p>The driver holds the whole broadcast table before any executor gets it.</p></div>
+<p>So a broadcast join is a <code>collect()</code> in disguise. You will not find the word <code>collect</code> in the code, only a join. Signs that this is your problem:</p>
+<ul>
+<li>The error names broadcasting: <code>Not enough memory to build and broadcast the table to all worker nodes</code>, or <code>Cannot broadcast the table that is larger than 8GB</code>, or the maxResultSize message with <code>BroadcastExchangeExec</code> in the stack trace.</li>
+<li>The plan (<code>df.explain()</code> or the SQL tab in the Spark UI) shows <code>BroadcastExchange</code> above a table that is not small.</li>
+<li>The job worked for months and broke when a dimension table grew, or after someone added a <code>broadcast()</code> hint "to make it faster".</li></ul>
+<p>Spark's automatic choice relies on size estimates. After filters and joins the estimate can be far from the truth, so a table Spark thinks is 8 MB can be 800 MB. Adaptive query execution (AQE) helps, because it re-plans from real sizes at run time, but a hard <code>broadcast()</code> hint overrides it.</p></section>
+
+<section id="s5"><p class="eyebrow">Not only data</p><h2>What else fills the driver</h2>
+<p>Sometimes no rows come back at all and the driver still runs out. The driver also holds the <b>bookkeeping</b> for everything the cluster does.</p>
+<div class="tw"><table class="t">
+<tr><th>Cause</th><th>What grows on the driver</th><th>Typical code</th></tr>
+<tr><td>Very long plans</td><td>The query plan and lineage, analysed again for every new step</td><td><code>withColumn</code> or <code>union</code> inside a loop of hundreds or thousands of steps</td></tr>
+<tr><td>Huge numbers of files</td><td>The list of files and their statistics, used to plan the read</td><td>A table or folder with millions of small files; a Delta table that was never compacted</td></tr>
+<tr><td>Huge numbers of tasks</td><td>Status for every task and every shuffle block</td><td>Tens of thousands of partitions on both sides of a shuffle</td></tr>
+<tr><td>Many jobs on one driver</td><td>The Spark UI history, listeners, open streaming queries</td><td>One cluster running dozens of streams, or a notebook left running for weeks</td></tr>
+<tr><td>Big accumulators</td><td>The accumulated value</td><td>An accumulator that collects a list of bad rows instead of counting them</td></tr></table></div>
+<p>For these, a bigger driver is a fair fix, together with the real cure: shorter plans, fewer and larger files, fewer partitions, fewer streams per cluster.</p></section>
+
+<section id="s6"><p class="eyebrow">Measured</p><h2>One run: what reaches the driver and what does not</h2>
+<p>To make the difference visible without crashing a laptop, the script in s10 sets the guard very low: <code>spark.driver.maxResultSize = 4m</code>. The table holds 200,000 rows in 40 partitions, about 42 MB of hard-to-compress text. Anything that brings the whole table back must trip the guard. Anything that does not, passes. One run on a laptop, PySpark 3.5.1, Python 3.9.6, local mode:</p>
+<div class="tw"><table class="t"><tr><th>Code</th><th>What travels to the driver</th><th>With a 4MB limit</th><th>Time</th></tr><tr><td><code>big.collect()</code></td><td>Every row</td><td class="v drop">Stopped by the guard</td><td>0.22 s</td></tr><tr><td><code>big.toPandas()</code></td><td>Every row, into pandas</td><td class="v drop">Stopped by the guard</td><td>0.07 s</td></tr><tr><td><code>big.rdd.map(lambda r: r.note).collect()</code></td><td>Every value, pickled into Python</td><td class="v drop">Stopped by the guard</td><td>0.84 s</td></tr><tr><td><code>big.rdd.map(lambda r: (r.id, r.note)).collectAsMap()</code></td><td>Every key and value, as a dict</td><td class="v drop">Stopped by the guard</td><td>0.15 s</td></tr><tr><td><code>big.join(broadcast(other), &#x27;id&#x27;)</code></td><td>The whole big table, to build the broadcast</td><td class="v drop">Stopped by the guard</td><td>0.17 s</td></tr><tr><td><code>big.take(5)</code></td><td>5 rows</td><td class="v pursue">Passed</td><td>0.03 s</td></tr><tr><td><code>big.limit(1000).collect()</code></td><td>1,000 rows</td><td class="v pursue">Passed</td><td>0.03 s</td></tr><tr><td><code>big.count()</code></td><td>One number per partition</td><td class="v pursue">Passed</td><td>0.16 s</td></tr><tr><td><code>big.groupBy(&#x27;region&#x27;).sum(&#x27;amount&#x27;).collect()</code></td><td>One row per region (4 rows)</td><td class="v pursue">Passed</td><td>0.48 s</td></tr><tr><td><code>big.join(broadcast(small), &#x27;region&#x27;)</code></td><td>The 4-row table, to build the broadcast</td><td class="v pursue">Passed</td><td>0.32 s</td></tr><tr><td><code>big.toLocalIterator()</code></td><td>Every row, but one partition at a time</td><td class="v pursue">Passed</td><td>2.97 s</td></tr><tr><td><code>big.write.parquet(path)</code></td><td>Only task status; data goes to storage</td><td class="v pursue">Passed</td><td>2.45 s</td></tr></table></div><p>Every "Stopped" line ended with the same message: <code>Total size of serialized results of 5 tasks (4.5 to 4.8 MiB) is bigger than spark.driver.maxResultSize (4.0 MiB)</code>. Spark stopped each job after only 5 of the 40 partitions had come back.</p>
+<p>The two broadcast lines are the same join pattern. With a 4-row table, the broadcast is harmless. With the big table on the broadcast side, the driver has to collect it first, and the guard trips, even though the code never calls <code>collect()</code>.</p>
+<p><code>toLocalIterator()</code> brought back all 200,000 rows and still passed, because it asks for one partition at a time (each about 1 MB). It was also the slowest line apart from the write, since it runs one small job per partition.</p>
+<h3>And with the guard switched off</h3>
+<p>A second run gave the driver 512 MB of memory (Spark refuses to start with much less), set <code>maxResultSize</code> to <code>0</code>, and called <code>collect()</code> on 3,000,000 rows (about 1.1 GB). What happened:</p>
+<div class="tw"><table class="t"><tr><td>The Java driver logged</td><td><code>java.lang.OutOfMemoryError: Java heap space</code></td></tr><tr><td>Python then saw</td><td><code>ConnectionRefusedError [Errno 61] Connection refused</code></td></tr><tr><td>Time to die</td><td>7.2 s</td></tr></table></div>
+<p class="callout w">In local mode, used here, the driver and the executors share one Java process, so the heap ran out while the rows were being built and gathered. On a real cluster the executors build their parts in their own memory and the driver dies while receiving them. The ending is the same: the driver process is gone, and Python only sees a lost connection.</p></section>
+
+<section id="s7"><p class="eyebrow">Diagnose</p><h2>From the error message to the cause</h2>
+<div class="tw"><table class="t">
+<tr><th>You see</th><th>Most likely cause</th><th>Look at</th></tr>
+<tr><td><code>... is bigger than spark.driver.maxResultSize</code></td><td>A Group 1 action, or a broadcast of a big table</td><td>The stack trace: <code>collect</code>, <code>toPandas</code>, or <code>BroadcastExchangeExec</code></td></tr>
+<tr><td><code>Not enough memory to build and broadcast the table</code></td><td>Broadcast join with a side too big for the driver</td><td><code>df.explain()</code> and the size of each join side</td></tr>
+<tr><td><code>OutOfMemoryError: Java heap space</code> right after an action</td><td>A collect-style action with the guard off or set high</td><td>The last cell or line that ran</td></tr>
+<tr><td><code>OutOfMemoryError</code> or <code>GC overhead limit exceeded</code> before any job starts, or while planning</td><td>Long plans, millions of files, huge task counts (s5)</td><td>The Spark UI: is a job even running? How many files and tasks?</td></tr>
+<tr><td>"The Python kernel is unresponsive", or the Python process killed</td><td>pandas on the driver: <code>toPandas</code>, <code>pd.read_*</code>, big Python lists</td><td>Driver node memory chart; Python code in the cell</td></tr>
+<tr><td><code>Answer from Java side is empty</code>, <code>Connection refused</code> (Py4J)</td><td>The Java driver already died; Python is the messenger</td><td>The driver log, not the Python error</td></tr>
+<tr><td>Container killed for exceeding memory limits, exit code 137, OOMKilled</td><td>The whole driver process (heap plus off-heap plus Python) went over its container limit</td><td><code>spark.driver.memoryOverhead</code> and Python memory, not only heap</td></tr></table></div>
+<p>On Databricks, the driver log (Compute, your cluster, Driver logs) and the driver's memory chart in the cluster metrics tell you which of these it was. A steady climb over hours points to s5; a sudden jump at one cell points to s3.</p></section>
+
+<section id="s8"><p class="eyebrow">Fix</p><h2>What to do instead</h2>
+<div class="tw"><table class="t">
+<tr><th>Instead of</th><th>Do this</th><th>Verdict</th></tr>
+<tr><td><code>collect()</code> to save results somewhere</td><td>Write from the executors: <code>df.write</code>, <code>saveAsTable</code>, <code>MERGE</code>, or <code>foreachPartition</code> for an external system</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collect()</code> then compute in Python</td><td>Compute on the cluster (<code>groupBy</code>, window functions), collect only the small answer</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Python logic in a driver loop over rows</td><td>Run the same Python on the executors: pandas UDFs, <code>mapInPandas</code>, <code>applyInPandas</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collect()</code> to look at data</td><td><code>take(20)</code>, <code>show()</code>, <code>limit(1000)</code>, or a sample</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>collectAsMap()</code> to build a lookup</td><td>Join to the lookup table instead</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Driver code that truly must see every row</td><td><code>toLocalIterator()</code>, after making sure no partition is huge</td><td class="v pursue">Pursue with care: slow</td></tr>
+<tr><td><code>broadcast()</code> hint on a table that grows</td><td>Remove the hint, let AQE decide from real sizes; keep hints for tables that are small by nature</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>toPandas()</code> on a big table</td><td>Aggregate first; if you must, turn on Arrow (<code>spark.sql.execution.arrow.pyspark.enabled</code>) for speed</td><td class="v pursue">Pursue: Arrow alone does not shrink the result</td></tr>
+<tr><td><code>withColumn</code> or <code>union</code> in a long loop</td><td>One <code>select</code> with a list of columns; <code>checkpoint</code> or <code>localCheckpoint</code> to cut very long lineage</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Millions of small files</td><td>Compact them (<code>OPTIMIZE</code> on Delta), fewer partitions on write</td><td class="v pursue">Pursue</td></tr>
+<tr><td>Raising <code>spark.driver.maxResultSize</code> as the first fix</td><td>It only moves the failure from the guard to a real crash</td><td class="v drop">Drop</td></tr>
+<tr><td>Setting <code>maxResultSize</code> to <code>0</code></td><td>Removes the only clean warning you get</td><td class="v drop">Drop</td></tr>
+<tr><td>A bigger driver as the only fix for a collect</td><td>Works until the data grows again, and you pay for it every hour</td><td class="v drop">Drop</td></tr>
+<tr><td>A bigger driver for bookkeeping load (s5)</td><td>Many files, many streams or wide plans really need driver memory</td><td class="v pursue">Pursue, after the cures in s5</td></tr></table></div></section>
+
+<section id="s9"><p class="eyebrow">Reference</p><h2>Settings and a code-review checklist</h2>
+<div class="tw"><table class="t">
+<tr><th>Setting</th><th>Default (Spark 3.5)</th><th>What it does</th></tr>
+<tr><td><code>spark.driver.memory</code></td><td>1g</td><td>The driver's Java heap. Set it when the cluster or job starts; changing it in running code does nothing.</td></tr>
+<tr><td><code>spark.driver.maxResultSize</code></td><td>1g</td><td>The guard: total size of results one action may bring back. <code>0</code> means no limit.</td></tr>
+<tr><td><code>spark.driver.memoryOverhead</code></td><td>10% of driver memory, at least 384 MB</td><td>Extra room outside the heap, in cluster mode on YARN and Kubernetes</td></tr>
+<tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td>10 MB</td><td>Largest estimated table Spark broadcasts by itself. <code>-1</code> turns automatic broadcast off.</td></tr>
+<tr><td><code>spark.sql.adaptive.autoBroadcastJoinThreshold</code></td><td>Same as above</td><td>The same limit, used by AQE with real sizes at run time</td></tr>
+<tr><td><code>spark.sql.broadcastTimeout</code></td><td>300 seconds</td><td>How long the broadcast may take before the join fails</td></tr></table></div>
+<p>On Databricks, the driver memory follows from the driver node type you pick. Most of these settings are set for you, and a bigger driver node raises the heap.</p>
+<h3>Search the code before it runs</h3>
+<p>These are worth flagging in review, or in an automatic check (see <a href="/learn/shift-left/">Shift left</a>). Each one is fine on small data and needs a reason on big data.</p>
+<pre class="code">.collect(   .collectAsList(   .toPandas(   .to_pandas(   .collectAsMap(
+.countByKey(   .countByValue(   .toLocalIterator(   broadcast(   sc.broadcast(
+spark.createDataFrame(pd.   sc.parallelize(   for row in df.collect()</pre></section>
+
+<section id="s10"><p class="eyebrow">Try it</p><h2>The script behind s6</h2>
+<p>Needs only PySpark. <code>python demo.py</code> runs the twelve cases; <code>python demo.py --oom</code> adds the real crash in its own process, so the script survives to report it. It writes <code>results.json</code>, which built the table in s6.</p>
+<pre class="code">&quot;&quot;&quot;Which operations pull data to the Spark driver? A small, real PySpark run.
+
+Run:  python demo.py            (needs pyspark; tested on PySpark 3.5.1, local mode, Python 3.9)
+      python demo.py --oom      (also runs the real OutOfMemoryError case in a second, tiny-heap driver)
+
+It writes results.json next to this file. The page shows the numbers from one run on a laptop.
+
+Part 1 sets spark.driver.maxResultSize to 4 MB, so any action that ships more than 4 MB of results to the
+driver is stopped by Spark&#x27;s own guard. That makes the difference between &quot;pulls to driver&quot; and &quot;stays on
+executors&quot; visible in seconds, without needing a huge dataset or a crash.
+Part 2 (--oom) removes the guard and gives the driver a 512 MB heap (Spark&#x27;s floor is about 450 MB), then collects
+about 1.1 GB of rows (3,000,000 rows of 384 hex characters, in 4 partitions),
+to show the real java.lang.OutOfMemoryError.
+&quot;&quot;&quot;
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+os.environ[&quot;PYSPARK_PYTHON&quot;] = sys.executable          # workers must run the same Python as the driver
+os.environ[&quot;PYSPARK_DRIVER_PYTHON&quot;] = sys.executable
+os.environ.pop(&quot;SPARK_HOME&quot;, None)  # use the pip-installed Spark, not a system one
+
+HERE = Path(__file__).resolve().parent
+ROWS = 200_000          # 200,000 rows x ~210 bytes = about 42 MB of data
+PARTS = 40              # 40 partitions of about 1 MB each
+LIMIT = &quot;4m&quot;            # spark.driver.maxResultSize for part 1
+
+
+KEYS = (&quot;maxResultSize&quot;, &quot;OutOfMemoryError&quot;, &quot;Java heap space&quot;, &quot;Exception:&quot;, &quot;Error:&quot;)
+
+
+def first_line(exc):
+    &quot;&quot;&quot;The useful line of a Spark error: the first line naming the cause, not the Py4J wrapper.&quot;&quot;&quot;
+    text = str(exc)
+    for key in KEYS:
+        for line in text.splitlines():
+            line = line.strip()
+            if key in line and &quot;An error occurred while calling&quot; not in line:
+                return line[:240]
+    return text.strip().splitlines()[0][:240] if text.strip() else type(exc).__name__
+
+
+def part1():
+    from pyspark.sql import SparkSession, functions as F
+
+    spark = (SparkSession.builder.master(&quot;local[4,3]&quot;).appName(&quot;driver-oom-demo&quot;)   # 4 cores, retry a task up to 3 times
+             .config(&quot;spark.python.worker.reuse&quot;, &quot;false&quot;)   # a killed job must not leave a broken worker for the next case
+             .config(&quot;spark.driver.memory&quot;, &quot;1g&quot;)
+             .config(&quot;spark.driver.maxResultSize&quot;, LIMIT)
+             .config(&quot;spark.sql.shuffle.partitions&quot;, &quot;8&quot;)
+             .config(&quot;spark.sql.adaptive.enabled&quot;, &quot;false&quot;)      # keep plans simple and repeatable
+             .config(&quot;spark.sql.autoBroadcastJoinThreshold&quot;, &quot;-1&quot;)
+             .config(&quot;spark.ui.enabled&quot;, &quot;false&quot;)
+             .getOrCreate())
+    spark.sparkContext.setLogLevel(&quot;OFF&quot;)
+
+    big = (spark.range(0, ROWS, numPartitions=PARTS)
+           .withColumn(&quot;region&quot;, F.element_at(F.array(*[F.lit(r) for r in [&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;]]), (F.col(&quot;id&quot;) % 4 + 1).cast(&quot;int&quot;)))
+           .withColumn(&quot;amount&quot;, (F.col(&quot;id&quot;) % 997).cast(&quot;double&quot;))
+           .withColumn(&quot;note&quot;, F.concat(F.sha2(F.col(&quot;id&quot;).cast(&quot;string&quot;), 256), F.sha2(F.col(&quot;id&quot;).cast(&quot;string&quot;), 512)))  # 192 hex chars, hard to compress
+           .cache())
+    big.count()
+    small = spark.createDataFrame([(&quot;North&quot;, &quot;N&quot;), (&quot;South&quot;, &quot;S&quot;), (&quot;East&quot;, &quot;E&quot;), (&quot;West&quot;, &quot;W&quot;)], [&quot;region&quot;, &quot;code&quot;])
+    out_dir = tempfile.mkdtemp(prefix=&quot;driver_oom_&quot;)
+
+    def it_all():
+        n = 0
+        for _ in big.toLocalIterator():
+            n += 1
+        return f&quot;{n:,} rows, one partition at a time&quot;
+
+    def write_it():
+        big.write.mode(&quot;overwrite&quot;).parquet(os.path.join(out_dir, &quot;big&quot;))
+        return &quot;written by executors&quot;
+
+    def bcast_big():
+        # the aggregate reads note2, so the whole text column must travel to the driver to be broadcast
+        other = big.select(&quot;id&quot;, F.col(&quot;note&quot;).alias(&quot;note2&quot;))
+        return big.join(F.broadcast(other), &quot;id&quot;).agg(F.max(&quot;note2&quot;)).collect()[0][0][:8] + &quot;...&quot;
+
+    cases = [
+        # (case id, code shown on the page, what it does, function)
+        (&quot;collect&quot;, &quot;big.collect()&quot;, lambda: f&quot;{len(big.collect()):,} rows&quot;),
+        (&quot;topandas&quot;, &quot;big.toPandas()&quot;, lambda: f&quot;{len(big.toPandas()):,} rows&quot;),
+        (&quot;rdd_collect&quot;, &quot;big.rdd.map(lambda r: r.note).collect()&quot;, lambda: f&quot;{len(big.rdd.map(lambda r: r.note).collect()):,} rows&quot;),
+        (&quot;collectasmap&quot;, &quot;big.rdd.map(lambda r: (r.id, r.note)).collectAsMap()&quot;, lambda: f&quot;{len(big.rdd.map(lambda r: (r.id, r.note)).collectAsMap()):,} keys&quot;),
+        (&quot;broadcast_big&quot;, &quot;big.join(broadcast(other), &#x27;id&#x27;)&quot;, bcast_big),
+        (&quot;take&quot;, &quot;big.take(5)&quot;, lambda: f&quot;{len(big.take(5))} rows&quot;),
+        (&quot;limit_collect&quot;, &quot;big.limit(1000).collect()&quot;, lambda: f&quot;{len(big.limit(1000).collect()):,} rows&quot;),
+        (&quot;count&quot;, &quot;big.count()&quot;, lambda: f&quot;{big.count():,}&quot;),
+        (&quot;agg_collect&quot;, &quot;big.groupBy(&#x27;region&#x27;).sum(&#x27;amount&#x27;).collect()&quot;, lambda: f&quot;{len(big.groupBy(&#x27;region&#x27;).sum(&#x27;amount&#x27;).collect())} rows&quot;),
+        (&quot;broadcast_small&quot;, &quot;big.join(broadcast(small), &#x27;region&#x27;)&quot;, lambda: f&quot;{big.join(F.broadcast(small), &#x27;region&#x27;).count():,} rows&quot;),
+        (&quot;tolocaliterator&quot;, &quot;big.toLocalIterator()&quot;, it_all),
+        (&quot;write&quot;, &quot;big.write.parquet(path)&quot;, write_it),
+    ]
+    results = []
+    for cid, code, fn in cases:
+        t = time.perf_counter()
+        try:
+            got = fn()
+            status, detail = &quot;ok&quot;, str(got)
+        except Exception as exc:  # noqa: BLE001 — we want to record any Spark error
+            status, detail = &quot;failed&quot;, first_line(exc)
+        results.append({&quot;id&quot;: cid, &quot;code&quot;: code, &quot;status&quot;: status, &quot;detail&quot;: detail, &quot;seconds&quot;: round(time.perf_counter() - t, 2)})
+        print(f&quot;{cid:16} {status:7} {detail[:110]}&quot;)
+
+    plan_small = big.join(F.broadcast(small), &quot;region&quot;)._jdf.queryExecution().executedPlan().toString()
+    shutil.rmtree(out_dir, ignore_errors=True)
+    spark.stop()
+    return {&quot;rows&quot;: ROWS, &quot;partitions&quot;: PARTS, &quot;max_result_size&quot;: LIMIT, &quot;cases&quot;: results,
+            &quot;broadcast_plan_has_exchange&quot;: &quot;BroadcastExchange&quot; in plan_small}
+
+
+OOM_CHILD = r&quot;&quot;&quot;
+import os, sys
+os.environ.pop(&quot;SPARK_HOME&quot;, None)
+os.environ[&quot;PYSPARK_PYTHON&quot;] = sys.executable
+from pyspark.sql import SparkSession, functions as F
+spark = (SparkSession.builder.master(&quot;local[2]&quot;).appName(&quot;driver-oom-real&quot;)
+         .config(&quot;spark.driver.memory&quot;, &quot;512m&quot;)           # smallest heap Spark accepts is about 450 MB
+         .config(&quot;spark.driver.maxResultSize&quot;, &quot;0&quot;)       # 0 = guard switched off
+         .config(&quot;spark.ui.enabled&quot;, &quot;false&quot;).getOrCreate())
+spark.sparkContext.setLogLevel(&quot;ERROR&quot;)                  # keep ERROR so the JVM&#x27;s OutOfMemoryError is printed
+s = F.sha2(F.col(&quot;id&quot;).cast(&quot;string&quot;), 512)
+df = spark.range(0, 3_000_000, numPartitions=4).withColumn(&quot;note&quot;, F.concat(s, s, F.sha2(s, 512)))  # about 1.1 GB
+try:
+    rows = df.collect()
+    print(&quot;RESULT ok&quot;, len(rows))
+except Exception as exc:
+    print(&quot;PYTHON_SAW&quot;, type(exc).__name__, str(exc).strip().splitlines()[0][:160])
+&quot;&quot;&quot;
+
+
+def part2():
+    &quot;&quot;&quot;Run the tiny-heap driver in its own process: when its JVM dies, this script must live on to report it.&quot;&quot;&quot;
+    t = time.perf_counter()
+    try:
+        p = subprocess.run([sys.executable, &quot;-c&quot;, OOM_CHILD], capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return {&quot;status&quot;: &quot;timeout&quot;, &quot;jvm_said&quot;: &quot;&quot;, &quot;python_saw&quot;: &quot;no answer in 300 s&quot;, &quot;seconds&quot;: 300}
+    lines = (p.stdout + p.stderr).splitlines()
+    ok = next((l for l in lines if l.startswith(&quot;RESULT ok&quot;)), &quot;&quot;)
+    jvm = next((l.strip() for l in lines if l.strip().startswith(&quot;java.lang.OutOfMemoryError&quot;)), &quot;&quot;)
+    py = next((l[len(&quot;PYTHON_SAW &quot;):] for l in lines if l.startswith(&quot;PYTHON_SAW&quot;)), &quot;&quot;)
+    return {&quot;status&quot;: &quot;ok&quot; if ok else &quot;failed&quot;, &quot;jvm_said&quot;: jvm, &quot;python_saw&quot;: py,
+            &quot;seconds&quot;: round(time.perf_counter() - t, 1), &quot;rows&quot;: 3_000_000, &quot;partitions&quot;: 4,
+            &quot;driver_memory&quot;: &quot;512m&quot;, &quot;approx_mb&quot;: 1100}
+
+
+if __name__ == &quot;__main__&quot;:
+    res = {&quot;spark&quot;: __import__(&quot;pyspark&quot;).__version__, &quot;python&quot;: sys.version.split()[0], &quot;part1&quot;: part1()}
+    if &quot;--oom&quot; in sys.argv:
+        res[&quot;part2&quot;] = part2()
+        print(&quot;real OOM:&quot;, res[&quot;part2&quot;])
+    (HERE / &quot;results.json&quot;).write_text(json.dumps(res, indent=2) + &quot;\n&quot;)
+    print(&quot;wrote&quot;, HERE / &quot;results.json&quot;)
+</pre>
+<div class="callout w"><p><b>Not confirmed.</b> The Databricks error wording ("The spark driver has stopped unexpectedly and is restarting", "The Python kernel is unresponsive") and where to find driver logs and metrics in the Databricks screens were not re-checked today. The 8 GB broadcast limit and the memoryOverhead default are from Spark 3.x source and docs as remembered, not re-read. The sizes in s6 (MiB counts) vary a little from run to run, because they depend on which tasks finish first.</p></div></section>
+
+<section id="faq"><p class="eyebrow">FAQ</p><h2>Questions people ask</h2><details class="faq"><summary>What causes OutOfMemoryError on the Spark driver?</summary><p>Usually an action that brings a large result back to the driver, such as collect(), toPandas() or collectAsMap(), or a broadcast join whose smaller side is not small. Less often the driver fills with bookkeeping: very long query plans, millions of files to list, or a huge number of tasks.</p></details><details class="faq"><summary>Does a broadcast join use driver memory?</summary><p>Yes. Spark collects the smaller table to the driver, builds a hash table there, and then sends a copy to every executor. A broadcast join of a large table fails the same way a collect() does.</p></details><details class="faq"><summary>Should I increase spark.driver.maxResultSize?</summary><p>Only when you know the result is bounded and a little over the limit. As a first fix it just turns a clean error into a real crash. The better fix is to stop bringing the data to the driver: write it from the executors, or aggregate on the cluster first.</p></details><details class="faq"><summary>Is toLocalIterator safe?</summary><p>Safer than collect, because it fetches one partition at a time, so the driver needs room only for the largest partition. It is slow, since it runs a small job for each partition, and one huge partition still breaks it.</p></details><details class="faq"><summary>Is count() or show() dangerous?</summary><p>No. count() brings back one number per partition and show() brings back 20 rows by default. Both are safe on any size of table.</p></details></section>
+<section id="next"><p class="eyebrow">Next</p><h2>Where to go next</h2><p>Related on this site: <a href="/learn/data-platform-sim/performance/">Spark performance: 12 problems</a> · <a href="/learn/data-platform-sim/spark/">Spark internals</a> · <a href="/learn/how-delta-works/inside-spark/">Inside Spark: what travels to the driver</a> · <a href="/learn/how-delta-works/python-and-jvm/">PySpark and the JVM</a> · <a href="/learn/databricks-interview/joins/">Join types</a> · <a href="/learn/databricks-interview/skew-and-shuffle/">Skew, salting and shuffle</a> · <a href="/learn/databricks-interview/aqe-photon-po/">AQE, Photon, Predictive Optimization</a> · <a href="/learn/databricks-compute/cluster-architecture/">Cluster architecture, memory, machine types</a> · <a href="/learn/shift-left/">Shift left: fail fast on data code</a></p><p><a href="/data-engineering/">All data engineering</a></p></section></div>
+</main>
+<footer>
+  <div class="wrap">
+    <style>.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;margin-bottom:18px}.fcols div{display:flex;flex-direction:column;gap:3px;font-size:13.5px}.fcols b{color:var(--ink)}</style>
+    <div class="fcols"><div><b>Concepts</b><a href="/leaders/">For leaders</a><a href="/learn/fundamentals/">Fundamentals</a><a href="/learn/data-systems/">Data systems</a><a href="/learn/data-systems/platform/">Data and AI platform</a><a href="/learn/data-systems/platform/#hops">Data engineering</a><a href="/concepts/semantic-layer/">BI and analytics</a><a href="/concepts/#ml-engineering">ML</a><a href="/learn/ai-universe/">AI</a><a href="/learn/data-systems/platform/#concerns">Across all of them</a><a href="/concepts/#a-z">Key concepts, A to Z</a></div><div><b>On your cloud</b><a href="/platforms/databricks/">Databricks</a><a href="/platforms/aws/">AWS</a><a href="/platforms/azure/">Azure and Fabric</a><a href="/platforms/gcp/">Google Cloud</a><a href="/platforms/open/">Open source</a><a href="/platforms/anthropic/">Claude (Anthropic)</a><a href="/certifications/">Certifications</a></div><div><b>Your role</b><a href="/paths/">Find your path</a><a href="/data-engineering/">Data Engineering</a><a href="/paths/ai-engineering/">AI Engineering</a><a href="/paths/llm-engineering/">LLM Engineering</a><a href="/paths/ml-engineering/">ML Engineering</a><a href="/paths/software-engineering/">Software Engineering</a><a href="/forward-deployed/">Forward Deployed Engineering</a><a href="/mindset/">Worried about AI?</a><a href="/projects/">All projects to join</a></div><div><b>How we work</b><a href="/how-we-work/data-essentials/">Data project essentials</a><a href="/how-we-work/#thinking">Thinking principles</a><a href="/how-we-work/#ba">Business analysis</a><a href="/how-we-work/#pm">Project management</a><a href="/learn/technical-anchor/">The technical anchor</a></div><div><b>Causes and deep tech</b><a href="/ai-for-cause/">AI for a cause</a><a href="/deep-tech/">Deep tech</a></div><div><b>About</b><a href="/about/">About this site</a><a href="/about/#join">Write or teach</a><a href="/writing/">Blog</a><a href="/research/">All open specifications</a><a href="/assets/">All open-source code</a></div></div>
+    &copy; 2026 Clean Data Engineering &middot; Everything here is free &middot;
+    <a href="https://github.com/dataagentsai">GitHub</a> &middot;
+    <a href="/writing/feed.xml">RSS</a> &middot;
+    <a href="mailto:basant@cleandataengineering.ai">basant@cleandataengineering.ai</a>
+  </div>
+</footer>
+</body></html>

@@ -172,6 +172,7 @@ SECTIONS = [
             ("Spark internals", "/learn/data-platform-sim/spark/"),
             ("Delta Lake internals", "/learn/data-platform-sim/delta/"),
             ("Spark performance: 12 problems", "/learn/data-platform-sim/performance/"),
+            ("Spark driver out of memory", "/learn/spark-driver-out-of-memory/"),
             ("Problems solved: SCD2, late data, duplicates", "/learn/data-platform-sim/problems/"),
             ("On AWS", None),
             ("AWS + Databricks, ETL end to end", "/learn/data-platform-architecture/aws-databricks/"),
