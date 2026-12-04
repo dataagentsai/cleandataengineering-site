@@ -113,6 +113,7 @@ SECTIONS = [
             ("Cluster architecture, memory, machine types", "/learn/databricks-compute/cluster-architecture/"),
             ("SQL warehouses and serverless", "/learn/databricks-compute/warehouses-and-serverless/"),
             ("Choosing compute: serverless, classic, warehouses", "/learn/databricks-compute/choosing-compute/"),
+            ("Serverless vs classic: same job, two behaviours", "/learn/serverless-vs-classic-compute/"),
             ("Compute settings: warehouses, jobs, node types", "/learn/databricks-compute/compute-settings/"),
             ("Cost map: workloads, compute and DBU rates", "/learn/databricks-compute/cost-by-workload/"),
             ("Photon and every cache", "/learn/databricks-compute/photon-and-caches/"),

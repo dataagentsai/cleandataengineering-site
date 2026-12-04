@@ -1,0 +1,110 @@
+<p class="verify">The memory and spill rule in s3 and s4 was measured on a laptop with open-source PySpark {{SPARK}}. Nothing on this page was run on Databricks. Serverless and classic behaviour is general knowledge, not re-checked against today's docs; serverless changes often. See the "Not confirmed" list at the bottom. For <b>which</b> compute to pick and what it <b>costs</b>, see <a href="/learn/databricks-compute/choosing-compute/">Choosing compute</a> and <a href="/learn/databricks-compute/cost-by-workload/">Cost map</a>. This page is about how the <b>same job behaves</b> on each.</p>
+
+<section id="s1"><p class="eyebrow">The idea</p><h2>Same Spark, different owner of the machines</h2>
+<p>On <b>classic</b> compute you rent the machines. You pick the instance type, how many workers, the Spark settings, the libraries and start-up scripts, and you can look inside with the Spark UI. Your cloud account runs the virtual machines, and you pay for them (plus Databricks units) from the moment they start until they shut down.</p>
+<p>On <b>serverless</b> compute Databricks owns the machines. They run in Databricks' own cloud account, already warm. You send work; Databricks decides how big, how many, and which settings. You pay only for the work, at a higher rate per unit, and you give up most of the knobs.</p>
+{{OWNER}}
+<div class="box"><p><b>The one-line rule.</b> Classic gives you control and the duty to use it well. Serverless takes the control and the duty away. When a job behaves differently on the two, the question is almost always <b>which knob serverless set for you that you set differently</b>, or could not set at all.</p></div></section>
+
+<section id="s2"><p class="eyebrow">Side by side</p><h2>Twenty differences that change how a job behaves</h2>
+<div class="tw"><table class="t">
+<tr><th>Topic</th><th>Classic (all-purpose or job cluster)</th><th>Serverless (notebooks, jobs, pipelines)</th><th>Better for</th></tr>
+<tr><td>Start-up</td><td>Minutes, while virtual machines boot (pools shorten it)</td><td>Seconds; machines are already warm</td><td class="v pursue">Serverless</td></tr>
+<tr><td>Machine type</td><td>You choose: general, memory-optimized, compute-optimized, storage-optimized, GPU</td><td>Databricks chooses; you cannot ask for memory-optimized</td><td class="v pursue">Classic, for unusual shapes</td></tr>
+<tr><td>Memory per core</td><td>Follows from your machine type (s3)</td><td>Decided for you, and can change between runs</td><td class="v pursue">Classic, when spill matters</td></tr>
+<tr><td>Size and scaling</td><td>You set workers or a min and max; scale-down can be slow</td><td>Automatic, fast up and down</td><td class="v pursue">Serverless</td></tr>
+<tr><td>Spark settings</td><td>Almost all of them</td><td>A short allowed list; the rest are refused or ignored</td><td class="v pursue">Classic</td></tr>
+<tr><td>Photon</td><td>A checkbox, at a higher rate</td><td>Always on, included in the price</td><td>Depends (see <a href="/learn/sparkcontext-spark-connect-photon/">Photon fallback</a>)</td></tr>
+<tr><td>Runtime version</td><td>You pin a Databricks Runtime</td><td>Databricks upgrades it for you; you pick an environment version</td><td class="v pursue">Classic for pinning, serverless for no upkeep</td></tr>
+<tr><td>How your code reaches Spark</td><td>Classic SparkContext (dedicated access mode) or Spark Connect (standard)</td><td>Spark Connect only: no RDDs, no <code>sparkContext</code>, no JVM access</td><td class="v pursue">Classic for old code</td></tr>
+<tr><td>Languages</td><td>Python, SQL, Scala, R</td><td>Python and SQL first; others limited</td><td class="v pursue">Classic for Scala and R</td></tr>
+<tr><td>Libraries</td><td>Cluster libraries, init scripts, custom containers</td><td>An environment with pip packages; no init scripts, no containers</td><td class="v pursue">Classic for system packages</td></tr>
+<tr><td><code>cache()</code> and <code>persist()</code></td><td>Work</td><td>Limited or not supported</td><td class="v pursue">Classic</td></tr>
+<tr><td>Spot instances</td><td>You can use them for workers</td><td>Not your choice; priced into the rate</td><td class="v pursue">Classic for cheap batch</td></tr>
+<tr><td>GPUs</td><td>GPU instance types</td><td>Separate serverless GPU offering, if enabled</td><td class="v pursue">Classic</td></tr>
+<tr><td>Networking</td><td>Machines in your own network; your firewalls and private links apply directly</td><td>Machines in Databricks' network; private access and egress rules set up separately</td><td class="v pursue">Classic for strict networks</td></tr>
+<tr><td>Data governance</td><td>Unity Catalog, or older Hive metastore and mounts</td><td>Unity Catalog only</td><td class="v pursue">Serverless (forces the good path)</td></tr>
+<tr><td>Debugging</td><td>Spark UI, driver and executor logs, cluster metrics</td><td>Query profile, query history, system tables; no Spark UI</td><td class="v pursue">Classic for deep tuning</td></tr>
+<tr><td>Spill metrics</td><td>Spark UI: "Spill (Memory)" and "Spill (Disk)" per stage and task</td><td>Query profile and query history (for example <code>spilled_local_bytes</code>)</td><td>Both, read differently</td></tr>
+<tr><td>Idle cost</td><td>You pay until auto-termination</td><td>Little or none once idle</td><td class="v pursue">Serverless</td></tr>
+<tr><td>Price per unit of work</td><td>Lower DBU rate, plus the VM bill from your cloud</td><td>Higher DBU rate, machines included</td><td>Busy, steady clusters: classic. Spiky or short: serverless.</td></tr>
+<tr><td>Long-running streaming</td><td>Fine: a job cluster that stays up</td><td>Possible, with limits on triggers and settings</td><td class="v pursue">Classic for 24/7 streams</td></tr></table></div></section>
+
+<section id="s3"><p class="eyebrow">Memory</p><h2>Spill is decided per task, by memory per core</h2>
+<p>When Spark shuffles, sorts or aggregates, each <b>task</b> keeps its slice of data in memory. A task does not get the whole executor. It gets a share: roughly the executor's usable memory divided by the number of tasks running at once, which is the number of cores. When the slice does not fit in that share, Spark writes the overflow to local disk and reads it back later. That is <b>spill</b>. The job still finishes, only slower.</p>
+{{MEMORY}}
+<p>This explains why the two common fixes behave so differently:</p>
+<ul>
+<li><b>Add more workers.</b> You get more task slots, so more tasks run at once. But each task still gets the same share of memory, and each still holds the same slice of data. A heavy task spills just as before.</li>
+<li><b>Use machines with more memory per core</b> (memory-optimized types, such as the r family on AWS or E series on Azure). Each task gets a bigger share, so the same slice fits.</li>
+<li><b>Give each task less data.</b> More shuffle partitions, or fixing skew so one key does not land in one task, shrinks the slice instead of growing the memory.</li></ul>
+<p><b>On serverless you cannot pick the machine</b>, so the second fix is not yours to make. The levers you keep are the third kind: partitions, skew, and reading less data. If a job truly needs a lot of memory per core, that is a reason to run it on classic compute with memory-optimized workers.</p></section>
+
+<section id="s4"><p class="eyebrow">Measured</p><h2>One sort-heavy job, five ways</h2>
+<p>The script in s11 shuffles and sorts about {{ROWS}} rows (call records grouped by caller), each time with different memory and partition settings. Local Spark has one Java process, so "task slots" here are cores and "memory per slot" is the usable heap divided by the slots. Spark keeps 300 MB of the heap aside and shares 60% of the rest, so usable memory per slot is about (heap minus 300 MB) times 0.6, divided by slots. Spill was read from Spark's own metrics, the same numbers the Spark UI shows. One run, PySpark {{SPARK}}:</p>
+{{SPILL}}
+<p>Twice the task slots at the same memory per slot spilled just like the baseline. That is "add more workers". Three times the memory per slot removed the spill. So did splitting the work into 64 partitions. Splitting it into only 2 made each task's slice four times bigger. The sizes are small so the test runs on an 8 GB laptop; on a real cluster the same thing happens at gigabyte scale. Ignore the times here: at this size, the spilled data stays in the operating system's file cache and costs almost nothing. On a cluster, with gigabytes spilled per task to real disks, spill is what makes the job slow.</p>
+<p class="callout w">An honest note from building this test: the first version gave the "twice the slots" run 2 GB instead of 1 GB. Because of the fixed 300 MB reserve, that was about 21% more usable memory per slot, and the spill went away. That is the rule itself showing up by accident: the only thing that mattered was memory per slot.</p></section>
+
+<section id="s5"><p class="eyebrow">Knobs</p><h2>What you can still tune on each</h2>
+<div class="tw"><table class="t">
+<tr><th>Problem</th><th>On classic</th><th>On serverless</th></tr>
+<tr><td>Spill in shuffles and sorts</td><td>Memory-optimized workers; more shuffle partitions; fix skew</td><td>More shuffle partitions (if allowed), fix skew, read less; or move the job to classic</td></tr>
+<tr><td>Driver out of memory</td><td>Bigger driver node, then remove the cause (<a href="/learn/spark-driver-out-of-memory/">driver OOM</a>)</td><td>Remove the cause; the driver size is not yours</td></tr>
+<tr><td>Slow start every run</td><td>Pools, or keep a cluster warm (and pay for it)</td><td>Already fast</td></tr>
+<tr><td>Skewed joins</td><td>AQE skew join settings, salting</td><td>AQE is on; salting still works</td></tr>
+<tr><td>Small files</td><td>OPTIMIZE, auto compaction, fewer write partitions</td><td>Same, plus predictive optimization on managed tables</td></tr>
+<tr><td>Needs a native library or OS package</td><td>Init script or custom container</td><td>Not possible: move the job to classic</td></tr>
+<tr><td>Tight cost on long, steady batch</td><td>Job cluster, spot workers, right-sized machines</td><td>Standard (cost) mode for jobs, if offered</td></tr></table></div></section>
+
+<section id="s6"><p class="eyebrow">Seeing inside</p><h2>Debugging: Spark UI against query profile</h2>
+<p>On classic compute the <b>Spark UI</b> shows every job, stage and task, with input, shuffle and spill per task. That is the best tool for finding one slow, skewed task. On serverless there is no Spark UI. You get the <b>query profile</b> (the operators of a query, with time, rows and memory per operator) and <b>query history</b> and system tables for numbers over time. They are good for "which step was slow" and weaker for "which single task". See <a href="/learn/databricks-compute/logs-and-visibility/">Serverless visibility and logs</a>.</p>
+<p>The same signal has different names: a task's "Spill (Disk)" in the Spark UI corresponds to spilled bytes in query history. On serverless, also watch <b>peak memory</b> on the heaviest operators. A peak near the limit with zero spill means the job only just fits. It will spill on a bigger day.</p></section>
+
+<section id="s7"><p class="eyebrow">Money</p><h2>How each one bills a slow job</h2>
+<ul>
+<li><b>Classic:</b> you pay for machines while they are up. Spill makes a job run longer, so you pay for more minutes. Idle machines after the work cost the same as busy ones until auto-termination.</li>
+<li><b>Serverless:</b> you pay for the work, at a higher rate per unit. Spill still makes the job longer and costs more units, but nothing is billed while idle.</li></ul>
+<p>So a job that spills costs more on both. The difference is idle time and the rate. Details, rates and a monthly example are on <a href="/learn/databricks-compute/how-billing-works/">How billing works</a> and <a href="/learn/databricks-compute/cost-by-workload/">Cost map</a>.</p></section>
+
+<section id="s8"><p class="eyebrow">Moving a job</p><h2>Code that breaks when you move it to serverless</h2>
+<div class="tw"><table class="t">
+<tr><th>Code</th><th>Why it breaks</th><th>Instead</th></tr>
+<tr><td><code>spark.sparkContext</code>, RDDs, accumulators, <code>sc.broadcast</code></td><td>Serverless uses Spark Connect</td><td>DataFrame and SQL equivalents (<a href="/learn/sparkcontext-spark-connect-photon/">migration table</a>)</td></tr>
+<tr><td><code>spark.conf.set</code> for settings not on the allowed list</td><td>Refused or ignored</td><td>Remove it, or keep the job on classic</td></tr>
+<tr><td><code>df.cache()</code> as a speed-up</td><td>Limited on serverless</td><td>Write an intermediate table, or let the disk cache work</td></tr>
+<tr><td>Init scripts, apt packages, custom jars on the cluster</td><td>No init scripts or containers</td><td>Pip packages in the environment; otherwise classic</td></tr>
+<tr><td>DBFS mounts, Hive metastore tables</td><td>Unity Catalog only</td><td>Move to Unity Catalog tables and volumes</td></tr>
+<tr><td>A job that relied on a memory-optimized instance</td><td>You cannot choose the machine</td><td>More partitions, fix skew, or keep it on classic</td></tr></table></div></section>
+
+<section id="s9"><p class="eyebrow">Decide</p><h2>Which side for which job</h2>
+<div class="tw"><table class="t">
+<tr><th>Job</th><th>Verdict</th><th>Why</th></tr>
+<tr><td>Short, spiky or ad hoc work; notebooks for exploration</td><td class="v pursue">Serverless</td><td>No start-up wait, no idle cost</td></tr>
+<tr><td>Nightly ETL in DataFrames and SQL, nothing unusual</td><td class="v pursue">Serverless, or a job cluster if cheaper</td><td>Compare cost per run on both, once</td></tr>
+<tr><td>Heavy shuffles that spill and need much memory per core</td><td class="v pursue">Classic, memory-optimized</td><td>The only side where you choose memory per core</td></tr>
+<tr><td>Old code with RDDs, <code>sparkContext</code>, Scala JVM hooks</td><td class="v pursue">Classic, dedicated access</td><td>Serverless cannot run it without a rewrite</td></tr>
+<tr><td>Jobs that need OS packages or native libraries</td><td class="v pursue">Classic</td><td>Init scripts and containers</td></tr>
+<tr><td>24/7 streaming</td><td class="v pursue">Classic job cluster, usually</td><td>Steady load suits the lower rate</td></tr>
+<tr><td>Strict networks where data must not leave your network</td><td class="v pursue">Classic, unless serverless private access is set up and approved</td><td>Machines in your own network</td></tr>
+<tr><td>Moving everything to serverless at once</td><td class="v drop">Drop</td><td>Move job by job, measuring spill, time and cost each time</td></tr></table></div></section>
+
+<section id="s10"><p class="eyebrow">Worked example</p><h2>The telecom question, thought through</h2>
+<p><b>The question.</b> A telecom team runs a call-detail aggregation on serverless. Query history shows <code>spilled_local_bytes</code> of 0, but the query profile shows peak shuffle memory near the limit on the heaviest tasks. The same logic on a fixed-memory classic cluster spills to disk and slows down. What is the right reading, and the lasting fix?</p>
+<div class="tw"><table class="t">
+<tr><th>Clue</th><th>What it means</th></tr>
+<tr><td>Zero spill on serverless</td><td>No spill this time, and nothing more</td></tr>
+<tr><td>Peak shuffle memory near the limit on the heaviest tasks</td><td>The biggest tasks only just fit. Spill is next.</td></tr>
+<tr><td>Classic with fixed memory spills</td><td>Same data per task, less memory per task (s3)</td></tr></table></div>
+<div class="tw"><table class="t">
+<tr><th>Answer</th><th>Verdict</th><th>Why</th></tr>
+<tr><td>Add more workers to the classic cluster</td><td class="v drop">Drop</td><td>More slots, same memory per task: the s4 run "twice the slots" still spilled</td></tr>
+<tr><td>Serverless never spills, so classic is a bug</td><td class="v drop">Drop</td><td>Serverless can spill; the near-limit peak says it nearly did</td></tr>
+<tr><td>Set <code>spark.sql.shuffle.partitions</code> to 200 for fewer, larger partitions</td><td class="v drop">Drop</td><td>200 is already the default, and larger partitions mean more data per task: the s4 run "2 partitions" spilled</td></tr>
+<tr><td>Peak shuffle memory is the warning before spill; fix with more memory per core, not more workers</td><td class="v pursue">Pursue</td><td>Reads the evidence right and fixes the real limit: the s4 run "more memory per slot" did not spill</td></tr></table></div>
+<p><b>The rule.</b> Spill is a memory-per-task problem. Fix it by giving each task more memory (memory-optimized machines) or less data (more partitions, no skew). Adding workers does neither. "Heaviest tasks" also hints at skew. In real life, check that first: if one caller or one cell tower dominates, a bigger machine only buys time.</p></section>
+
+<section id="s11"><p class="eyebrow">Try it</p><h2>The script behind s4</h2>
+<p>Needs only PySpark. Each of the five runs starts its own Spark, because heap size is fixed when Spark starts. It writes <code>results.json</code>, which built the table in s4.</p>
+<pre class="code">{{DEMO}}</pre>
+<div class="callout w"><p><b>Not confirmed.</b> Nothing here was run on Databricks. Serverless details change often; check these against current docs: the allowed Spark settings list, <code>cache()</code> and <code>persist()</code> support, language support beyond Python and SQL, streaming trigger limits, the serverless GPU offering, Standard versus performance-optimized modes, private networking options, and the name and meaning of <code>spilled_local_bytes</code> in <code>system.query.history</code>. Instance family names (r on AWS, E on Azure) are examples. The local test stands in for a cluster: in local mode, slots share one Java process; on a cluster each executor has its own memory.</p></div></section>
