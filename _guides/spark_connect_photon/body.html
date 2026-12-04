@@ -1,0 +1,107 @@
+<p class="verify">The SparkContext and Spark Connect parts were run for real on PySpark {{SPARK}}, Python {{PYTHON}}, on a laptop (s4 and s6). Photon is Databricks-only and closed source, so the Photon parts were <b>not</b> measured. They are general knowledge of Databricks, not re-checked against today's docs. See the "Not confirmed" list at the bottom.</p>
+
+<section id="s1"><p class="eyebrow">The idea</p><h2>Three names, three different jobs</h2>
+<p>These three names come up together, especially on Databricks serverless, so they are easy to mix up. Each one answers a different question:</p>
+<div class="tw"><table class="t">
+<tr><th>Name</th><th>The question it answers</th><th>Where it lives</th></tr>
+<tr><td><b>SparkContext</b></td><td>How does my program control the cluster?</td><td>Inside the driver, in the same process as your code</td></tr>
+<tr><td><b>Spark Connect</b></td><td>How does my code talk to Spark from somewhere else?</td><td>Between your code (a client) and the driver (a server)</td></tr>
+<tr><td><b>Photon</b></td><td>What actually runs the work: Spark's own Java code, or a faster native engine?</td><td>Inside the executors (and the driver), on Databricks only</td></tr></table></div>
+{{WHERE}}
+<div class="box"><p><b>The one-line rule.</b> SparkContext and Spark Connect are two ways to <b>reach</b> Spark. Photon is a way to <b>run</b> the work once it is there. Photon never sees your Python. It sees only the query plan, and both ways of reaching Spark produce the same kind of plan. So Photon does not need Spark Connect.</p></div></section>
+
+<section id="s2"><p class="eyebrow">The old front door</p><h2>SparkContext: the program is the driver</h2>
+<p>From Spark 1.0, every program started by creating a <b>SparkContext</b>. It is the driver's connection to the cluster. It asks the cluster manager for executors, splits jobs into tasks, and keeps track of them. It also owns the low-level tools that work directly with the cluster:</p>
+<ul>
+<li><b>RDDs</b>: the original distributed collections (<code>sc.parallelize</code>, <code>rdd.map</code>).</li>
+<li><b>Broadcast variables</b> (<code>sc.broadcast</code>) and <b>accumulators</b> (<code>sc.accumulator</code>).</li>
+<li>Settings for the whole application, job groups, log levels, and files shipped to executors (<code>sc.addPyFile</code>).</li></ul>
+<p>Spark 2.0 added <b>SparkSession</b> (<code>spark</code>) as the friendlier front door for DataFrames and SQL. A classic SparkSession still has one SparkContext inside it: <code>spark.sparkContext</code>.</p>
+<p>In PySpark, your Python process starts a Java process and talks to it through a bridge called Py4J. Your code, the SparkContext and the query planner all live together on the driver machine. That makes everything reachable, including the Java objects behind each DataFrame. It also means a bad notebook cell (a huge <code>collect()</code>, a memory leak) can kill the driver for everyone using that cluster.</p></section>
+
+<section id="s3"><p class="eyebrow">The new front door</p><h2>Spark Connect: the program is a client</h2>
+<p><b>Spark Connect</b> (Spark 3.4 and later) splits the driver in two. Your code becomes a thin <b>client</b> with no Java process and no SparkContext. When you build a DataFrame, the client only writes down what you asked for. When you run an action, it sends that description, as a small protobuf message over gRPC, to a Spark <b>server</b>. The server resolves the names, plans the query, runs it on the cluster and streams back only the result.</p>
+{{CONNECT}}
+<div class="tw"><table class="t">
+<tr><th>What changes</th><th>Why it matters</th></tr>
+<tr><td>Your code is not inside the driver</td><td>A crash in your Python cannot take the driver down. Many users can share one server safely.</td></tr>
+<tr><td>Only a plan crosses the wire</td><td>Clients can be small and can be written in other languages (Go, Rust and others). The server can be upgraded on its own schedule.</td></tr>
+<tr><td>No SparkContext on the client</td><td>RDDs, <code>sc.broadcast</code>, accumulators and the Java objects behind a DataFrame are gone. s4 shows exactly which calls fail.</td></tr>
+<tr><td>Names are checked later</td><td>A misspelled column may only fail when an action runs, or when you ask for <code>df.columns</code>, not on the line where you wrote it.</td></tr></table></div>
+<p><b>Where you meet it on Databricks.</b> Serverless notebooks and jobs, and clusters in <b>standard</b> access mode (the former "shared" mode), use this client and server design. Databricks Connect, the tool for running code from your own IDE, is built on Spark Connect too. Clusters in <b>dedicated</b> access mode (the former "single user" mode) still give you a classic SparkContext.</p></section>
+
+<section id="s4"><p class="eyebrow">Measured</p><h2>The same twelve calls, both ways</h2>
+<p>The script in s10 runs the same calls through a classic session and through a Spark Connect session. For the Connect run, the server is a local one on the same laptop. One run, PySpark {{SPARK}}:</p>
+{{RESULTS}}
+<p>Everything built on DataFrames and SQL works both ways, including both kinds of Python UDF, <code>cache()</code> and <code>toPandas()</code>. Everything that needs the SparkContext or the Java process fails with a clear <code>NOT_IMPLEMENTED</code> error. Note that this is open-source Spark on a laptop. Databricks serverless adds its own limits on top (s9).</p>
+<h3>What the client actually sends</h3>
+<p>For <code>spark.range(0, 1000).filter("id % 4 = 1").groupBy().count()</code>, the Connect client sent a message of <b>{{PROTO_BYTES}} bytes</b>. It is a description of the query, not Python code:</p>
+<pre class="code">{{PROTO}}</pre>
+<p>That message is all the server, and any engine behind it, ever sees. This is why Photon does not care how the query arrived.</p>
+<h3>Moving classic code to Spark Connect</h3>
+<div class="tw"><table class="t">
+<tr><th>Classic call</th><th>Use instead on Spark Connect</th><th>Verdict</th></tr>
+<tr><td><code>sc.parallelize(data)</code></td><td><code>spark.createDataFrame(data)</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>df.rdd.map(f)</code></td><td>Built-in DataFrame functions; for Python logic, <code>mapInPandas</code> or a pandas UDF</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>sc.accumulator</code> to count bad rows</td><td>Count them with a filter and an aggregate, or write them to a table</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>sc.broadcast(lookup_dict)</code></td><td>Put the lookup in a small table and join (Spark broadcasts it for you)</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>sc.getConf()</code>, <code>sc.setLogLevel</code></td><td><code>spark.conf.get(...)</code>; log levels are the server's business</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>sc.addPyFile</code></td><td><code>spark.addArtifacts(..., pyfile=True)</code> (Spark 3.5)</td><td class="v pursue">Pursue</td></tr>
+<tr><td><code>df._jdf</code> and other Java objects</td><td>No replacement. Code that reaches into the JVM must stay on a classic (dedicated) cluster.</td><td class="v drop">Drop on Connect</td></tr></table></div></section>
+
+<section id="s5"><p class="eyebrow">The engine</p><h2>Photon: a faster engine under the same plan</h2>
+<p>Once the server has a physical plan (scan, filter, join, aggregate, write), something must execute it. In open-source Spark that is Spark's own Java code, made faster by generating Java code for each stage. <b>Photon</b> is Databricks' replacement engine, written in C++. It processes data in batches of columns, which suits modern CPUs, and it takes over the operators it knows.</p>
+<p>The key point is <b>where</b> Photon sits. It replaces operators in the physical plan on the executors. It never sees your notebook, your Python, or whether the plan arrived through a SparkContext or through Spark Connect. All four combinations exist:</p>
+{{MATRIX}}
+<p>The mix-up comes from serverless. Serverless uses Spark Connect <b>and</b> always has Photon on. They appear together there, but neither needs the other.</p></section>
+
+<section id="s6"><p class="eyebrow">Where Photon stops</p><h2>Fallback: when part of the plan leaves Photon</h2>
+<p>Photon does not support everything. When the plan contains an operator it cannot run, it runs the parts it can. At the edge, a conversion step turns Photon's column batches back into ordinary Spark rows, and that part runs on the normal Java engine. The query still works. It is just slower in that stretch, and paying for the conversion.</p>
+{{FALLBACK}}
+<h3>You can see the same kind of edge in open-source Spark</h3>
+<p>Photon plans need Databricks, but open-source Spark shows the same idea. In the plans below from the s4 run, a <code>*(n)</code> in front of an operator means it runs inside Spark's fast generated-code stage. A Python UDF breaks that stage, just as it breaks a Photon stage on Databricks.</p>
+{{PLANS}}
+<p>Notice the Python UDF plan: <code>BatchEvalPython</code> appears <b>twice</b>. The filter on the UDF's result made Spark run the UDF once for the filter and once for the output. Every one of those trips sends rows out to a Python worker and back. This is the kind of work Photon cannot speed up.</p></section>
+
+<section id="s7"><p class="eyebrow">The bill</p><h2>What falls back, but still costs Photon</h2>
+<p>On classic Databricks compute, turning Photon on raises the DBU rate for the <b>whole cluster</b>, for every minute it runs. The bill does not look at how much of the work Photon actually ran. Any minute spent outside Photon is a minute paid at the Photon rate for no Photon benefit.</p>
+<div class="tw"><table class="t">
+<tr><th>Work</th><th>Why Photon does not help</th><th>Verdict for Photon on this job</th></tr>
+<tr><td>Plain Python and Scala UDFs, row at a time</td><td>The UDF runs in Python or Java; Photon only handles the operators around it, with conversions in between</td><td class="v drop">Drop for UDF-heavy jobs</td></tr>
+<tr><td>pandas UDFs, <code>mapInPandas</code></td><td>The Python part still runs in Python; Arrow makes the hand-over cheaper, not native</td><td class="v drop">Drop if Python is most of the time</td></tr>
+<tr><td>RDD code (<code>rdd.map</code>, <code>reduceByKey</code>)</td><td>It is not a DataFrame plan at all, so Photon never sees it</td><td class="v drop">Drop</td></tr>
+<tr><td>Typed Scala Dataset lambdas (<code>map</code>, <code>flatMap</code>)</td><td>Code the engine cannot look inside</td><td class="v drop">Drop</td></tr>
+<tr><td>Expressions, functions or data types Photon lacks</td><td>That operator, and the conversions around it, run on the Java engine</td><td class="v pursue">Check the plan, then decide</td></tr>
+<tr><td>File sources other than Parquet and Delta</td><td>Photon's scan is built for Parquet and Delta; other readers may fall back</td><td class="v pursue">Check the plan, then decide</td></tr>
+<tr><td>Some streaming operators, especially older stateful ones</td><td>Support has grown with each runtime version</td><td class="v pursue">Check your runtime</td></tr>
+<tr><td>Driver work: <code>collect</code>, <code>toPandas</code>, pandas, Python loops</td><td>Not executor work at all (see <a href="/learn/spark-driver-out-of-memory/">driver out of memory</a>)</td><td class="v drop">Drop</td></tr>
+<tr><td>Small, quick queries</td><td>Start-up and planning take most of the time; there is little to speed up</td><td class="v drop">Usually Drop</td></tr>
+<tr><td>Idle time: an idle notebook, slow scale-down, waiting on a slow source</td><td>The cluster is billed whether it works or not</td><td class="v drop">Not a Photon problem, but billed at the Photon rate</td></tr>
+<tr><td>Large scans, joins, aggregations, Delta writes and MERGE on Parquet or Delta</td><td>This is what Photon is built for; the speed-up can more than pay for the higher rate</td><td class="v pursue">Pursue</td></tr></table></div>
+<h3>Cost by type of compute</h3>
+<div class="tw"><table class="t">
+<tr><th>Compute</th><th>Photon choice</th><th>Cost effect</th></tr>
+<tr><td>Classic all-purpose or jobs cluster</td><td>Yours: a checkbox</td><td>A higher DBU rate for the whole runtime of the cluster, whether used or not</td></tr>
+<tr><td>SQL warehouse</td><td>Always on</td><td>Part of the warehouse price</td></tr>
+<tr><td>Serverless notebooks and jobs</td><td>Always on</td><td>Part of the serverless price</td></tr></table></div>
+<p>Only classic clusters give you a choice to get wrong. Decide per job, from its measured Photon share (s8), not as a default for every cluster.</p></section>
+
+<section id="s8"><p class="eyebrow">Check</p><h2>How to see what actually ran in Photon</h2>
+<div class="tw"><table class="t">
+<tr><th>Where</th><th>What to look for</th></tr>
+<tr><td>Query profile (SQL warehouses, serverless) or the SQL tab of the Spark UI</td><td>Operators whose names start with <code>Photon</code>, and the conversion node where data leaves Photon. The fallback starts there.</td></tr>
+<tr><td><code>df.explain()</code> on Databricks</td><td>The same in text: Photon operators versus ordinary Spark ones</td></tr>
+<tr><td>Query history on a SQL warehouse</td><td>The share of task time spent in Photon. A low share means you are paying for an engine you are not using.</td></tr>
+<tr><td>Open-source Spark (as in s6)</td><td>No Photon, but the same lesson: look for <code>BatchEvalPython</code>, <code>ArrowEvalPython</code> and <code>Scan ExistingRDD</code>, and for operators without a <code>*(n)</code></td></tr></table></div>
+<p>A simple test for a classic jobs cluster: run the job once with Photon and once without, and compare <b>cost</b> (minutes times DBU rate), not just time. If Photon is not at least as much faster as it is more expensive, turn it off for that job.</p></section>
+
+<section id="s9"><p class="eyebrow">Databricks specifics</p><h2>What Databricks adds on top</h2>
+<ul>
+<li><b>Serverless and standard access mode</b> follow the Spark Connect rules from s4, with some more limits on top: some Spark settings cannot be changed, and <code>cache()</code> and <code>persist()</code> are limited on serverless.</li>
+<li><b>Dedicated access mode</b> keeps a classic SparkContext, so RDD code and JVM access still work there. This is the place for old code you cannot rewrite yet.</li>
+<li><b>Photon</b> can be turned on or off for classic clusters. It is always on for SQL warehouses and serverless.</li></ul></section>
+
+<section id="s10"><p class="eyebrow">Try it</p><h2>The script behind s4 and s6</h2>
+<p>Needs PySpark 3.5 plus the Spark Connect extras (<code>grpcio</code>, <code>grpcio-status</code>, <code>googleapis-common-protos</code>, <code>pandas</code>, <code>pyarrow</code>). The first run downloads the Spark Connect server package from Maven Central. Each mode runs in its own process, because a classic session and a local Connect server cannot share one Java process. It writes <code>results.json</code>, which built the tables above.</p>
+<pre class="code">{{DEMO}}</pre>
+<div class="callout w"><p><b>Not confirmed.</b> Nothing about Photon was measured: there is no Photon outside Databricks. Which operators, file formats and streaming features Photon supports changes with each runtime, so check your own plan. The Photon DBU rate on classic compute differs by cloud and tier; check the current pricing page. The serverless limits in s9 (settings, <code>cache()</code>) and which access modes use Spark Connect on which runtime versions are from experience, not re-read today. The Connect run used a local server; a remote Databricks server can refuse more calls than shown in s4.</p></div></section>

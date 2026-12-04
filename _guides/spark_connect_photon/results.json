@@ -1,0 +1,215 @@
+{
+  "spark": "3.5.1",
+  "python": "3.9.6",
+  "classic": {
+    "session": "pyspark.sql.session.SparkSession",
+    "cases": [
+      {
+        "id": "df_agg",
+        "code": "df.groupBy('g').count().collect()",
+        "status": "ok",
+        "detail": "4 rows",
+        "seconds": 2.17
+      },
+      {
+        "id": "sql",
+        "code": "spark.sql('SELECT 1 + 1').collect()",
+        "status": "ok",
+        "detail": "2",
+        "seconds": 0.06
+      },
+      {
+        "id": "conf",
+        "code": "spark.conf.set('spark.sql.shuffle.partitions', '4')",
+        "status": "ok",
+        "detail": "set",
+        "seconds": 0.0
+      },
+      {
+        "id": "python_udf",
+        "code": "df.select(plus_one('id'))",
+        "status": "ok",
+        "detail": "sum 500,500",
+        "seconds": 0.74
+      },
+      {
+        "id": "pandas_udf",
+        "code": "df.select(plus_one_vec('id'))",
+        "status": "ok",
+        "detail": "sum 500,500",
+        "seconds": 0.53
+      },
+      {
+        "id": "cache",
+        "code": "df.cache().count()",
+        "status": "ok",
+        "detail": "1,000 rows",
+        "seconds": 0.14
+      },
+      {
+        "id": "topandas",
+        "code": "df.toPandas()",
+        "status": "ok",
+        "detail": "1,000 rows",
+        "seconds": 0.05
+      },
+      {
+        "id": "sparkcontext",
+        "code": "spark.sparkContext",
+        "status": "ok",
+        "detail": "SparkContext",
+        "seconds": 0.0
+      },
+      {
+        "id": "rdd",
+        "code": "df.rdd.map(lambda r: r.id).sum()",
+        "status": "ok",
+        "detail": "499,500",
+        "seconds": 0.6
+      },
+      {
+        "id": "parallelize",
+        "code": "spark.sparkContext.parallelize([1, 2, 3]).sum()",
+        "status": "ok",
+        "detail": "6",
+        "seconds": 0.02
+      },
+      {
+        "id": "accumulator",
+        "code": "spark.sparkContext.accumulator(0)",
+        "status": "ok",
+        "detail": "1,000 counted",
+        "seconds": 0.02
+      },
+      {
+        "id": "jvm",
+        "code": "df._jdf  (the JVM object behind the DataFrame)",
+        "status": "ok",
+        "detail": "JavaObject",
+        "seconds": 0.0
+      }
+    ],
+    "plans": {
+      "builtin": "*(2) HashAggregate(keys=[g#146L], functions=[count(1)], output=[g#146L, count#152L])\n+- Exchange hashpartitioning(g#146L, 4), ENSURE_REQUIREMENTS, [plan_id=179]\n   +- *(1) HashAggregate(keys=[g#146L], functions=[partial_count(1)], output=[g#146L, count#186L])\n      +- *(1) Filter (isnotnull(g#146L) AND (g#146L = 1))\n         +- InMemoryTableScan [g#146L], [isnotnull(g#146L), (g#146L = 1)]\n               +- InMemoryRelation [id#144L, g#146L], StorageLevel(disk, memory, deserialized, 1 replicas)\n                     +- *(1) Project [id#0L, (id#0L % 4) AS g#2L]\n                        +- *(1) Range (0, 1000, step=1, splits=2)\n",
+      "python_udf": "*(2) Project [pythonUDF0#221L AS x#198L]\n+- BatchEvalPython [<lambda>(id#144L)#197L], [pythonUDF0#221L]\n   +- *(1) Project [id#144L]\n      +- *(1) Filter (pythonUDF0#220L > 5)\n         +- BatchEvalPython [<lambda>(id#144L)#197L], [pythonUDF0#220L]\n            +- InMemoryTableScan [id#144L]\n                  +- InMemoryRelation [id#144L, g#146L], StorageLevel(disk, memory, deserialized, 1 replicas)\n                        +- *(1) Project [id#0L, (id#0L % 4) AS g#2L]\n                           +- *(1) Range (0, 1000, step=1, splits=2)\n",
+      "pandas_udf": "*(2) Project [pythonUDF0#256L AS x#233L]\n+- ArrowEvalPython [<lambda>(id#144L)#232L], [pythonUDF0#256L], 200\n   +- *(1) Project [id#144L]\n      +- *(1) Filter (pythonUDF0#255L > 5)\n         +- ArrowEvalPython [<lambda>(id#144L)#232L], [pythonUDF0#255L], 200\n            +- InMemoryTableScan [id#144L]\n                  +- InMemoryRelation [id#144L, g#146L], StorageLevel(disk, memory, deserialized, 1 replicas)\n                        +- *(1) Project [id#0L, (id#0L % 4) AS g#2L]\n                           +- *(1) Range (0, 1000, step=1, splits=2)\n",
+      "rdd": "*(2) HashAggregate(keys=[g#308L], functions=[count(1)], output=[g#308L, count#314L])\n+- Exchange hashpartitioning(g#308L, 4), ENSURE_REQUIREMENTS, [plan_id=283]\n   +- *(1) HashAggregate(keys=[g#308L], functions=[partial_count(1)], output=[g#308L, count#318L])\n      +- *(1) Project [g#308L]\n         +- *(1) Scan ExistingRDD[id#307L,g#308L]\n"
+    },
+    "plan_markers": {
+      "builtin": [
+        "*(2) HashAggregate(keys=[g#146L], functions=[count(1)], output=[g#146L, count#152L])",
+        "+- *(1) HashAggregate(keys=[g#146L], functions=[partial_count(1)], output=[g#146L, count#186L])",
+        "+- *(1) Filter (isnotnull(g#146L) AND (g#146L = 1))",
+        "+- *(1) Range (0, 1000, step=1, splits=2)"
+      ],
+      "python_udf": [
+        "+- BatchEvalPython [<lambda>(id#144L)#197L], [pythonUDF0#221L]",
+        "+- *(1) Filter (pythonUDF0#220L > 5)",
+        "+- BatchEvalPython [<lambda>(id#144L)#197L], [pythonUDF0#220L]",
+        "+- *(1) Range (0, 1000, step=1, splits=2)"
+      ],
+      "pandas_udf": [
+        "+- ArrowEvalPython [<lambda>(id#144L)#232L], [pythonUDF0#256L], 200",
+        "+- *(1) Filter (pythonUDF0#255L > 5)",
+        "+- ArrowEvalPython [<lambda>(id#144L)#232L], [pythonUDF0#255L], 200",
+        "+- *(1) Range (0, 1000, step=1, splits=2)"
+      ],
+      "rdd": [
+        "*(2) HashAggregate(keys=[g#308L], functions=[count(1)], output=[g#308L, count#314L])",
+        "+- *(1) HashAggregate(keys=[g#308L], functions=[partial_count(1)], output=[g#308L, count#318L])",
+        "+- *(1) Scan ExistingRDD[id#307L,g#308L]"
+      ]
+    }
+  },
+  "connect": {
+    "session": "pyspark.sql.connect.session.SparkSession",
+    "cases": [
+      {
+        "id": "df_agg",
+        "code": "df.groupBy('g').count().collect()",
+        "status": "ok",
+        "detail": "4 rows",
+        "seconds": 2.1
+      },
+      {
+        "id": "sql",
+        "code": "spark.sql('SELECT 1 + 1').collect()",
+        "status": "ok",
+        "detail": "2",
+        "seconds": 0.1
+      },
+      {
+        "id": "conf",
+        "code": "spark.conf.set('spark.sql.shuffle.partitions', '4')",
+        "status": "ok",
+        "detail": "set",
+        "seconds": 0.0
+      },
+      {
+        "id": "python_udf",
+        "code": "df.select(plus_one('id'))",
+        "status": "ok",
+        "detail": "sum 500,500",
+        "seconds": 0.91
+      },
+      {
+        "id": "pandas_udf",
+        "code": "df.select(plus_one_vec('id'))",
+        "status": "ok",
+        "detail": "sum 500,500",
+        "seconds": 0.51
+      },
+      {
+        "id": "cache",
+        "code": "df.cache().count()",
+        "status": "ok",
+        "detail": "1,000 rows",
+        "seconds": 0.24
+      },
+      {
+        "id": "topandas",
+        "code": "df.toPandas()",
+        "status": "ok",
+        "detail": "1,000 rows",
+        "seconds": 0.06
+      },
+      {
+        "id": "sparkcontext",
+        "code": "spark.sparkContext",
+        "status": "failed",
+        "detail": "PySparkNotImplementedError: [NOT_IMPLEMENTED] sparkContext() is not implemented.",
+        "seconds": 0.0
+      },
+      {
+        "id": "rdd",
+        "code": "df.rdd.map(lambda r: r.id).sum()",
+        "status": "failed",
+        "detail": "PySparkNotImplementedError: [NOT_IMPLEMENTED] rdd() is not implemented.",
+        "seconds": 0.0
+      },
+      {
+        "id": "parallelize",
+        "code": "spark.sparkContext.parallelize([1, 2, 3]).sum()",
+        "status": "failed",
+        "detail": "PySparkNotImplementedError: [NOT_IMPLEMENTED] sparkContext() is not implemented.",
+        "seconds": 0.0
+      },
+      {
+        "id": "accumulator",
+        "code": "spark.sparkContext.accumulator(0)",
+        "status": "failed",
+        "detail": "PySparkNotImplementedError: [NOT_IMPLEMENTED] sparkContext() is not implemented.",
+        "seconds": 0.0
+      },
+      {
+        "id": "jvm",
+        "code": "df._jdf  (the JVM object behind the DataFrame)",
+        "status": "failed",
+        "detail": "PySparkAttributeError: [JVM_ATTRIBUTE_NOT_SUPPORTED] Attribute `_jdf` is not supported in Spark Connect as it depends on the JVM. If you need to use this attribute, do not use Spark Connect when creat",
+        "seconds": 0.0
+      }
+    ],
+    "proto_bytes": 77,
+    "proto_text": "root {\n  common {\n    plan_id: 12\n  }\n  aggregate {\n    input {\n      common {\n        plan_id: 11\n      }\n      filter {\n        input {\n          common {\n            plan_id: 10\n          }\n          range {\n            start: 0\n            end: 1000\n            step: 1\n          }\n        }\n        condition {\n          expression_string {\n            expression: \"id % 4 = 1\"\n          }\n        }\n      }\n    }\n    group_type: GROUP_TYPE_GROUPBY\n    aggregate_expressions {\n      alias {\n        expr {\n          unresolved_function {\n            function_name: \"count\"\n            arguments {\n              literal {\n                integer: 1\n              }\n            }\n          }\n        }\n        name: \"count\"\n      }\n    }\n  }\n}\n"
+  }
+}
