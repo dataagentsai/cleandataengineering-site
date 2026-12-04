@@ -176,6 +176,7 @@ SECTIONS = [
             ("Spark performance: 12 problems", "/learn/data-platform-sim/performance/"),
             ("Spark driver out of memory", "/learn/spark-driver-out-of-memory/"),
             ("SparkContext, Spark Connect and Photon", "/learn/sparkcontext-spark-connect-photon/"),
+            ("Exploding joins and nested arrays", "/learn/exploding-join-nested-arrays/"),
             ("Problems solved: SCD2, late data, duplicates", "/learn/data-platform-sim/problems/"),
             ("On AWS", None),
             ("AWS + Databricks, ETL end to end", "/learn/data-platform-architecture/aws-databricks/"),

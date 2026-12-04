@@ -1,0 +1,102 @@
+<p class="verify">Every number on this page comes from one real run of open-source PySpark {{SPARK}} on a laptop (s5). Nothing was run on Databricks. The name and wording of the Query Profile's EXPLODING_JOIN insight are from experience, not re-checked against today's docs. See the "Not confirmed" list at the bottom.</p>
+
+<section id="s1"><p class="eyebrow">The problem</p><h2>Total calories per workout, from a nested array</h2>
+<p>A fitness app stores each workout session as <b>one row</b>. Inside it is an <b>array</b> of exercise records: what type of exercise, for how many minutes. A separate <b>reference table</b> says how many calories each exercise type burns per minute. The task is simple: total calories for each session.</p>
+<p>One session from the test data ({{SAMPLE_COUNT}} exercises; the first three shown):</p>
+<pre class="code">{{SAMPLE}}</pre>
+<p>The common way to do this, and the way the job in this example does it, is to <b>explode</b> the array into one row per exercise, <b>join</b> each row to the reference table, <b>rebuild</b> the array with <code>collect_list</code>, then add up. It works. It is also the most expensive way to get the answer, and one small data problem turns it into a wrong answer.</p>
+{{FLOW}}
+<div class="box"><p><b>The one-line rule.</b> If the answer is "one number per row", work <b>inside</b> the row. Spark's array functions (<code>aggregate</code>, <code>transform</code>, <code>filter</code>) compute over an array without taking the row apart, so there is nothing to explode, nothing to shuffle and nothing to rebuild.</p></div></section>
+
+<section id="s2"><p class="eyebrow">Why it hurts</p><h2>Explode, join, rebuild: every step costs</h2>
+<div class="tw"><table class="t">
+<tr><th>Step</th><th>What happens</th><th>What it costs</th></tr>
+<tr><td>1. <code>explode(exercises)</code></td><td>One session with 12 exercises becomes 12 rows</td><td>{{SESSIONS}} sessions became {{EX_ROWS}} rows before any real work</td></tr>
+<tr><td>2. Join to the reference table</td><td>Each exercise row finds its calories per minute</td><td>Without a broadcast, both sides are shuffled across the network by exercise type</td></tr>
+<tr><td>3. <code>groupBy(session_id)</code> + <code>collect_list</code></td><td>Put each session's rows back into one array</td><td>A second shuffle of every exercise row, only to undo step 1</td></tr>
+<tr><td>4. Sum the calories</td><td>The actual answer</td><td>Small</td></tr></table></div>
+<p>Steps 1 and 3 cancel each other out. They exist only so step 2 can be a join.</p></section>
+
+<section id="s3"><p class="eyebrow">The exploding join</p><h2>When the join makes more rows than it reads</h2>
+<p>A lookup join should give back about as many rows as it reads: every exercise finds <b>one</b> reference row. When the reference table has <b>more than one row per key</b>, every exercise matches all of them. Rows multiply. Common causes are a second version of the reference data, a row per date or per language, or an old copy that was never removed.</p>
+{{DUP}}
+<p>In the test, the reference table got a second "version" row for every exercise type. Nothing else changed. The join produced {{DUP_ROWS}} rows from {{EX_ROWS}}, and <b>every</b> session's total came out {{DUP_RATIO}} times too high (s5). The job did not fail. It just gave wrong numbers, slowly.</p>
+<p>On Databricks, the Query Profile shows rows in and rows out for each operator, and an insight called <b>EXPLODING_JOIN</b> warns when a join's output is much larger than its input. Treat it as a <b>correctness</b> warning first and a speed warning second.</p>
+<h3>How to check a reference table's key</h3>
+<pre class="code">-- must return no rows before you join on type
+SELECT type, COUNT(*) AS n FROM exercise_reference GROUP BY type HAVING COUNT(*) &gt; 1;</pre></section>
+
+<section id="s4"><p class="eyebrow">The better patterns</p><h2>Work inside the row</h2>
+{{HOF}}
+<h3>Pattern 1: the numbers are already in the array</h3>
+<p>If each exercise record already carries its calories, add them up where they are. One row in, one row out.</p>
+<pre class="code">-- SQL
+SELECT session_id,
+       aggregate(exercises, 0L, (acc, e) -&gt; acc + e.calories) AS total_calories
+FROM workouts;
+
+# PySpark
+workouts.select("session_id",
+    F.aggregate("exercises", F.lit(0).cast("long"), lambda acc, e: acc + e["calories"]).alias("total_calories"))</pre>
+<h3>Pattern 2: you need the reference table</h3>
+<p>The reference table is small: 50 exercise types. Instead of taking every session apart to meet it, bring it to every session as a <b>map</b> from type to calories per minute, and look up inside the array.</p>
+<pre class="code"># PySpark: build the map once from the small table (check the key is unique first)
+rates = {r["type"]: r["cal_per_min"] for r in ref.collect()}          # 50 rows: safe on the driver
+m = F.create_map(*[x for t, c in rates.items() for x in (F.lit(t), F.lit(c))])
+
+workouts.select("session_id", F.aggregate("exercises", F.lit(0).cast("long"),
+    lambda acc, e: acc + e["minutes"] * F.element_at(m, e["type"])).alias("total_calories"))
+
+-- SQL: the same idea with a map built from the reference table
+WITH r AS (SELECT map_from_entries(collect_list(struct(type, cal_per_min))) AS m FROM exercise_reference)
+SELECT w.session_id,
+       aggregate(w.exercises, 0L, (acc, e) -&gt; acc + e.minutes * element_at(r.m, e.type)) AS total_calories
+FROM workouts w CROSS JOIN r;</pre>
+<p>A map also cannot hold two values for one key, so duplicate keys cannot silently multiply anything. Depending on settings, Spark either refuses a duplicate key or keeps the last one, so check the key anyway.</p>
+<h3>Pattern 3: you really must explode</h3>
+<p>Sometimes the logic per exercise is too complex for array functions, or you need the exercise rows for something else. Then make the join cheap and safe:</p>
+<ul>
+<li><b>Unique key</b> in the reference table (the check in s3).</li>
+<li><b>Broadcast</b> the small table, so the big side is not shuffled for the join.</li>
+<li><b>Aggregate straight to the total</b> with <code>sum</code> grouped by session. Do not rebuild the array with <code>collect_list</code> just to sum it later.</li></ul>
+<pre class="code">(workouts.select("session_id", F.explode("exercises").alias("e"))
+    .join(F.broadcast(ref.select("type", "cal_per_min")), F.col("e.type") == F.col("type"))
+    .groupBy("session_id").agg(F.sum(F.col("e.minutes") * F.col("cal_per_min")).alias("total_calories")))</pre></section>
+
+<section id="s5"><p class="eyebrow">Measured</p><h2>The same totals, five ways</h2>
+<p>{{SESSIONS}} sessions with 5 to 15 exercises each ({{EX_ROWS}} exercise records), 50 exercise types. The script is in s8. Automatic broadcast was turned off so the first way really shuffles, as it would with a reference table above the broadcast limit. Every session's total was compared with the correct answer. One run, PySpark {{SPARK}}, on a laptop:</p>
+{{RESULTS}}
+<p>{{READING}}</p>
+<h3>What the plans show</h3>
+{{PLANS}}
+<p>The array-function ways have no <code>Exchange</code> (shuffle), no <code>Generate explode</code> and no join in the plan. The whole job is a scan and a projection. The broadcast way still has one small shuffle: Spark sums each session inside each partition first, then shuffles only those partial sums to finish the total.</p>
+<p class="callout w"><b>Two honest notes from building this test.</b> First, the test data was made with <code>spark.range</code>, and Spark 3.5 knows that rows from a range are already split up by id. Because the session id came from that range, the broadcast way's final group-by needed no shuffle at all, a result real data read from files would never give. The data is now scrambled once, the way files arrive. Second, the first way timed also paid for Spark warming up, which made it look slower than the duplicate-key way; an untimed warm-up run now goes first. Both fixes are in the script.</p></section>
+
+<section id="s6"><p class="eyebrow">Decide</p><h2>Which pattern for which case</h2>
+<div class="tw"><table class="t">
+<tr><th>Case</th><th>Pattern</th><th>Verdict</th></tr>
+<tr><td>One number per row, values already in the array</td><td><code>aggregate</code> over the array</td><td class="v pursue">Pursue</td></tr>
+<tr><td>One number per row, lookup in a small reference table</td><td>Map lookup inside <code>aggregate</code> or <code>transform</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td>Filter or reshape the array, keep one row per session</td><td><code>filter</code>, <code>transform</code>, <code>exists</code>, <code>forall</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td>Complex logic per element, or you need element rows downstream</td><td>Explode, broadcast join on a unique key, <code>sum</code> by session</td><td class="v pursue">Pursue with care</td></tr>
+<tr><td>Reference table too big to broadcast</td><td>Explode, then a shuffle join, after checking the key is unique; or pre-join the reference into the nested data upstream</td><td class="v pursue">Pursue with care</td></tr>
+<tr><td>Explode, join, <code>collect_list</code>, then sum</td><td>Rebuilds what it took apart</td><td class="v drop">Drop</td></tr>
+<tr><td>Joining on a reference key that is not unique</td><td>Multiplies rows and totals</td><td class="v drop">Drop: fix the key first</td></tr>
+<tr><td>A Python UDF that loops over the array</td><td>Works, but every row goes out to a Python worker</td><td class="v drop">Drop: array functions run inside the engine</td></tr></table></div></section>
+
+<section id="s7"><p class="eyebrow">Reference</p><h2>Array functions worth knowing</h2>
+<div class="tw"><table class="t">
+<tr><th>Function</th><th>What it does</th><th>Example</th></tr>
+<tr><td><code>aggregate(arr, start, (acc, x) -&gt; ...)</code></td><td>Folds an array to one value</td><td>Total calories</td></tr>
+<tr><td><code>transform(arr, x -&gt; ...)</code></td><td>Changes every element, keeps the array</td><td>Add calories to each exercise record</td></tr>
+<tr><td><code>filter(arr, x -&gt; ...)</code></td><td>Keeps matching elements</td><td>Only cardio exercises</td></tr>
+<tr><td><code>exists</code>, <code>forall</code></td><td>True if any, or all, elements match</td><td>Did the session include strength training?</td></tr>
+<tr><td><code>array_max</code>, <code>array_min</code>, <code>size</code></td><td>Simple summaries</td><td>Longest exercise, number of exercises</td></tr>
+<tr><td><code>element_at(map, key)</code>, <code>map_from_entries</code></td><td>Build a map and look up in it</td><td>Calories per minute by type</td></tr>
+<tr><td><code>withField</code> (PySpark), <code>named_struct</code></td><td>Add or change a field inside each struct</td><td>Store calories on each exercise</td></tr></table></div>
+<p>In PySpark these are <code>F.aggregate</code>, <code>F.transform</code>, <code>F.filter</code>, <code>F.exists</code> and <code>F.forall</code>, taking Python lambdas that Spark turns into its own expressions. They are not Python UDFs: they run inside the engine, and on Databricks they are eligible for Photon.</p></section>
+
+<section id="s8"><p class="eyebrow">Try it</p><h2>The script behind s5</h2>
+<p>Needs only PySpark. It writes <code>results.json</code>, which built the tables in s5.</p>
+<pre class="code">{{DEMO}}</pre>
+<div class="callout w"><p><b>Not confirmed.</b> Nothing was run on Databricks. The EXPLODING_JOIN insight's exact name, threshold and wording in the Query Profile were not re-checked. Whether each higher-order function runs in Photon on your runtime should be checked in your own plan. Behaviour of <code>map_from_entries</code> with duplicate keys depends on <code>spark.sql.mapKeyDedupPolicy</code> (by default Spark raises an error). Times in s5 are from a laptop and only meaningful relative to each other.</p></div></section>

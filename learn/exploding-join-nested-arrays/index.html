@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploding joins and nested arrays: explode, join, collect_list, or higher-order functions? · Clean Data Engineering</title>
+<meta name="description" content="Total calories per workout from a nested array of exercises, five ways, measured: why explode, join and collect_list shuffle twice, how a reference table with duplicate keys multiplies rows and gives wrong totals (the EXPLODING_JOIN insight), and how aggregate, transform and a map lookup compute the same answer inside each row with no shuffle."><link rel="canonical" href="https://cleandataengineering.ai/learn/exploding-join-nested-arrays/">
+<meta property="og:title" content="Exploding joins and nested arrays: explode, join, collect_list, or higher-order functions?"><meta property="og:description" content="Total calories per workout from a nested array of exercises, five ways, measured: why explode, join and collect_list shuffle twice, how a reference table with duplicate keys multiplies rows and gives wrong totals (the EXPLODING_JOIN insight), and how aggregate, transform and a map lookup compute the same answer inside each row with no shuffle."><meta property="og:url" content="https://cleandataengineering.ai/learn/exploding-join-nested-arrays/">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Patrick+Hand&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="alternate" type="application/rss+xml" title="Clean Data Engineering · Writing" href="/writing/feed.xml">
+<style>
+  /* Clean Data Engineering: white, soothing, hand-drawn. Light only, on purpose. */
+  :root {
+    color-scheme: light;
+    --paper:#FFFFFF; --surface:#FFFFFF; --surface-2:#F7F6F2;
+    --ink:#1F1F1F; --ink-soft:#3D3D3D; --muted:#555555; --faint:#8A8A8A;
+    --rule:#ECE9E2; --rule-firm:#CFCAC0;
+    --accent:#3B4F8F; --accent-wash:#F1F4FB;
+    --peri:#A3B5DF; --peri-wash:#F1F4FB; --butter:#FFD98A; --butter-wash:#FFF8E8;
+    --rose:#E6BFD2; --rose-wash:#FCF2F7; --mint:#B9DFC8; --mint-wash:#F0F8F3;
+    --lilac:#CDBFE6; --lilac-wash:#F6F2FC; --sky:#AED9E8; --sky-wash:#EFF8FB;
+    --hand:"Patrick Hand","Comic Sans MS",cursive;
+    --sans:"DM Sans",ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --serif:var(--sans);
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --line:1.5px solid var(--ink);
+    --wob:255px 18px 225px 18px/18px 225px 18px 255px;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme:light; background:#FFFFFF; }
+  body { margin:0; background:#FFFFFF; color:var(--ink); font-family:var(--sans); font-size:17px; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:860px; margin:0 auto; padding:0 20px; }
+  a { color:var(--accent); text-underline-offset:3px; }
+
+  header { padding:26px 0 0; }
+  nav { display:flex; align-items:baseline; gap:6px 18px; flex-wrap:wrap; }
+  .brand { font-family:var(--hand); font-size:25px; color:var(--ink); text-decoration:none; margin-right:auto; }
+  nav a.n { font-size:14.5px; color:var(--muted); text-decoration:none; }
+  nav a.n:hover { color:var(--ink); text-decoration:underline; text-decoration-style:wavy; }
+
+  h1, h2, h3 { font-family:var(--hand); font-weight:400; letter-spacing:0; }
+  .hero { padding:52px 0 8px; }
+  .hero.art-hero { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:center; }
+  h1 { font-size:clamp(40px,6vw,58px); line-height:1.05; margin:0 0 18px; }
+  .thesis { font-size:19px; line-height:1.6; color:var(--ink-soft); }
+  .thesis em { font-style:normal; background:linear-gradient(transparent 62%, var(--butter) 62%); }
+  .art svg { width:100%; height:auto; display:block; }
+
+  section { padding:48px 0 0; margin-top:48px; border-top:1.5px dashed var(--rule-firm); }
+  h2 { font-size:34px; line-height:1.15; margin:0 0 10px; }
+  .eyebrow { font-family:var(--sans); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 6px; }
+  p { margin:0 0 16px; }
+
+  .questions { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:22px 0 0; }
+  .q { background:var(--peri-wash); border:var(--line); border-radius:var(--wob); padding:14px 18px; }
+  .q b { display:block; font-family:var(--hand); font-size:22px; font-weight:400; color:var(--ink); margin-bottom:2px; }
+  .q span { font-size:14.5px; color:var(--muted); line-height:1.5; }
+  a.q { text-decoration:none; color:inherit; }
+
+  .standards { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-top:22px; }
+  .std { background:var(--peri-wash); border:var(--line); border-radius:var(--wob); padding:18px 22px; display:flex; flex-direction:column; }
+  #learn .std { background:var(--mint-wash); }
+  .std h3 { font-size:25px; margin:0 0 2px; color:var(--ink); }
+  .std .v { font-family:var(--mono); font-size:11.5px; color:var(--faint); margin-bottom:8px; }
+  .std p { font-size:15px; color:var(--ink-soft); margin:0 0 12px; line-height:1.55; }
+  .std .links { font-size:14.5px; margin-top:auto; display:flex; gap:14px; flex-wrap:wrap; }
+  .std .doi { font-family:var(--mono); font-size:11.5px; color:var(--faint); }
+
+  .research { background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:22px 26px; margin-top:22px; }
+  .research h3 { font-size:25px; margin:0 0 8px; }
+  .research p, .research li { font-size:15.5px; color:var(--ink-soft); line-height:1.6; }
+  .research ol { margin:0 0 14px; padding-left:20px; } .research li { margin:4px 0; }
+  .status { display:inline-block; font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink); background:var(--butter); border:1.5px solid var(--ink); padding:1px 10px; border-radius:999px; vertical-align:middle; }
+
+  ul.posts { list-style:none; margin:20px 0 0; padding:0; }
+  ul.posts li { padding:14px 0; border-bottom:1.5px dashed var(--rule); }
+  ul.posts li:first-child { border-top:1.5px dashed var(--rule); }
+  ul.posts .t { font-size:18px; font-weight:600; color:var(--ink); display:block; text-decoration:none; }
+  ul.posts a.t:hover { text-decoration:underline; text-decoration-style:wavy; }
+  ul.posts .d { font-family:var(--sans); font-size:13px; color:var(--faint); display:block; margin-top:3px; }
+
+  .picker { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; margin:18px 0 0; font-size:16px; background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:14px 18px; }
+  .picker label { display:flex; gap:8px; align-items:center; }
+  .picker select { font:inherit; font-size:15.5px; border:1.5px solid var(--ink); border-radius:10px; padding:5px 8px; background:#fff; color:var(--ink); max-width:100%; }
+  .picker button { font:inherit; font-weight:700; font-size:15.5px; border:1.5px solid var(--ink); border-radius:var(--wob); padding:6px 16px; background:var(--ink); color:#fff; cursor:pointer; }
+  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:22px; }
+  .role { border:var(--line); border-radius:var(--wob); padding:16px 20px; background:var(--wash); display:flex; flex-direction:column; }
+  .role h3 { font-size:25px; margin:0 0 4px; } .role h3 a { color:var(--ink); text-decoration:none; }
+  .role p { font-size:15px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5; }
+  .role .lv { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+  .role .lv a { font-size:14px; font-weight:700; border:1.5px solid var(--ink); border-radius:999px; padding:1px 12px; background:#fff; color:var(--ink); text-decoration:none; }
+  .role .pl { font-size:13px; color:var(--faint); margin-top:10px; } .role .pl a { color:var(--muted); }
+
+  footer { border-top:1.5px dashed var(--rule-firm); margin-top:64px; padding:26px 0 56px; font-size:14px; color:var(--faint); }
+  footer a { color:var(--muted); }
+  .art img { width:100%; height:auto; display:block; }
+  .spot { float:right; width:min(270px,40%); height:auto; margin:-18px 0 12px 26px; }
+  .hub-hero { display:grid; grid-template-columns:1.2fr .8fr; gap:30px; align-items:center; }
+  .hub-hero img { width:100%; height:auto; }
+  section::after { content:""; display:block; clear:both; }
+  @media (max-width:760px) { .hero.art-hero, .hub-hero { grid-template-columns:1fr; } .art { max-width:440px; } .spot { width:42%; } }
+</style><style>
+  .post-meta { font-family:var(--sans); font-size:13px; color:var(--faint); margin:0 0 14px; }
+  .post-meta a { color:var(--muted); }
+  article h1 { max-width:none; }
+  .summary { background:var(--butter-wash); border:1.5px solid var(--ink); border-radius:var(--wob); padding:14px 20px; font-family:var(--sans); font-size:15.5px; color:var(--ink-soft); margin:0 0 28px; }
+  article h2 { margin-top:34px; }
+  article ul, article ol { padding-left:22px; } article li { margin:6px 0; }
+  article code { font-family:var(--mono); font-size:.86em; background:var(--surface-2); padding:1px 5px; border-radius:3px; }
+  article pre { background:var(--surface-2); border:1px solid var(--rule); padding:14px 16px; overflow-x:auto; }
+  article pre code { background:none; padding:0; }
+  article blockquote { margin:0 0 16px; padding:10px 18px; background:var(--rose-wash); border:1.5px solid var(--ink); border-radius:var(--wob); color:var(--ink-soft); }
+  .tw { overflow-x:auto; } article table { border-collapse:collapse; font-family:var(--sans); font-size:14px; width:100%; margin:0 0 18px; }
+  article th, article td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  article th { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  .drawing { margin:22px 0; background:#fff; border:1.5px solid var(--ink); border-radius:var(--wob); padding:14px 18px; }
+  .drawing svg { width:100%; height:auto; display:block; } .drawing figcaption { font-family:var(--sans); font-size:13px; color:#6A6259; margin-top:8px; }
+  .deeper { border-top:1px solid var(--rule); margin-top:36px; padding-top:18px; font-family:var(--sans); font-size:15px; }
+  .deeper p { margin:0 0 8px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 6px; font-family:var(--sans); }
+  .chips button { font:13.5px var(--sans); border:1.5px solid var(--ink); background:#fff; color:var(--ink); padding:3px 13px; border-radius:var(--wob); cursor:pointer; }
+  .chips button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  ul.posts .soon { color:var(--faint); }
+  ul.posts .what { display:block; font-family:var(--sans); font-size:14px; color:var(--muted); margin:2px 0; }
+</style><style>
+  .crumbs { font-size:13.5px; color:var(--faint); margin:28px 0 0; } .crumbs a { color:var(--muted); }
+  .lede { font-size:20px; color:var(--ink-soft); }
+  .toc { border:var(--line); border-radius:var(--wob); padding:12px 20px; background:var(--butter-wash); font-size:15px; margin:20px 0; }
+  .toc ol { margin:6px 0 0; padding-left:20px; columns:2; column-gap:30px; } .toc li { margin:3px 0; }
+  .diagram { margin:18px 0; border:var(--line); border-radius:var(--wob); padding:14px 16px; background:#fff; overflow-x:auto; }
+  .diagram svg { width:100%; min-width:640px; height:auto; display:block; } .diagram text { font-family:var(--hand); }
+  .diagram figcaption { font-size:13.5px; color:var(--muted); margin-top:6px; }
+  .layer { border:var(--line); border-radius:var(--wob); padding:16px 20px; margin:14px 0; background:var(--w, #fff); }
+  .layer h3 { font-size:27px; margin:0 0 4px; } .layer .one { font-size:17px; color:var(--ink-soft); margin:0 0 10px; }
+  .layer dl { display:grid; grid-template-columns:150px 1fr; gap:4px 14px; margin:0; font-size:15px; }
+  .layer dt { color:var(--faint); font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding-top:3px; }
+  .layer dd { margin:0; }
+  .tw { overflow-x:auto; } table.t { border-collapse:collapse; width:100%; font-size:14.5px; margin:8px 0 18px; }
+  table.t th, table.t td { text-align:left; padding:7px 9px; border-bottom:1.5px dashed var(--rule-firm); vertical-align:top; }
+  table.t th { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  table.t code, .layer code, p code, li code { font-family:var(--mono); font-size:.84em; background:var(--surface-2); padding:1px 4px; border-radius:3px; }
+  table.rows td { font-family:var(--mono); font-size:12.5px; white-space:nowrap; } table.rows td.bad { background:var(--rose-wash); } table.rows td.new { background:var(--mint-wash); }
+  .rule { display:flex; gap:12px; padding:8px 0; border-bottom:1.5px dashed var(--rule); } .rule b.n { font-family:var(--hand); font-size:24px; min-width:34px; }
+  .note { font-size:14px; color:var(--faint); }
+  .ideas { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 14px; }
+  .ideas a { font-size:14px; border:1.5px solid var(--ink); border-radius:999px; padding:2px 12px; background:#fff; color:var(--ink); text-decoration:none; }
+  details.faq { border-bottom:1.5px dashed var(--rule-firm); padding:10px 0; } details.faq summary { cursor:pointer; font-weight:600; }
+  details.faq p { margin:8px 0 0; }
+  @media (max-width:640px) { .toc ol { columns:1; } .layer dl { grid-template-columns:1fr; } }
+</style><style>
+  pre.code { font-family:var(--mono); font-size:12.5px; line-height:1.5; background:var(--surface-2); border:1px solid var(--rule); border-radius:8px; padding:12px 14px; overflow-x:auto; }
+  .cap { font-size:13px; color:var(--faint); margin:-8px 0 16px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px) { .split { grid-template-columns:1fr; } }
+  .card { border:var(--line); border-radius:var(--wob); padding:12px 16px; background:#fff; } .card h4 { font-family:var(--hand); font-weight:400; font-size:21px; margin:0 0 4px; }
+  .card.good { background:var(--mint-wash); } .card.bad { background:var(--rose-wash); }
+  .sib { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; font-size:14px; } .sib a, .sib span { border:1.5px solid var(--ink); border-radius:999px; padding:2px 12px; text-decoration:none; color:var(--ink); background:#fff; } .sib span { background:var(--ink); color:#fff; }
+</style><style>
+  .bi .fig { border:var(--line); border-radius:var(--wob); padding:12px 14px; margin:16px 0; background:#fff; overflow-x:auto; }
+  .bi .fig svg { width:100%; min-width:680px; height:auto; display:block; } .bi .fig text { font-family:var(--hand); fill:#111; }
+  .bi .fig p { font-size:13.5px; color:var(--muted); margin:6px 0 0; }
+  .bi .box { border:var(--line); border-radius:var(--wob); padding:10px 16px; margin:14px 0; background:var(--butter-wash); }
+  .bi .warn { border:var(--line); border-radius:var(--wob); padding:10px 16px; margin:14px 0; background:var(--rose-wash); }
+  .bi .tabs3 { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+  .bi .tabs3 a { border:1.5px solid var(--ink); border-radius:999px; padding:4px 14px; background:#fff; color:var(--ink); text-decoration:none; font-size:15px; }
+  .bi .tabs3 a.on { background:var(--butter-wash); font-weight:700; }
+  .bi table.t td { font-size:14px; }
+  .bi td.v { font-weight:700; white-space:nowrap; }
+  .bi .toc { columns:2; } @media (max-width:700px){ .bi .toc { columns:1; } }
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Exploding joins and nested arrays: explode, join, collect_list, or higher-order functions?", "description": "Total calories per workout from a nested array of exercises, five ways, measured: why explode, join and collect_list shuffle twice, how a reference table with duplicate keys multiplies rows and gives wrong totals (the EXPLODING_JOIN insight), and how aggregate, transform and a map lookup compute the same answer inside each row with no shuffle.", "url": "https://cleandataengineering.ai/learn/exploding-join-nested-arrays/", "inLanguage": "en", "isAccessibleForFree": true, "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Basant Choudhary", "url": "https://cleandataengineering.ai/#about"}, "publisher": {"@type": "Organization", "name": "Clean Data Engineering", "url": "https://cleandataengineering.ai"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does an exploding join mean?", "acceptedAnswer": {"@type": "Answer", "text": "A join that outputs many more rows than it reads. In a lookup join it almost always means the key is not unique in the lookup table, so every row matches several rows and is multiplied. Totals computed afterwards are too high, not only slow."}}, {"@type": "Question", "name": "How do I avoid explode and collect_list in Spark?", "acceptedAnswer": {"@type": "Answer", "text": "Use higher-order functions on the array: aggregate to fold it to one value, transform to change each element, filter to keep some elements. They work inside each row, so there is no explode, no shuffle and no collect_list to rebuild the array."}}, {"@type": "Question", "name": "How do I join a nested array to a reference table without exploding?", "acceptedAnswer": {"@type": "Answer", "text": "If the reference table is small, turn it into a map from key to value and look values up inside the array with element_at, inside aggregate or transform. If you must explode, broadcast the reference table, make sure its key is unique, and sum per session instead of rebuilding the array."}}, {"@type": "Question", "name": "Are higher-order functions the same as Python UDFs?", "acceptedAnswer": {"@type": "Answer", "text": "No. F.aggregate, F.transform and F.filter take Python lambdas, but Spark turns them into its own expressions that run inside the engine. A Python UDF sends rows out to a Python worker."}}, {"@type": "Question", "name": "Why do my totals double after a join?", "acceptedAnswer": {"@type": "Answer", "text": "The table you joined to has more than one row per key, for example a second version or a row per date. Check with GROUP BY key HAVING COUNT(*) > 1, and fix the key before joining."}}]}</script></head><body>
+<header>
+  <div class="wrap">
+    <style>
+  .topbar { display:flex; align-items:center; gap:10px; padding:4px 0; }
+  .topbar .brand { font-family:var(--hand); font-size:25px; color:var(--ink); text-decoration:none; margin-right:auto; line-height:1.2; }
+  .topbar .lnk { font-size:14.5px; color:var(--ink-soft); text-decoration:none; padding:4px 6px; }
+  .topbar .lnk:hover { text-decoration:underline; text-decoration-style:wavy; }
+  .topbar .act { font-size:14px; font-weight:700; text-decoration:none; border:1.5px solid var(--ink); border-radius:999px; padding:4px 13px; color:var(--ink); background:#fff; white-space:nowrap; }
+  .topbar .act.dark { background:var(--ink); color:#fff; }
+  .sxbtn { font:inherit; font-size:14px; color:var(--ink-soft); border:1.5px solid var(--rule-firm); border-radius:999px; padding:4px 12px; background:#fff; cursor:pointer; white-space:nowrap; }
+  .sxbtn:hover { border-color:var(--ink); } .sxbtn kbd { font:inherit; font-size:12px; color:var(--faint); margin-left:6px; }
+  .sx-modal { display:none; position:fixed; inset:0; z-index:100; } .sx-modal.open { display:block; }
+  .sx-bg { position:absolute; inset:0; background:rgba(0,0,0,.28); }
+  .sx-panel { position:relative; margin:7vh auto 0; width:min(720px,94vw); max-height:84vh; display:flex; flex-direction:column; background:#fff; border:1.5px solid var(--ink); border-radius:16px; box-shadow:5px 5px 0 var(--ink); padding:14px; font-family:var(--sans); }
+  #sx-page .sx-list { max-height:none; }
+  .sx-box { display:flex; gap:8px; } .sx-in { flex:1; font:inherit; font-size:17px; padding:10px 14px; border:1.5px solid var(--ink); border-radius:12px; outline:none; background:var(--butter-wash); }
+  .sx-x { font:inherit; font-size:12px; border:1.5px solid var(--rule-firm); background:#fff; border-radius:8px; padding:0 10px; cursor:pointer; color:var(--faint); }
+  .sx-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 2px; } .sx-chips button { font:inherit; font-size:13px; border:1.5px solid var(--rule-firm); background:#fff; border-radius:999px; padding:2px 10px; cursor:pointer; color:var(--ink-soft); }
+  .sx-chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sx-list { overflow-y:auto; margin-top:6px; } .sx-hint { color:var(--muted); margin:14px 4px; font-size:15px; }
+  a.sx-r { display:block; padding:9px 12px; border-radius:10px; text-decoration:none; color:var(--ink); border:1.5px solid transparent; }
+  a.sx-r:hover, a.sx-r.on { background:var(--peri-wash); border-color:var(--rule-firm); }
+  .sx-t { font-weight:700; font-size:16px; } .sx-s { margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+  .sx-e { display:block; font-size:14px; color:var(--muted); line-height:1.5; margin-top:2px; } .sx-e mark { background:var(--butter); color:var(--ink); border-radius:3px; padding:0 1px; }
+  .menubtn { font:inherit; font-size:14px; font-weight:700; border:1.5px solid var(--ink); border-radius:999px; padding:4px 12px; background:var(--butter-wash); cursor:pointer; color:var(--ink); }
+  .sidepanel { position:fixed; top:0; left:0; bottom:0; width:248px; overflow-y:auto; overscroll-behavior:contain; background:#fff;
+    border-right:1.5px dashed var(--rule-firm); padding:22px 12px 40px 16px; z-index:60; font-family:var(--sans); font-size:14.5px; line-height:1.4; }
+  .sidepanel .sbrand { font-family:var(--hand); font-size:22px; color:var(--ink); text-decoration:none; display:block; margin:0 0 6px 8px; }
+  .sidepanel h4 { font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
+  .sidepanel ul { list-style:none; margin:0; padding:0; } .sidepanel li { margin:0; }
+  .sidepanel a { display:block; padding:4px 8px; border-radius:9px; color:var(--ink); text-decoration:none; }
+  .sidepanel a:hover { background:var(--peri-wash); }
+  .sidepanel a.on { background:var(--ink); color:#fff; }
+  .sidepanel details > summary { list-style:none; display:flex; align-items:center; cursor:pointer; }
+  .sidepanel details > summary::-webkit-details-marker { display:none; }
+  .sidepanel details > summary a { flex:1; }
+  .sidepanel details > summary::after { content:"›"; font-size:17px; color:var(--faint); padding:0 6px; transition:transform .15s; }
+  .sidepanel details[open] > summary::after { transform:rotate(90deg); }
+  .sidepanel details ul { margin:0 0 4px 12px; border-left:1.5px dashed var(--rule-firm); padding-left:4px; font-size:13.5px; }
+  .sidepanel li.cap { margin-left:12px; border-left:1.5px dashed var(--rule-firm); padding-left:2px; }
+  .sidepanel li.sub { font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); padding:9px 8px 2px; }
+  .sidepanel .close { display:none; }
+  .scrim { display:none; }
+  @media (min-width:900px) {
+    body { padding-left:248px; }
+    .menubtn { display:none; } .topbar .brand { visibility:hidden; }
+  }
+  @media (max-width:899px) {
+    .sidepanel { display:none; width:min(300px,86vw); box-shadow:4px 0 0 var(--ink); border-right:1.5px solid var(--ink); }
+    .sidepanel.open { display:block; } .sidepanel .close { display:block; float:right; font:inherit; border:0; background:none; font-size:24px; line-height:1; cursor:pointer; }
+    .scrim.open { display:block; position:fixed; inset:0; background:rgba(0,0,0,.18); z-index:55; }
+  }
+  @media (max-width:640px) { .sxbtn kbd { display:none; } .topbar .lnk, .topbar .act:not(.dark) { display:none; } .topbar .brand { font-size:17px; } .topbar .act.dark { padding:3px 10px; font-size:13px; } .menubtn { padding:3px 9px; font-size:13px; } }
+</style>
+    <nav class="topbar" aria-label="Site"><button class="menubtn" id="menubtn" aria-label="Open menu">☰ Menu</button><a class="brand" href="/">Clean Data Engineering</a><button class="sxbtn" type="button" aria-label="Search the site">🔍 Search<kbd>/</kbd></button><a class="lnk" href="/certifications/">Certifications</a><a class="lnk" href="/writing/">Blog</a><a class="act" href="/paths/">Find my path</a><a class="act dark" href="/leaders/">For leaders</a></nav>
+    <aside class="sidepanel" id="sidepanel" aria-label="Site sections"><button class="close" aria-label="Close menu">×</button><a class="sbrand" href="/">Clean Data Engineering</a><h4>Concepts</h4><ul><li><details><summary><a href="/leaders/">For leaders</a></summary><ul><li><a href="/leaders/">The one-minute version</a></li><li><a href="/leaders/#questions">Questions leaders ask</a></li><li><a href="/leaders/spec-driven/">Spec-driven development: agents</a></li><li><a href="/leaders/spec-driven/data-platform/">Spec-driven development: data platforms</a></li><li><a href="/papers/">Technical papers</a></li></ul></details></li><li><details><summary><a href="/learn/fundamentals/">Fundamentals</a></summary><ul><li><a href="/learn/fundamentals/">All fundamentals</a></li><li><a href="/learn/fundamentals/performance/">Performance</a></li><li><a href="/learn/fundamentals/cost/">Cost</a></li><li><a href="/learn/fundamentals/processing/">Processing</a></li><li><a href="/learn/fundamentals/security/">Security</a></li><li><a href="/learn/fundamentals/storage/">Storage</a></li><li><a href="/learn/fundamentals/database-families/">Database families</a></li></ul></details></li><li><details><summary><a href="/learn/data-systems/">Data systems</a></summary><ul><li><a href="/learn/data-systems/">The whole system, end to end</a></li><li><a href="/learn/where-data-engineering-time-goes/">Where data engineering time goes</a></li><li class="sub">Upstreams</li><li><a href="/learn/data-systems/upstreams/">Know your sources</a></li><li><a href="/learn/data-systems/upstreams/big-picture/">Upstreams, the big picture</a></li><li><a href="/learn/data-systems/upstreams/apis/">API sources</a></li><li><a href="/learn/data-systems/upstreams/files/">File sources</a></li><li><a href="/learn/data-systems/upstreams/joins/">Learning the joins</a></li><li><a href="/learn/data-systems/upstreams/answers/">Where the answers go</a></li><li><a href="/learn/data-systems/upstreams/questionnaire/">Source system questionnaire</a></li><li class="sub">Downstreams</li><li><a href="/learn/data-systems/downstreams/">Know your consumers</a></li></ul></details></li><li><details><summary><a href="/learn/data-systems/platform/">Data and AI platform</a></summary><ul><li class="sub">Conceptual architecture</li><li><a href="/learn/data-systems/platform/">The platform, whole</a></li><li><a href="/learn/data-platform-architecture/">Data platform architecture</a></li><li><a href="/learn/medallion-architecture/">Medallion architecture</a></li><li><a href="/learn/real-time-analytics/">Real-time analytics</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/data-systems/platform/#hops">Data engineering</a></summary><ul><li><a href="/learn/data-platform-suite/">Our platform, picture to code</a></li><li class="sub">The hops</li><li><a href="/learn/data-platform-architecture/ingestion/">Hop 1: sources to bronze</a></li><li><a href="/learn/data-platform-architecture/bronze-to-silver/">Hop 2: bronze to silver</a></li><li><a href="/learn/data-platform-architecture/gold/">Hop 3: silver to gold</a></li><li><a href="/learn/data-platform-architecture/metadata-store/">The metadata store</a></li><li class="sub">Tables and formats</li><li><a href="/learn/delta-vs-iceberg/">Delta vs Iceberg</a></li><li><a href="/learn/row-vs-column-storage/">Row vs column storage</a></li><li><a href="/learn/how-delta-works/">How reads and writes work: Delta and Spark</a></li><li><a href="/learn/table-maintenance/">Who maintains your tables</a></li><li><a href="/learn/iceberg-lakehouse-aws-databricks/">Iceberg lakehouse: who owns the catalog?</a></li><li><a href="/learn/databricks-vs-aws-lakehouse/">AWS-native vs Databricks lakehouse</a></li><li><a href="/learn/metric-views/">Metric views, taught from zero</a></li><li><a href="/learn/databricks-permissions/">Databricks permissions</a></li><li><a href="/learn/table-view-materialized-view-metric-view/">Table, view, materialized view or metric view</a></li><li><a href="/learn/materialized-views/">Databricks materialized views</a></li><li class="sub">Databricks compute and cost</li><li><a href="/learn/databricks-compute/">All compute and cost pages</a></li><li><a href="/learn/databricks-compute/cluster-architecture/">Cluster architecture, memory, machine types</a></li><li><a href="/learn/databricks-compute/warehouses-and-serverless/">SQL warehouses and serverless</a></li><li><a href="/learn/databricks-compute/choosing-compute/">Choosing compute: serverless, classic, warehouses</a></li><li><a href="/learn/serverless-vs-classic-compute/">Serverless vs classic: same job, two behaviours</a></li><li><a href="/learn/databricks-compute/compute-settings/">Compute settings: warehouses, jobs, node types</a></li><li><a href="/learn/databricks-compute/cost-by-workload/">Cost map: workloads, compute and DBU rates</a></li><li><a href="/learn/databricks-compute/photon-and-caches/">Photon and every cache</a></li><li><a href="/learn/sparkcontext-spark-connect-photon/">Photon fallback, Spark Connect, SparkContext</a></li><li><a href="/learn/databricks-compute/how-billing-works/">How billing works: DBUs, SKUs, autoscaling</a></li><li><a href="/learn/databricks-compute/dividing-the-bill/">Dividing the bill (chargeback)</a></li><li><a href="/learn/databricks-compute/system-tables/">System tables and what reading them costs</a></li><li><a href="/learn/databricks-compute/logs-and-visibility/">Serverless visibility and logs</a></li><li><a href="/learn/databricks-compute/delta-sharing-and-regions/">Delta Sharing and cross-region cost</a></li><li><a href="/learn/databricks-compute/sharing-data-out/">Sharing data in and out (all ways)</a></li><li><a href="/learn/databricks-compute/backup-and-recovery-architecture/">Backup and recovery architecture</a></li><li><a href="/learn/databricks-compute/cost-saving-hacks/">Cost-saving hacks</a></li><li class="sub">Databricks interview prep</li><li><a href="/learn/databricks-interview/">All interview topics</a></li><li><a href="/learn/databricks-interview/delta-maintenance/">OPTIMIZE, VACUUM, compaction</a></li><li><a href="/learn/databricks-interview/table-maintenance-pictures/">Table maintenance in pictures (real runs)</a></li><li><a href="/learn/databricks-interview/clustering-and-compaction/">Compaction, partitioning, Z-order, liquid</a></li><li><a href="/learn/databricks-interview/maintenance-strategy/">Maintenance strategy: auto or scheduled</a></li><li><a href="/learn/databricks-interview/slow-writes/">Why writes are slow</a></li><li><a href="/learn/databricks-interview/backup-and-recovery-azure/">Backup and recovery on Azure</a></li><li><a href="/learn/databricks-interview/tagging-best-practices/">Tagging best practices</a></li><li><a href="/learn/databricks-interview/row-level-security/">Row-level security and masking</a></li><li><a href="/learn/databricks-interview/compute-choice/">Which compute for which job</a></li><li><a href="/learn/databricks-interview/joins/">Join types</a></li><li><a href="/learn/databricks-interview/skew-and-shuffle/">Skew, salting and shuffle</a></li><li><a href="/learn/databricks-interview/aqe-photon-po/">AQE, Photon, Predictive Optimization</a></li><li><a href="/learn/databricks-interview/cost-and-performance/">Biggest cost and performance levers</a></li><li><a href="/learn/databricks-interview/declarative-and-semantic/">What declarative means + semantic example</a></li><li><a href="/learn/databricks-interview/asset-bundles/">Asset Bundles</a></li><li><a href="/learn/databricks-interview/lakeflow-connect/">Lakeflow Connect</a></li><li><a href="/learn/databricks-interview/uniform/">UniForm</a></li><li><a href="/learn/databricks-interview/vector-search/">Vector Search</a></li><li><a href="/learn/databricks-interview/dbt-and-odcs/">dbt and ODCS</a></li><li><a href="/learn/databricks-interview/egress-and-ingress/">Egress and ingress cost</a></li><li><a href="/learn/databricks-interview/hard-problems-and-questions/">Hard problems and question bank</a></li><li class="sub">History, SCD and facts</li><li><a href="/learn/gold-data-modelling/">Gold data modelling</a></li><li><a href="/learn/silver-to-gold/">Silver to gold: the harness</a></li><li><a href="/learn/silver-to-gold/worked-example/">› Worked example (start here)</a></li><li><a href="/learn/silver-to-gold/kinds-of-fact/">› Six kinds of fact</a></li><li><a href="/learn/silver-to-gold/fact-examples/">› Fact examples in SQL</a></li><li><a href="/learn/silver-to-gold/dimension-examples/">› Dimension examples in SQL</a></li><li><a href="/learn/silver-to-gold/rulebook-harness/">› Rulebook: the harness</a></li><li><a href="/learn/spark-declarative-pipelines/">Declarative pipelines: open source vs Lakeflow</a></li><li><a href="/learn/scd2-auto-cdc-vs-pyspark/">SCD2: AUTO CDC or own PySpark?</a></li><li><a href="/learn/gold-harness-spec/">Gold harness spec: facts and SCD2</a></li><li><a href="/learn/time-travel-vs-scd2/">Time travel as SCD Type 2?</a></li><li class="sub">Streaming and real time</li><li><a href="/learn/streaming/">Streaming on AWS and Databricks</a></li><li><a href="/learn/streaming/options/">Streaming: all options</a></li><li><a href="/learn/streaming/sim/">Streaming simulator</a></li><li><a href="/learn/streaming/real-time-mode/">Databricks real time: RTM and Lakehouse//RT</a></li><li class="sub">Quality and testing</li><li><a href="/learn/shift-left/">Shift left: fail fast on data code</a></li><li><a href="/learn/data-platform-sim/data-quality/">Data quality, metadata-driven</a></li><li class="sub">Hands-on simulators</li><li><a href="/learn/data-platform-sim/">One batch through Spark and Delta</a></li><li><a href="/learn/data-platform-sim/spark/">Spark internals</a></li><li><a href="/learn/data-platform-sim/delta/">Delta Lake internals</a></li><li><a href="/learn/data-platform-sim/performance/">Spark performance: 12 problems</a></li><li><a href="/learn/spark-driver-out-of-memory/">Spark driver out of memory</a></li><li><a href="/learn/sparkcontext-spark-connect-photon/">SparkContext, Spark Connect and Photon</a></li><li><a href="/learn/exploding-join-nested-arrays/">Exploding joins and nested arrays</a></li><li><a href="/learn/data-platform-sim/problems/">Problems solved: SCD2, late data, duplicates</a></li><li class="sub">On AWS</li><li><a href="/learn/data-platform-architecture/aws-databricks/">AWS + Databricks, ETL end to end</a></li><li><a href="/learn/iceberg-lakehouse-aws-databricks/">Iceberg lakehouse on AWS: A vs B</a></li><li><a href="/learn/databricks-vs-aws-lakehouse/">AWS-native vs Databricks, all concerns</a></li><li><a href="/learn/aws-data-services/">AWS data services catalog</a></li><li class="sub">Open specs</li><li><a href="/learn/datatwin/">DataTwin</a></li><li><a href="/projects/data-eng-specs/">Clean Data Engineering specs</a></li></ul></details></li><li class="cap"><details><summary><a href="/concepts/semantic-layer/">BI and analytics</a></summary><ul><li><a href="/concepts/semantic-layer/">Hop 4: the semantic layer</a></li><li><a href="/writing/genie-metric-views/">Genie and metric views</a></li><li><a href="/learn/metric-views/">Metric views, taught from zero</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/">Power BI vs Databricks AI/BI</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/power-bi/">Power BI and Fabric, in depth</a></li><li><a href="/learn/power-bi-vs-databricks-ai-bi/ai-bi/">Databricks AI/BI, in depth</a></li><li><a href="/learn/data-systems/downstreams/">Know your consumers</a></li></ul></details></li><li class="cap"><details><summary><a href="/concepts/#ml-engineering">ML</a></summary><ul><li><a href="/concepts/#ml-engineering">Key ML ideas (pages coming)</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/ai-universe/">AI</a></summary><ul><li><a href="/learn/ai-universe/">The AI Universe</a></li><li><a href="/learn/agent-harness-intro/">Agent Harness, the big picture</a></li><li><a href="/learn/agent-harness/">Agent Harness</a></li><li><a href="/learn/agent-harness-stack-map/">Agent Harness: architecture map</a></li><li><a href="/learn/drug-safety-agent-databricks/">Drug-safety agent on Databricks: the tour</a></li><li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li><li><a href="/learn/which-model/">Which AI model for which job</a></li><li><a href="/learn/frontier-ai-roadmaps/">Frontier AI roadmaps: four roles</a></li><li><a href="/learn/eval-harness/">Eval Harness</a></li><li><a href="/learn/agent-guardrails/">Agent guardrails</a></li><li><a href="/learn/responsible-ai/">Responsible AI, explained</a></li><li><a href="/learn/ai-ops-dashboard/">AI ops dashboard: seven sample views</a></li><li><a href="/learn/ai-governance/">AI governance: running AI you can trust</a></li><li><a href="/learn/ai-gateways/">AI gateways: which one to use</a></li><li><a href="https://dataagentsai.github.io/ai-assurance-catalog/">Open spec: AI Assurance Catalog</a></li><li><a href="https://dataagentsai.github.io/ai-harness-catalog/">Open spec: AI Harness Catalog</a></li><li><a href="/learn/agenttwin/">Open spec: AgentTwin</a></li><li><a href="/lab/">The AgentTwin Lab</a></li><li><a href="https://github.com/dataagentsai/reference-agent">Code: Reference Agent</a></li><li><a href="https://github.com/dataagentsai/agenttwin">Code: AgentTwin library</a></li><li><a href="https://github.com/dataagentsai/eval-harness-framework">Code: Eval Harness Framework</a></li></ul></details></li><li class="cap"><details><summary><a href="/learn/data-systems/platform/#concerns">Across all of them</a></summary><ul><li><a href="/learn/data-systems/platform/#concerns">All 24 concerns</a></li><li><a href="/learn/data-platform-mind-map/">Mind map: every concern, every cloud</a></li><li><a href="/learn/data-systems/platform/layout/">Layout: catalogs and schemas</a></li><li><a href="/learn/data-systems/platform/environments/">Environments and CI/CD</a></li><li><a href="/learn/data-systems/platform/cost/">Cost and FinOps</a></li><li><a href="/learn/data-platform-architecture/testing/">Test architecture for data</a></li><li><a href="/learn/data-platform-architecture/test-strategy/">Test strategy in practice</a></li></ul></details></li><li><a href="/concepts/#a-z">Key concepts, A to Z</a></li></ul><h4>On your cloud</h4><ul><li><details><summary><a href="/platforms/databricks/">Databricks</a></summary><ul><li><a href="/platforms/databricks/#systems">Data systems</a></li><li><a href="/platforms/databricks/#de">Data engineering</a></li><li><a href="/platforms/databricks/#bi">BI and analytics</a></li><li><a href="/platforms/databricks/#ml">ML</a></li><li><a href="/platforms/databricks/#ai">AI</a></li><li><a href="/platforms/databricks/#across">Across all of them</a></li><li><a href="/platforms/databricks/#paths">Learning paths</a></li><li><a href="/platforms/databricks/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/aws/">AWS</a></summary><ul><li><a href="/platforms/aws/#systems">Data systems</a></li><li><a href="/platforms/aws/#de">Data engineering</a></li><li><a href="/platforms/aws/#bi">BI and analytics</a></li><li><a href="/platforms/aws/#ml">ML</a></li><li><a href="/platforms/aws/#ai">AI</a></li><li><a href="/platforms/aws/#across">Across all of them</a></li><li><a href="/platforms/aws/#paths">Learning paths</a></li><li><a href="/platforms/aws/#certs">Certifications</a></li><li><a href="/learn/aws-data-services/">AWS data services: all 66</a></li></ul></details></li><li><details><summary><a href="/platforms/azure/">Azure and Fabric</a></summary><ul><li><a href="/platforms/azure/#systems">Data systems</a></li><li><a href="/platforms/azure/#de">Data engineering</a></li><li><a href="/platforms/azure/#bi">BI and analytics</a></li><li><a href="/platforms/azure/#ml">ML</a></li><li><a href="/platforms/azure/#ai">AI</a></li><li><a href="/platforms/azure/#across">Across all of them</a></li><li><a href="/platforms/azure/#paths">Learning paths</a></li><li><a href="/platforms/azure/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/gcp/">Google Cloud</a></summary><ul><li><a href="/platforms/gcp/#systems">Data systems</a></li><li><a href="/platforms/gcp/#de">Data engineering</a></li><li><a href="/platforms/gcp/#bi">BI and analytics</a></li><li><a href="/platforms/gcp/#ml">ML</a></li><li><a href="/platforms/gcp/#ai">AI</a></li><li><a href="/platforms/gcp/#across">Across all of them</a></li><li><a href="/platforms/gcp/#paths">Learning paths</a></li><li><a href="/platforms/gcp/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/open/">Open source</a></summary><ul><li><a href="/platforms/open/#systems">Data systems</a></li><li><a href="/platforms/open/#de">Data engineering</a></li><li><a href="/platforms/open/#bi">BI and analytics</a></li><li><a href="/platforms/open/#ml">ML</a></li><li><a href="/platforms/open/#ai">AI</a></li><li><a href="/platforms/open/#across">Across all of them</a></li><li><a href="/platforms/open/#paths">Learning paths</a></li><li><a href="/platforms/open/#certs">Certifications</a></li></ul></details></li><li><details><summary><a href="/platforms/anthropic/">Claude (Anthropic)</a></summary><ul><li><a href="/platforms/anthropic/#ai">AI</a></li><li><a href="/platforms/anthropic/#certs">Certifications</a></li></ul></details></li><li class="cap"><details><summary><a href="/certifications/">Certifications</a></summary><ul><li><a href="/certifications/">All certifications</a></li><li><a href="/certifications/databricks-data-engineer-professional/">Databricks Data Engineer Professional prep</a></li><li><a href="/certifications/databricks-genai-engineer/">Databricks GenAI Engineer prep</a></li><li><a href="/certifications/claude-certified-architect/">Claude Certified Architect prep</a></li><li><a href="/certifications/azure-ai-engineer/">Azure AI Engineer (AI-103) prep</a></li></ul></details></li></ul><h4>Your role</h4><ul><li><a href="/paths/">Find your path</a></li><li><details><summary><a href="/data-engineering/">Data Engineering</a></summary><ul><li><a href="/data-engineering/">Start here</a></li><li><a href="/paths/data-engineering/">Learning path</a></li><li><a href="/data-engineering/#tools">Practice and simulators</a></li><li><a href="/projects/?subject=data">Projects to join</a></li><li><a href="/concepts/#data-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/ai-engineering/">AI Engineering</a></summary><ul><li><a href="/paths/ai-engineering/">Learning path</a></li><li><a href="/learn/agent-harness-sim/">Simulator: Agent Harness</a></li><li><a href="/ai-engineering/vertical-agents/">Vertical agents</a></li><li><a href="/projects/?subject=ai">Projects to join</a></li><li><a href="/concepts/#ai-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/llm-engineering/">LLM Engineering</a></summary><ul><li><a href="/paths/llm-engineering/">Learning path</a></li><li><a href="/learn/frontier-ai-roadmaps/">Frontier AI roadmaps</a></li><li><a href="/learn/llm-api-sim/">Simulator: Claude API</a></li><li><a href="/projects/?subject=llm">Projects to join</a></li><li><a href="/concepts/#llm-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/ml-engineering/">ML Engineering</a></summary><ul><li><a href="/paths/ml-engineering/">Learning path</a></li><li><a href="/concepts/#ml-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/paths/software-engineering/">Software Engineering</a></summary><ul><li><a href="/paths/software-engineering/">Learning path</a></li><li><a href="/concepts/#software-engineering">Key concepts</a></li></ul></details></li><li><details><summary><a href="/forward-deployed/">Forward Deployed Engineering</a></summary><ul><li><a href="/forward-deployed/">Start here: the roadmap</a></li><li><a href="/paths/forward-deployed/">Learning path</a></li><li><a href="/concepts/#forward-deployed">Key concepts</a></li></ul></details></li><li><a href="/mindset/">Worried about AI?</a></li><li><a href="/projects/">All projects to join</a></li></ul><h4>How we work</h4><ul><li><details><summary><a href="/how-we-work/data-essentials/">Data project essentials</a></summary><ul><li><a href="/how-we-work/data-essentials/">The roadmap: 15 topics</a></li><li><a href="/how-we-work/data-essentials/programme/">The programme: 6 weeks</a></li><li><a href="/how-we-work/data-essentials/starter-kit/">The starter kit</a></li><li><a href="/how-we-work/data-essentials/cast/">The cast</a></li><li><a href="/how-we-work/data-essentials/seats/">The three seats</a></li><li><a href="/how-we-work/data-essentials/stakeholders/">Stakeholders</a></li><li><a href="/how-we-work/data-essentials/alignment/">Alignment</a></li><li><a href="/how-we-work/data-essentials/picture/">A project in one picture</a></li><li><a href="/how-we-work/data-essentials/why-fail/">Why projects fail</a></li><li><a href="/how-we-work/data-essentials/ddlc/">DDLC by seat</a></li><li><a href="/how-we-work/data-essentials/layers/sources/">Upstream: sources</a></li><li><a href="/how-we-work/data-essentials/ecosystem/">The ecosystem (big picture)</a></li><li><a href="/how-we-work/data-essentials/gather/">Gather information</a></li><li><a href="/how-we-work/data-essentials/extraction/">Extraction in depth</a></li><li><a href="/how-we-work/data-essentials/layers/landing/">Landing to people use it</a></li><li><a href="/how-we-work/data-essentials/layers/across/">Across everything</a></li><li><a href="/how-we-work/data-essentials/backlog/">The corpus backlog</a></li><li><a href="/how-we-work/data-essentials/plan/">Plan and estimates</a></li><li><a href="/how-we-work/data-essentials/reviews/">Reviews and sign-offs</a></li><li><a href="/how-we-work/data-essentials/fail-fast/">Fail fast</a></li></ul></details></li><li><details><summary><a href="/how-we-work/#thinking">Thinking principles</a></summary><ul><li><a href="/how-we-work/#thinking">All thinking principles</a></li><li><a href="/how-we-work/critical-thinking/">Critical thinking in data projects</a></li></ul></details></li><li><a href="/how-we-work/#ba">Business analysis</a></li><li><details><summary><a href="/how-we-work/#pm">Project management</a></summary><ul><li><a href="/how-we-work/#pm">All project management</a></li><li><a href="/how-we-work/estimation/">Estimation mistakes in data projects</a></li><li><a href="/how-we-work/project-management-mistakes/">Top project management mistakes</a></li><li><a href="/learn/where-data-engineering-time-goes/">Where data engineering time goes</a></li></ul></details></li><li><details><summary><a href="/learn/technical-anchor/">The technical anchor</a></summary><ul><li><a href="/learn/technical-anchor/">The role</a></li><li><a href="/learn/technical-anchor/discovery/">Discovery</a></li><li><a href="/learn/technical-anchor/project-review/">Project review</a></li><li><a href="/learn/technical-anchor/project-review/checks/">Project review: the checks</a></li><li><a href="/learn/checks-as-code/">Checks as code, and the Ops gate</a></li></ul></details></li></ul><h4>Causes and deep tech</h4><ul><li><details><summary><a href="/ai-for-cause/">AI for a cause</a></summary><ul><li><a href="/projects/babu-companion/">Babu, companion for elders</a></li><li><a href="/road-safety/">AI for road safety</a></li><li><a href="/ai-for-cause/raah/">Raah, guide for blind people</a></li></ul></details></li><li><details><summary><a href="/deep-tech/">Deep tech</a></summary><ul><li><a href="/problems/">Hard problems</a></li><li><a href="/learn/hard-problems/">Hard problems by layer</a></li><li><a href="/projects/hinglish-pretraining-data/">Hinglish pre-training data</a></li><li><a href="/projects/robotics-data-benchmark/">Robot data benchmark</a></li></ul></details></li></ul><h4>About</h4><ul><li><a href="/about/">About this site</a></li><li><a href="/about/#join">Write or teach</a></li><li><a href="/writing/">Blog</a></li><li><a href="/research/">All open specifications</a></li><li><a href="/assets/">All open-source code</a></li></ul></aside><div class="scrim" id="scrim"></div>
+    <script>
+(function(){
+  (function(){ var loaded = false;
+    function go(){ if (window.cdeSearch) return window.cdeSearch.open(); if (loaded) return; loaded = true; window.__sxOpen = true;
+      var sc = document.createElement('script'); sc.src = '/search/search.js'; document.head.appendChild(sc); }
+    document.querySelectorAll('.sxbtn').forEach(function(b){ b.onclick = function(){ if (location.pathname.indexOf('/search/') === 0) { var i = document.querySelector('.sx-in'); if (i) i.focus(); } else go(); }; });
+    if (location.pathname.indexOf('/search/') !== 0) document.addEventListener('keydown', function h(e){ var a = document.activeElement || {};
+      if (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable) return;
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || e.key === '/') { e.preventDefault(); document.removeEventListener('keydown', h); go(); } });
+  })();
+  var p = document.getElementById('sidepanel'), s = document.getElementById('scrim');
+  function t(o){ p.classList.toggle('open', o); s.classList.toggle('open', o); }
+  document.getElementById('menubtn').onclick = function(){ t(true); };
+  p.querySelector('.close').onclick = s.onclick = function(){ t(false); };
+  var here = location.pathname.replace(/index\.html$/, '') + location.hash, best = null, len = 0;
+  p.querySelectorAll('a[href^="/"]').forEach(function(a){
+    var h = a.getAttribute('href');
+    if (h !== '/' && here.indexOf(h) === 0 && h.length > len) { best = a; len = h.length; }
+  });
+  if (best) { best.classList.add('on'); for (var e = best.parentElement; e && e !== p; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true;
+    if (best.getBoundingClientRect().bottom > innerHeight) best.scrollIntoView({block:'center'}); }
+})();
+</script>
+  </div>
+</header>
+<main class="wrap">
+<div class="bi"><p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › Exploding joins and nested arrays</p>
+<p class="eyebrow" style="margin-top:22px">Data engineering · Spark performance</p>
+<h1>Exploding joins and nested arrays: explode, join, collect_list, or higher-order functions?</h1><p class="lede">Total calories per workout from a nested array of exercises, five ways, measured: why explode, join and collect_list shuffle twice, how a reference table with duplicate keys multiplies rows and gives wrong totals (the EXPLODING_JOIN insight), and how aggregate, transform and a map lookup compute the same answer inside each row with no shuffle.</p>
+<p class="verify">Every number on this page comes from one real run of open-source PySpark 3.5.1 on a laptop (s5). Nothing was run on Databricks. The name and wording of the Query Profile's EXPLODING_JOIN insight are from experience, not re-checked against today's docs. See the "Not confirmed" list at the bottom.</p>
+
+<section id="s1"><p class="eyebrow">The problem</p><h2>Total calories per workout, from a nested array</h2>
+<p>A fitness app stores each workout session as <b>one row</b>. Inside it is an <b>array</b> of exercise records: what type of exercise, for how many minutes. A separate <b>reference table</b> says how many calories each exercise type burns per minute. The task is simple: total calories for each session.</p>
+<p>One session from the test data (13 exercises; the first three shown):</p>
+<pre class="code">session_id: 7741
+exercises: [
+  {type: 38, minutes: 27, calories: 135},
+  {type: 39, minutes: 28, calories: 168},
+  {type: 40, minutes: 29, calories: 203},
+  ... 10 more
+]</pre>
+<p>The common way to do this, and the way the job in this example does it, is to <b>explode</b> the array into one row per exercise, <b>join</b> each row to the reference table, <b>rebuild</b> the array with <code>collect_list</code>, then add up. It works. It is also the most expensive way to get the answer, and one small data problem turns it into a wrong answer.</p>
+<div class="fig"><svg viewBox="0 0 1000 155" role="img" aria-label="The current job in six steps: one session row with an array of twelve exercises; explode into twelve rows; shuffle join to the reference table; shuffle again to group by session; collect_list back into one row; sum. The explode, the join and the regroup move every exercise row across the network, and two of the steps only undo each other."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="500" y="22" font-size="16" text-anchor="middle">The current job: take the row apart, join, put it back together</text><rect x="10" y="40" width="150" height="64" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="85.0" y="68.0" font-size="15" text-anchor="middle">1 session row</text><text x="85.0" y="86.0" font-size="13" text-anchor="middle">array of 12</text><path d="M162,72 L173,72" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="175" y="40" width="150" height="64" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="250.0" y="68.0" font-size="15" text-anchor="middle">explode</text><text x="250.0" y="86.0" font-size="13" text-anchor="middle">12 rows</text><path d="M327,72 L338,72" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="340" y="40" width="150" height="64" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="415.0" y="68.0" font-size="15" text-anchor="middle">shuffle join</text><text x="415.0" y="86.0" font-size="13" text-anchor="middle">to reference</text><path d="M492,72 L503,72" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="505" y="40" width="150" height="64" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="580.0" y="68.0" font-size="15" text-anchor="middle">shuffle again</text><text x="580.0" y="86.0" font-size="13" text-anchor="middle">group by session</text><path d="M657,72 L668,72" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="670" y="40" width="150" height="64" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="745.0" y="68.0" font-size="15" text-anchor="middle">collect_list</text><text x="745.0" y="86.0" font-size="13" text-anchor="middle">1 row again</text><path d="M822,72 L833,72" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="835" y="40" width="150" height="64" rx="10" fill="#eaf6ef" stroke="#111" stroke-width="1.5"/><text x="910.0" y="68.0" font-size="15" text-anchor="middle">sum</text><text x="910.0" y="86.0" font-size="13" text-anchor="middle">the answer</text><text x="500" y="140" font-size="15" text-anchor="middle">Pink steps move every exercise row across the network. Two of them only undo each other.</text></svg><p>Explode, join and rebuild: three trips across the network for one number per row.</p></div>
+<div class="box"><p><b>The one-line rule.</b> If the answer is "one number per row", work <b>inside</b> the row. Spark's array functions (<code>aggregate</code>, <code>transform</code>, <code>filter</code>) compute over an array without taking the row apart, so there is nothing to explode, nothing to shuffle and nothing to rebuild.</p></div></section>
+
+<section id="s2"><p class="eyebrow">Why it hurts</p><h2>Explode, join, rebuild: every step costs</h2>
+<div class="tw"><table class="t">
+<tr><th>Step</th><th>What happens</th><th>What it costs</th></tr>
+<tr><td>1. <code>explode(exercises)</code></td><td>One session with 12 exercises becomes 12 rows</td><td>200,000 sessions became 1,999,991 rows before any real work</td></tr>
+<tr><td>2. Join to the reference table</td><td>Each exercise row finds its calories per minute</td><td>Without a broadcast, both sides are shuffled across the network by exercise type</td></tr>
+<tr><td>3. <code>groupBy(session_id)</code> + <code>collect_list</code></td><td>Put each session's rows back into one array</td><td>A second shuffle of every exercise row, only to undo step 1</td></tr>
+<tr><td>4. Sum the calories</td><td>The actual answer</td><td>Small</td></tr></table></div>
+<p>Steps 1 and 3 cancel each other out. They exist only so step 2 can be a join.</p></section>
+
+<section id="s3"><p class="eyebrow">The exploding join</p><h2>When the join makes more rows than it reads</h2>
+<p>A lookup join should give back about as many rows as it reads: every exercise finds <b>one</b> reference row. When the reference table has <b>more than one row per key</b>, every exercise matches all of them. Rows multiply. Common causes are a second version of the reference data, a row per date or per language, or an old copy that was never removed.</p>
+<div class="fig"><svg viewBox="0 0 1000 280" role="img" aria-label="Left: one exercise row, run for 30 minutes, matches one reference row at 10 calories per minute, giving one row of 300 calories, which is right. Right: the reference has two rows for run, version 1 and version 2, so the exercise matches both and produces two rows of 300 calories: a total of 600, wrong, and twice the rows."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="250" y="22" font-size="16" text-anchor="middle">Unique key: one match each</text><text x="750" y="22" font-size="16" text-anchor="middle">Duplicate key: every row doubles</text><rect x="30" y="50" width="150" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="105.0" y="71.16666666666667" font-size="14" text-anchor="middle">exercise: run</text><text x="105.0" y="88.16666666666667" font-size="12" text-anchor="middle">30 minutes</text><rect x="300" y="50" width="150" height="50" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="375.0" y="71.16666666666667" font-size="14" text-anchor="middle">ref: run</text><text x="375.0" y="88.16666666666667" font-size="12" text-anchor="middle">10/min</text><path d="M182,75 L298,75" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="90" y="190" width="160" height="44" rx="10" fill="#eaf6ef" stroke="#111" stroke-width="1.5"/><text x="170.0" y="216.66666666666666" font-size="14" text-anchor="middle">row: 300 cal</text><text x="240" y="262" font-size="14" text-anchor="middle">total 300 cal: right</text><rect x="530" y="50" width="150" height="50" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="605.0" y="71.16666666666667" font-size="14" text-anchor="middle">exercise: run</text><text x="605.0" y="88.16666666666667" font-size="12" text-anchor="middle">30 minutes</text><rect x="800" y="50" width="150" height="50" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="875.0" y="71.16666666666667" font-size="14" text-anchor="middle">ref: run</text><text x="875.0" y="88.16666666666667" font-size="12" text-anchor="middle">10/min  v1</text><path d="M682,75 L798,75" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="800" y="110" width="150" height="50" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="875.0" y="131.16666666666666" font-size="14" text-anchor="middle">ref: run</text><text x="875.0" y="148.16666666666666" font-size="12" text-anchor="middle">10/min  v2</text><path d="M682,75 L798,135" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><rect x="590" y="190" width="160" height="44" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="670.0" y="216.66666666666666" font-size="14" text-anchor="middle">row: 300 cal</text><rect x="760" y="190" width="160" height="44" rx="10" fill="#fbeef3" stroke="#111" stroke-width="1.5"/><text x="840.0" y="216.66666666666666" font-size="14" text-anchor="middle">row: 300 cal</text><text x="740" y="262" font-size="14" text-anchor="middle">total 600 cal: wrong, and twice the rows</text><line x1="500" y1="40" x2="500" y2="270" stroke="#111" stroke-width="1" stroke-dasharray="4 6"/></svg><p>A second row per key doubles both the rows and the answer.</p></div>
+<p>In the test, the reference table got a second "version" row for every exercise type. Nothing else changed. The join produced 3,999,982 rows from 1,999,991, and <b>every</b> session's total came out 2 times too high (s5). The job did not fail. It just gave wrong numbers, slowly.</p>
+<p>On Databricks, the Query Profile shows rows in and rows out for each operator, and an insight called <b>EXPLODING_JOIN</b> warns when a join's output is much larger than its input. Treat it as a <b>correctness</b> warning first and a speed warning second.</p>
+<h3>How to check a reference table's key</h3>
+<pre class="code">-- must return no rows before you join on type
+SELECT type, COUNT(*) AS n FROM exercise_reference GROUP BY type HAVING COUNT(*) &gt; 1;</pre></section>
+
+<section id="s4"><p class="eyebrow">The better patterns</p><h2>Work inside the row</h2>
+<div class="fig"><svg viewBox="0 0 1000 210" role="img" aria-label="One session row holds its array of exercises. The aggregate function walks the array and produces the total calories in the same row. A small map of calories per minute by exercise type is looked up from inside the array. No explode, no join, no shuffle, no collect_list: one row in, one row out."><defs><marker id="bia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs><text x="500" y="22" font-size="16" text-anchor="middle">Higher-order functions: the answer is computed inside each row</text><rect x="20" y="44" width="560" height="120" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="300" y="66" font-size="14" text-anchor="middle">one session row</text><rect x="40" y="80" width="96" height="64" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="88.0" y="116.66666666666667" font-size="14" text-anchor="middle">run 30m</text><rect x="146" y="80" width="96" height="64" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="194.0" y="116.66666666666667" font-size="14" text-anchor="middle">row 20m</text><rect x="252" y="80" width="96" height="64" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="300.0" y="116.66666666666667" font-size="14" text-anchor="middle">...</text><rect x="358" y="80" width="96" height="64" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="406.0" y="116.66666666666667" font-size="14" text-anchor="middle">...</text><rect x="464" y="80" width="96" height="64" rx="10" fill="#eef3fb" stroke="#111" stroke-width="1.5"/><text x="512.0" y="116.66666666666667" font-size="14" text-anchor="middle">...</text><path d="M582,104 L650,104" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)"/><text x="616" y="96" font-size="13" text-anchor="middle">aggregate</text><rect x="652" y="74" width="150" height="60" rx="10" fill="#eaf6ef" stroke="#111" stroke-width="1.5"/><text x="727.0" y="109.0" font-size="15" text-anchor="middle">total: 980 cal</text><rect x="830" y="44" width="150" height="120" rx="10" fill="#fff6dc" stroke="#111" stroke-width="1.5"/><text x="905.0" y="83.16666666666667" font-size="14" text-anchor="middle">rates map</text><text x="905.0" y="100.16666666666667" font-size="12" text-anchor="middle">run: 10</text><text x="905.0" y="117.16666666666667" font-size="12" text-anchor="middle">row: 8</text><text x="905.0" y="134.16666666666669" font-size="12" text-anchor="middle">... 50 types</text><path d="M828,150 L582,150" stroke="#111" stroke-width="1.4" fill="none" marker-end="url(#bia)" stroke-dasharray="5 5"/><text x="705" y="145" font-size="13" text-anchor="middle">lookup</text><text x="500" y="196" font-size="15" text-anchor="middle">No explode, no join, no shuffle, no collect_list. One row in, one row out.</text></svg><p>Bring the small lookup to the row, not every row to the lookup.</p></div>
+<h3>Pattern 1: the numbers are already in the array</h3>
+<p>If each exercise record already carries its calories, add them up where they are. One row in, one row out.</p>
+<pre class="code">-- SQL
+SELECT session_id,
+       aggregate(exercises, 0L, (acc, e) -&gt; acc + e.calories) AS total_calories
+FROM workouts;
+
+# PySpark
+workouts.select("session_id",
+    F.aggregate("exercises", F.lit(0).cast("long"), lambda acc, e: acc + e["calories"]).alias("total_calories"))</pre>
+<h3>Pattern 2: you need the reference table</h3>
+<p>The reference table is small: 50 exercise types. Instead of taking every session apart to meet it, bring it to every session as a <b>map</b> from type to calories per minute, and look up inside the array.</p>
+<pre class="code"># PySpark: build the map once from the small table (check the key is unique first)
+rates = {r["type"]: r["cal_per_min"] for r in ref.collect()}          # 50 rows: safe on the driver
+m = F.create_map(*[x for t, c in rates.items() for x in (F.lit(t), F.lit(c))])
+
+workouts.select("session_id", F.aggregate("exercises", F.lit(0).cast("long"),
+    lambda acc, e: acc + e["minutes"] * F.element_at(m, e["type"])).alias("total_calories"))
+
+-- SQL: the same idea with a map built from the reference table
+WITH r AS (SELECT map_from_entries(collect_list(struct(type, cal_per_min))) AS m FROM exercise_reference)
+SELECT w.session_id,
+       aggregate(w.exercises, 0L, (acc, e) -&gt; acc + e.minutes * element_at(r.m, e.type)) AS total_calories
+FROM workouts w CROSS JOIN r;</pre>
+<p>A map also cannot hold two values for one key, so duplicate keys cannot silently multiply anything. Depending on settings, Spark either refuses a duplicate key or keeps the last one, so check the key anyway.</p>
+<h3>Pattern 3: you really must explode</h3>
+<p>Sometimes the logic per exercise is too complex for array functions, or you need the exercise rows for something else. Then make the join cheap and safe:</p>
+<ul>
+<li><b>Unique key</b> in the reference table (the check in s3).</li>
+<li><b>Broadcast</b> the small table, so the big side is not shuffled for the join.</li>
+<li><b>Aggregate straight to the total</b> with <code>sum</code> grouped by session. Do not rebuild the array with <code>collect_list</code> just to sum it later.</li></ul>
+<pre class="code">(workouts.select("session_id", F.explode("exercises").alias("e"))
+    .join(F.broadcast(ref.select("type", "cal_per_min")), F.col("e.type") == F.col("type"))
+    .groupBy("session_id").agg(F.sum(F.col("e.minutes") * F.col("cal_per_min")).alias("total_calories")))</pre></section>
+
+<section id="s5"><p class="eyebrow">Measured</p><h2>The same totals, five ways</h2>
+<p>200,000 sessions with 5 to 15 exercises each (1,999,991 exercise records), 50 exercise types. The script is in s8. Automatic broadcast was turned off so the first way really shuffles, as it would with a reference table above the broadcast limit. Every session's total was compared with the correct answer. One run, PySpark 3.5.1, on a laptop:</p>
+<div class="tw"><table class="t"><tr><th>Way</th><th>Rows into join</th><th>Rows out of join</th><th>Shuffle written</th><th>Time</th><th>Totals</th></tr><tr><td><b>Explode, shuffle join, collect_list, sum</b></td><td>1,999,991</td><td>1,999,991</td><td>47.9 MB</td><td>2.33 s</td><td class="v pursue">All right</td></tr><tr><td><b>The same, with 2 reference rows per type</b></td><td>1,999,991</td><td>3,999,982</td><td>60.6 MB</td><td>3.04 s</td><td class="v drop">200,000 wrong (x2)</td></tr><tr><td><b>Explode, broadcast join, sum per session</b></td><td>1,999,991</td><td>1,999,991</td><td>1.9 MB</td><td>1.24 s</td><td class="v pursue">All right</td></tr><tr><td><b>No explode: map lookup inside the array</b></td><td>no join</td><td>no join</td><td>0.0 MB</td><td>0.64 s</td><td class="v pursue">All right</td></tr><tr><td><b>No explode: calories already in the array</b></td><td>no join</td><td>no join</td><td>0.0 MB</td><td>0.11 s</td><td class="v pursue">All right</td></tr></table></div>
+<p>The current job (first line) shuffled 47.9 MB and took 2.33 s. With duplicate reference keys the join made 2 times as many rows, shuffled 60.6 MB, and got every one of the 200,000 sessions wrong. A broadcast join with a plain sum cut the shuffle to 1.9 MB. The two array-function ways shuffled 0.0 MB and 0.0 MB and took 0.64 s and 0.11 s, with every total right.</p>
+<h3>What the plans show</h3>
+<div class="tw"><table class="t"><tr><th>Way</th><th>Operators found in the physical plan</th></tr><tr><td>Explode, shuffle join, collect_list</td><td><code>Generate explode</code>, <code>Exchange hashpartitioning</code>, <code>SortMergeJoin</code>, <code>ObjectHashAggregate</code>, <code>HashAggregate</code></td></tr><tr><td>Explode, broadcast join, sum</td><td><code>Generate explode</code>, <code>Exchange hashpartitioning</code>, <code>BroadcastExchange</code>, <code>BroadcastHashJoin</code>, <code>HashAggregate</code></td></tr><tr><td>Map lookup inside the array</td><td>none of these: scan and projection only</td></tr><tr><td>Calories already in the array</td><td>none of these: scan and projection only</td></tr></table></div>
+<p>The array-function ways have no <code>Exchange</code> (shuffle), no <code>Generate explode</code> and no join in the plan. The whole job is a scan and a projection. The broadcast way still has one small shuffle: Spark sums each session inside each partition first, then shuffles only those partial sums to finish the total.</p>
+<p class="callout w"><b>Two honest notes from building this test.</b> First, the test data was made with <code>spark.range</code>, and Spark 3.5 knows that rows from a range are already split up by id. Because the session id came from that range, the broadcast way's final group-by needed no shuffle at all, a result real data read from files would never give. The data is now scrambled once, the way files arrive. Second, the first way timed also paid for Spark warming up, which made it look slower than the duplicate-key way; an untimed warm-up run now goes first. Both fixes are in the script.</p></section>
+
+<section id="s6"><p class="eyebrow">Decide</p><h2>Which pattern for which case</h2>
+<div class="tw"><table class="t">
+<tr><th>Case</th><th>Pattern</th><th>Verdict</th></tr>
+<tr><td>One number per row, values already in the array</td><td><code>aggregate</code> over the array</td><td class="v pursue">Pursue</td></tr>
+<tr><td>One number per row, lookup in a small reference table</td><td>Map lookup inside <code>aggregate</code> or <code>transform</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td>Filter or reshape the array, keep one row per session</td><td><code>filter</code>, <code>transform</code>, <code>exists</code>, <code>forall</code></td><td class="v pursue">Pursue</td></tr>
+<tr><td>Complex logic per element, or you need element rows downstream</td><td>Explode, broadcast join on a unique key, <code>sum</code> by session</td><td class="v pursue">Pursue with care</td></tr>
+<tr><td>Reference table too big to broadcast</td><td>Explode, then a shuffle join, after checking the key is unique; or pre-join the reference into the nested data upstream</td><td class="v pursue">Pursue with care</td></tr>
+<tr><td>Explode, join, <code>collect_list</code>, then sum</td><td>Rebuilds what it took apart</td><td class="v drop">Drop</td></tr>
+<tr><td>Joining on a reference key that is not unique</td><td>Multiplies rows and totals</td><td class="v drop">Drop: fix the key first</td></tr>
+<tr><td>A Python UDF that loops over the array</td><td>Works, but every row goes out to a Python worker</td><td class="v drop">Drop: array functions run inside the engine</td></tr></table></div></section>
+
+<section id="s7"><p class="eyebrow">Reference</p><h2>Array functions worth knowing</h2>
+<div class="tw"><table class="t">
+<tr><th>Function</th><th>What it does</th><th>Example</th></tr>
+<tr><td><code>aggregate(arr, start, (acc, x) -&gt; ...)</code></td><td>Folds an array to one value</td><td>Total calories</td></tr>
+<tr><td><code>transform(arr, x -&gt; ...)</code></td><td>Changes every element, keeps the array</td><td>Add calories to each exercise record</td></tr>
+<tr><td><code>filter(arr, x -&gt; ...)</code></td><td>Keeps matching elements</td><td>Only cardio exercises</td></tr>
+<tr><td><code>exists</code>, <code>forall</code></td><td>True if any, or all, elements match</td><td>Did the session include strength training?</td></tr>
+<tr><td><code>array_max</code>, <code>array_min</code>, <code>size</code></td><td>Simple summaries</td><td>Longest exercise, number of exercises</td></tr>
+<tr><td><code>element_at(map, key)</code>, <code>map_from_entries</code></td><td>Build a map and look up in it</td><td>Calories per minute by type</td></tr>
+<tr><td><code>withField</code> (PySpark), <code>named_struct</code></td><td>Add or change a field inside each struct</td><td>Store calories on each exercise</td></tr></table></div>
+<p>In PySpark these are <code>F.aggregate</code>, <code>F.transform</code>, <code>F.filter</code>, <code>F.exists</code> and <code>F.forall</code>, taking Python lambdas that Spark turns into its own expressions. They are not Python UDFs: they run inside the engine, and on Databricks they are eligible for Photon.</p></section>
+
+<section id="s8"><p class="eyebrow">Try it</p><h2>The script behind s5</h2>
+<p>Needs only PySpark. It writes <code>results.json</code>, which built the tables in s5.</p>
+<pre class="code">&quot;&quot;&quot;Total calories per workout session from a nested array: five ways, measured. A small, real PySpark run.
+
+Run:  python demo.py        (needs pyspark; tested on PySpark 3.5.1, local mode, Python 3.9)
+
+It writes results.json next to this file. The page shows the numbers from one run on a laptop.
+
+The data: 200,000 workout sessions, each with an array of 5 to 15 exercise records (type, minutes, calories).
+A reference table gives calories per minute for each of 50 exercise types. Five ways to get total calories per session:
+
+  A  explode_shuffle   explode, shuffle join to the reference, collect_list to rebuild, sum      (the job in the question)
+  B  duplicate_keys    the same, but the reference has 2 rows per type (a second &quot;version&quot;)      (the exploding join)
+  C  explode_broadcast explode, broadcast join to a unique reference, sum per session            (better, still explodes)
+  D  hof_map           no explode: look up the rate in a map inside the array, sum with aggregate (higher-order functions)
+  E  hof_inline        no explode, no lookup: the calories are already in the array, sum them   (best when you can)
+
+For each: rows in and out of the join, shuffle bytes written (from Spark&#x27;s REST API, as in the Spark UI), time, and
+whether every session&#x27;s total matches the correct answer.
+&quot;&quot;&quot;
+import json
+import os
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+os.environ[&quot;PYSPARK_PYTHON&quot;] = sys.executable
+os.environ[&quot;PYSPARK_DRIVER_PYTHON&quot;] = sys.executable
+os.environ.pop(&quot;SPARK_HOME&quot;, None)
+
+HERE = Path(__file__).resolve().parent
+SESSIONS = 200_000
+TYPES = 50
+
+
+def main():
+    from pyspark.sql import SparkSession, functions as F
+
+    spark = (SparkSession.builder.master(&quot;local[4]&quot;).appName(&quot;exploding-join&quot;)
+             .config(&quot;spark.driver.memory&quot;, &quot;1g&quot;)
+             .config(&quot;spark.sql.shuffle.partitions&quot;, &quot;16&quot;)
+             .config(&quot;spark.sql.adaptive.enabled&quot;, &quot;false&quot;)          # keep the plans exactly as written
+             .config(&quot;spark.sql.autoBroadcastJoinThreshold&quot;, &quot;-1&quot;)   # no automatic broadcast: way A really shuffles
+             .config(&quot;spark.ui.enabled&quot;, &quot;true&quot;).config(&quot;spark.ui.port&quot;, &quot;0&quot;)
+             .getOrCreate())
+    spark.sparkContext.setLogLevel(&quot;OFF&quot;)
+    sc = spark.sparkContext
+    api = f&quot;{sc.uiWebUrl}/api/v1/applications/{sc.applicationId}/stages&quot;
+
+    def stages():
+        return {s[&quot;stageId&quot;]: s for s in json.loads(urllib.request.urlopen(api, timeout=30).read())}
+
+    # ---------------------------------------------------------------- data
+    rate = lambda t: 3 + t % 9  # noqa: E731  calories per minute for exercise type t
+    ex = F.transform(F.sequence(F.lit(1), (F.col(&quot;session_id&quot;) % 11 + 5).cast(&quot;int&quot;)), lambda i: F.struct(
+        ((F.col(&quot;session_id&quot;) * 7 + i) % TYPES).cast(&quot;int&quot;).alias(&quot;type&quot;),
+        ((F.col(&quot;session_id&quot;) + i) % 40 + 5).cast(&quot;int&quot;).alias(&quot;minutes&quot;)))
+    workouts = (spark.range(0, SESSIONS, numPartitions=8).withColumnRenamed(&quot;id&quot;, &quot;session_id&quot;)
+                .withColumn(&quot;exercises&quot;, ex)
+                # way E&#x27;s version: calories already worked out and stored inside each exercise record
+                .withColumn(&quot;exercises&quot;, F.transform(&quot;exercises&quot;, lambda e: e.withField(
+                    &quot;calories&quot;, e[&quot;minutes&quot;] * (F.lit(3) + e[&quot;type&quot;] % 9))))
+                # spark.range tells the planner its rows are already split by id, which would let a later groupBy on
+                # session_id skip its shuffle. Data read from files carries no such promise, so scramble it like files.
+                .repartition(8)
+                .cache())
+    n_ex = workouts.select(F.sum(F.size(&quot;exercises&quot;))).first()[0]
+    ref = spark.createDataFrame([(t, rate(t), &quot;v1&quot;) for t in range(TYPES)], &quot;type int, cal_per_min int, version string&quot;)
+    ref_dup = ref.unionByName(spark.createDataFrame([(t, rate(t), &quot;v2&quot;) for t in range(TYPES)], ref.schema))  # 2 rows per type
+
+    # the correct answer per session, computed without Spark&#x27;s joins at all
+    truth = workouts.select(&quot;session_id&quot;, F.aggregate(&quot;exercises&quot;, F.lit(0).cast(&quot;long&quot;),
+                                                      lambda acc, e: acc + e[&quot;minutes&quot;] * (F.lit(3) + e[&quot;type&quot;] % 9)).alias(&quot;ok&quot;))
+
+    def exploded():
+        return workouts.select(&quot;session_id&quot;, F.explode(&quot;exercises&quot;).alias(&quot;e&quot;)).select(&quot;session_id&quot;, &quot;e.type&quot;, &quot;e.minutes&quot;)
+
+    def way_a(r):
+        j = exploded().join(r, &quot;type&quot;)
+        rebuilt = j.groupBy(&quot;session_id&quot;).agg(F.collect_list(F.struct(&quot;type&quot;, &quot;minutes&quot;, &quot;cal_per_min&quot;)).alias(&quot;exercises&quot;))
+        return j, rebuilt.select(&quot;session_id&quot;, F.aggregate(&quot;exercises&quot;, F.lit(0).cast(&quot;long&quot;),
+                                                            lambda acc, e: acc + e[&quot;minutes&quot;] * e[&quot;cal_per_min&quot;]).alias(&quot;total&quot;))
+
+    def way_c():
+        j = exploded().join(F.broadcast(ref.select(&quot;type&quot;, &quot;cal_per_min&quot;)), &quot;type&quot;)
+        return j, j.groupBy(&quot;session_id&quot;).agg(F.sum(F.col(&quot;minutes&quot;) * F.col(&quot;cal_per_min&quot;)).cast(&quot;long&quot;).alias(&quot;total&quot;))
+
+    def way_d():
+        rates = {r[&quot;type&quot;]: r[&quot;cal_per_min&quot;] for r in ref.collect()}                  # 50 rows: tiny, safe to bring to the driver
+        m = F.create_map(*[x for t, c in rates.items() for x in (F.lit(t), F.lit(c))])
+        return None, workouts.select(&quot;session_id&quot;, F.aggregate(
+            &quot;exercises&quot;, F.lit(0).cast(&quot;long&quot;), lambda acc, e: acc + e[&quot;minutes&quot;] * F.element_at(m, e[&quot;type&quot;])).alias(&quot;total&quot;))
+
+    def way_e():
+        return None, workouts.select(&quot;session_id&quot;, F.aggregate(
+            &quot;exercises&quot;, F.lit(0).cast(&quot;long&quot;), lambda acc, e: acc + e[&quot;calories&quot;]).alias(&quot;total&quot;))
+
+    ways = [
+        (&quot;explode_shuffle&quot;, &quot;Explode, shuffle join, collect_list, sum&quot;, lambda: way_a(ref)),
+        (&quot;duplicate_keys&quot;, &quot;The same, with 2 reference rows per type&quot;, lambda: way_a(ref_dup)),
+        (&quot;explode_broadcast&quot;, &quot;Explode, broadcast join, sum per session&quot;, way_c),
+        (&quot;hof_map&quot;, &quot;No explode: map lookup inside the array&quot;, way_d),
+        (&quot;hof_inline&quot;, &quot;No explode: calories already in the array&quot;, way_e),
+    ]
+    way_a(ref)[1].write.format(&quot;noop&quot;).mode(&quot;overwrite&quot;).save()      # untimed warm-up, so the first way does not pay for it
+    out = []
+    for wid, name, fn in ways:
+        join_df, result = fn()
+        join_rows = join_df.count() if join_df is not None else None
+        before = set(stages())
+        t = time.perf_counter()
+        result.write.format(&quot;noop&quot;).mode(&quot;overwrite&quot;).save()         # the real work, timed and measured
+        secs = time.perf_counter() - t
+        new = [s for sid, s in stages().items() if sid not in before]
+        shuffle = sum(s.get(&quot;shuffleWriteBytes&quot;, 0) for s in new)
+        wrong = result.join(truth, &quot;session_id&quot;).filter(F.col(&quot;total&quot;) != F.col(&quot;ok&quot;)).count()
+        ratio = result.join(truth, &quot;session_id&quot;).select((F.sum(&quot;total&quot;) / F.sum(&quot;ok&quot;)).alias(&quot;r&quot;)).first()[&quot;r&quot;]
+        plan = result._jdf.queryExecution().executedPlan().toString()
+        markers = [k for k in [&quot;Generate explode&quot;, &quot;Exchange hashpartitioning&quot;, &quot;BroadcastExchange&quot;, &quot;SortMergeJoin&quot;,
+                               &quot;BroadcastHashJoin&quot;, &quot;ObjectHashAggregate&quot;, &quot;HashAggregate&quot;] if k in plan]
+        out.append({&quot;id&quot;: wid, &quot;name&quot;: name, &quot;join_rows_in&quot;: n_ex if join_df is not None else None, &quot;join_rows_out&quot;: join_rows,
+                    &quot;shuffle_bytes&quot;: shuffle, &quot;seconds&quot;: round(secs, 2), &quot;wrong_sessions&quot;: wrong,
+                    &quot;total_vs_correct&quot;: round(ratio, 4), &quot;plan_markers&quot;: markers})
+        print(f&quot;{wid:18} join out {join_rows}  shuffle {shuffle / 1e6:7.1f} MB  {secs:5.2f} s  wrong {wrong:,}  x{ratio:.2f}  {markers}&quot;)
+
+    sample = workouts.select(&quot;session_id&quot;, &quot;exercises&quot;).first()
+    res = {&quot;spark&quot;: spark.version, &quot;python&quot;: sys.version.split()[0], &quot;sessions&quot;: SESSIONS, &quot;exercise_rows&quot;: n_ex,
+           &quot;types&quot;: TYPES, &quot;ways&quot;: out,
+           &quot;sample&quot;: {&quot;session_id&quot;: sample[&quot;session_id&quot;], &quot;exercises&quot;: [r.asDict() for r in sample[&quot;exercises&quot;][:3]],
+                      &quot;count&quot;: len(sample[&quot;exercises&quot;])}}
+    spark.stop()
+    return res
+
+
+if __name__ == &quot;__main__&quot;:
+    r = main()
+    (HERE / &quot;results.json&quot;).write_text(json.dumps(r, indent=2) + &quot;\n&quot;)
+    print(&quot;wrote&quot;, HERE / &quot;results.json&quot;)
+</pre>
+<div class="callout w"><p><b>Not confirmed.</b> Nothing was run on Databricks. The EXPLODING_JOIN insight's exact name, threshold and wording in the Query Profile were not re-checked. Whether each higher-order function runs in Photon on your runtime should be checked in your own plan. Behaviour of <code>map_from_entries</code> with duplicate keys depends on <code>spark.sql.mapKeyDedupPolicy</code> (by default Spark raises an error). Times in s5 are from a laptop and only meaningful relative to each other.</p></div></section>
+
+<section id="faq"><p class="eyebrow">FAQ</p><h2>Questions people ask</h2><details class="faq"><summary>What does an exploding join mean?</summary><p>A join that outputs many more rows than it reads. In a lookup join it almost always means the key is not unique in the lookup table, so every row matches several rows and is multiplied. Totals computed afterwards are too high, not only slow.</p></details><details class="faq"><summary>How do I avoid explode and collect_list in Spark?</summary><p>Use higher-order functions on the array: aggregate to fold it to one value, transform to change each element, filter to keep some elements. They work inside each row, so there is no explode, no shuffle and no collect_list to rebuild the array.</p></details><details class="faq"><summary>How do I join a nested array to a reference table without exploding?</summary><p>If the reference table is small, turn it into a map from key to value and look values up inside the array with element_at, inside aggregate or transform. If you must explode, broadcast the reference table, make sure its key is unique, and sum per session instead of rebuilding the array.</p></details><details class="faq"><summary>Are higher-order functions the same as Python UDFs?</summary><p>No. F.aggregate, F.transform and F.filter take Python lambdas, but Spark turns them into its own expressions that run inside the engine. A Python UDF sends rows out to a Python worker.</p></details><details class="faq"><summary>Why do my totals double after a join?</summary><p>The table you joined to has more than one row per key, for example a second version or a row per date. Check with GROUP BY key HAVING COUNT(*) &gt; 1, and fix the key before joining.</p></details></section>
+<section id="next"><p class="eyebrow">Next</p><h2>Where to go next</h2><p>Related on this site: <a href="/learn/databricks-interview/joins/">Join types</a> · <a href="/learn/databricks-interview/skew-and-shuffle/">Skew, salting and shuffle</a> · <a href="/learn/how-delta-works/joins/">Joins in Delta and Spark, measured</a> · <a href="/learn/how-delta-works/plan-and-ui/">Reading query plans and the Spark UI</a> · <a href="/learn/sparkcontext-spark-connect-photon/">SparkContext, Spark Connect and Photon</a> · <a href="/learn/serverless-vs-classic-compute/">Serverless vs classic compute</a></p><p><a href="/data-engineering/">All data engineering</a></p></section></div>
+</main>
+<footer>
+  <div class="wrap">
+    <style>.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;margin-bottom:18px}.fcols div{display:flex;flex-direction:column;gap:3px;font-size:13.5px}.fcols b{color:var(--ink)}</style>
+    <div class="fcols"><div><b>Concepts</b><a href="/leaders/">For leaders</a><a href="/learn/fundamentals/">Fundamentals</a><a href="/learn/data-systems/">Data systems</a><a href="/learn/data-systems/platform/">Data and AI platform</a><a href="/learn/data-systems/platform/#hops">Data engineering</a><a href="/concepts/semantic-layer/">BI and analytics</a><a href="/concepts/#ml-engineering">ML</a><a href="/learn/ai-universe/">AI</a><a href="/learn/data-systems/platform/#concerns">Across all of them</a><a href="/concepts/#a-z">Key concepts, A to Z</a></div><div><b>On your cloud</b><a href="/platforms/databricks/">Databricks</a><a href="/platforms/aws/">AWS</a><a href="/platforms/azure/">Azure and Fabric</a><a href="/platforms/gcp/">Google Cloud</a><a href="/platforms/open/">Open source</a><a href="/platforms/anthropic/">Claude (Anthropic)</a><a href="/certifications/">Certifications</a></div><div><b>Your role</b><a href="/paths/">Find your path</a><a href="/data-engineering/">Data Engineering</a><a href="/paths/ai-engineering/">AI Engineering</a><a href="/paths/llm-engineering/">LLM Engineering</a><a href="/paths/ml-engineering/">ML Engineering</a><a href="/paths/software-engineering/">Software Engineering</a><a href="/forward-deployed/">Forward Deployed Engineering</a><a href="/mindset/">Worried about AI?</a><a href="/projects/">All projects to join</a></div><div><b>How we work</b><a href="/how-we-work/data-essentials/">Data project essentials</a><a href="/how-we-work/#thinking">Thinking principles</a><a href="/how-we-work/#ba">Business analysis</a><a href="/how-we-work/#pm">Project management</a><a href="/learn/technical-anchor/">The technical anchor</a></div><div><b>Causes and deep tech</b><a href="/ai-for-cause/">AI for a cause</a><a href="/deep-tech/">Deep tech</a></div><div><b>About</b><a href="/about/">About this site</a><a href="/about/#join">Write or teach</a><a href="/writing/">Blog</a><a href="/research/">All open specifications</a><a href="/assets/">All open-source code</a></div></div>
+    &copy; 2026 Clean Data Engineering &middot; Everything here is free &middot;
+    <a href="https://github.com/dataagentsai">GitHub</a> &middot;
+    <a href="/writing/feed.xml">RSS</a> &middot;
+    <a href="mailto:basant@cleandataengineering.ai">basant@cleandataengineering.ai</a>
+  </div>
+</footer>
+</body></html>
