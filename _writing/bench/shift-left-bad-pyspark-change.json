@@ -1,0 +1,130 @@
+{
+  "what": "the shift-left-bundle runner on a one-file pull request with a PySpark join that has no join condition, then on the fixed file",
+  "tool": "shift-left-bundle (github.com/dataagentsai/shift-left-bundle), runner shiftleft 0.1.0.dev0, commit cb56555 2026-11-24",
+  "how": "Run from ~/shift-left-bundle with its existing .venv (Python 3.13, no pyspark in it, so the plan check cannot start Spark). Nothing was pip-installed: the optional checkers were already in the local uv cache at the pinned versions (ruff 0.17.3, sqlfluff 4.5.0, sparkdoctor 0.1.8, pyspark-antipattern 0.4.1) and were passed with --tools. SHIFTLEFT_SPARK_PYTHON unset. The PySpark code itself was never run.",
+  "machine": "laptop, Apple M2, 8 GB RAM",
+  "notes": "costlens, gitleaks and osv-scanner were not installed, so their checks did not run. The blocking finding came from pyspark-antipattern rule S011, mapped by the bundle's Databricks binding to SL-COST-CODE-14. The plan check (SL-COST-PLAN-01, cartesian product in the plan) was skipped: it needs table schemas and a Python with PySpark.",
+  "runs": {
+    "bad": {
+      "sample_file": "jobs/daily_sales.py",
+      "sample_source": "\"\"\"Daily sales by city: orders joined to customers. The pull request under review.\"\"\"\nfrom pyspark.sql import DataFrame, functions as F\n\n\ndef daily_sales(orders: DataFrame, customers: DataFrame) -> DataFrame:\n    # refactor: renamed cust_id to customer_id upstream, dropped the old join key\n    joined = orders.join(customers)\n    return (joined\n            .where(F.col(\"status\") == \"completed\")\n            .groupBy(\"order_date\", \"city\")\n            .agg(F.sum(\"amount\").alias(\"revenue\")))\n",
+      "command": "shiftleft scan <scratch folder> --stage pr --tools <folder with ruff, sqlfluff, sparkdoctor, pyspark-antipattern> --json findings.json --md review.md",
+      "exit_code": 1,
+      "stdout": "**FAIL**: 1 blocking, 2 warnings, 2 reported. 0 already in the baseline, 0 suppressed.",
+      "seconds": 1.0,
+      "review_md": "# Shift-left review (pr)\n\n**FAIL**: 1 blocking, 2 warnings, 2 reported. 0 already in the baseline, 0 suppressed.\n\nTools not installed, so their checks did not run: costlens, gitleaks, osv-scanner.\n\n## Fix before merge (1)\n\n| Check | Where | What | Found by |\n|---|---|---|---|\n| SL-COST-CODE-14 Join with no join condition | jobs/daily_sales.py:7 | Join without join conditions causes a nested-loop scan | pyspark-antipattern S011 |\n\n## Warnings (2)\n\n| Check | Where | What | Found by |\n|---|---|---|---|\n| SL-STYLE-01 Code not in the agreed format | jobs/daily_sales.py:2 | Import block is un-sorted or un-formatted | ruff I001 |\n| SL-TEST-02 Pure function with no unit test | jobs/daily_sales.py:5 | daily_sales is pure and no test calls it | purity pure-untested |\n\n## For the record (2)\n\n| Check | Where | What | Found by |\n|---|---|---|---|\n| SL-PURE-01 Every function classified as pure, impure or unknown | . | 1 functions: 1 pure, 0 impure, 0 unknown | purity classify |\n| SL-TEST-03 Module with no test file | jobs/daily_sales.py | no test refers to module daily_sales | purity no-test-file |\n\n## Notes\n\n- sparkdoctor: 1 findings from rules not adopted were ignored\n- plan check skipped: no shiftleft-plans.yaml with table schemas\n",
+      "findings": [
+        {
+          "check": "SL-COST-CODE-14",
+          "file": "jobs/daily_sales.py",
+          "line": 7,
+          "gate": "block",
+          "status": "new",
+          "tool": "pyspark-antipattern",
+          "tool_rule": "S011",
+          "message": "Join without join conditions causes a nested-loop scan",
+          "fingerprint": "56bfc3874a023518"
+        },
+        {
+          "check": "SL-STYLE-01",
+          "file": "jobs/daily_sales.py",
+          "line": 2,
+          "gate": "warn",
+          "status": "new",
+          "tool": "ruff",
+          "tool_rule": "I001",
+          "message": "Import block is un-sorted or un-formatted",
+          "fingerprint": "1ca36abbb8a1c741"
+        },
+        {
+          "check": "SL-TEST-02",
+          "file": "jobs/daily_sales.py",
+          "line": 5,
+          "gate": "warn",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "pure-untested",
+          "message": "daily_sales is pure and no test calls it",
+          "fingerprint": "fc7c5077e700eb85"
+        },
+        {
+          "check": "SL-PURE-01",
+          "file": ".",
+          "line": null,
+          "gate": "report",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "classify",
+          "message": "1 functions: 1 pure, 0 impure, 0 unknown",
+          "fingerprint": "9b52363784412d10"
+        },
+        {
+          "check": "SL-TEST-03",
+          "file": "jobs/daily_sales.py",
+          "line": null,
+          "gate": "report",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "no-test-file",
+          "message": "no test refers to module daily_sales",
+          "fingerprint": "a20063a1c48d78a7"
+        }
+      ]
+    },
+    "fixed": {
+      "sample_file": "jobs/daily_sales.py",
+      "sample_source": "\"\"\"Daily sales by city: orders joined to customers. The pull request after the fix.\"\"\"\nfrom pyspark.sql import DataFrame, functions as F\n\n\ndef daily_sales(orders: DataFrame, customers: DataFrame) -> DataFrame:\n    joined = orders.join(customers, on=\"customer_id\", how=\"inner\")\n    return (joined\n            .where(F.col(\"status\") == \"completed\")\n            .groupBy(\"order_date\", \"city\")\n            .agg(F.sum(\"amount\").alias(\"revenue\")))\n",
+      "command": "shiftleft scan <scratch folder> --stage pr --tools <folder with ruff, sqlfluff, sparkdoctor, pyspark-antipattern> --json findings.json --md review.md",
+      "exit_code": 0,
+      "stdout": "**PASS**: 0 blocking, 2 warnings, 2 reported. 0 already in the baseline, 0 suppressed.",
+      "seconds": 0.7,
+      "review_md": "# Shift-left review (pr)\n\n**PASS**: 0 blocking, 2 warnings, 2 reported. 0 already in the baseline, 0 suppressed.\n\nTools not installed, so their checks did not run: costlens, gitleaks, osv-scanner.\n\n## Warnings (2)\n\n| Check | Where | What | Found by |\n|---|---|---|---|\n| SL-STYLE-01 Code not in the agreed format | jobs/daily_sales.py:2 | Import block is un-sorted or un-formatted | ruff I001 |\n| SL-TEST-02 Pure function with no unit test | jobs/daily_sales.py:5 | daily_sales is pure and no test calls it | purity pure-untested |\n\n## For the record (2)\n\n| Check | Where | What | Found by |\n|---|---|---|---|\n| SL-PURE-01 Every function classified as pure, impure or unknown | . | 1 functions: 1 pure, 0 impure, 0 unknown | purity classify |\n| SL-TEST-03 Module with no test file | jobs/daily_sales.py | no test refers to module daily_sales | purity no-test-file |\n\n## Notes\n\n- sparkdoctor: 1 findings from rules not adopted were ignored\n- plan check skipped: no shiftleft-plans.yaml with table schemas\n",
+      "findings": [
+        {
+          "check": "SL-STYLE-01",
+          "file": "jobs/daily_sales.py",
+          "line": 2,
+          "gate": "warn",
+          "status": "new",
+          "tool": "ruff",
+          "tool_rule": "I001",
+          "message": "Import block is un-sorted or un-formatted",
+          "fingerprint": "1ca36abbb8a1c741"
+        },
+        {
+          "check": "SL-TEST-02",
+          "file": "jobs/daily_sales.py",
+          "line": 5,
+          "gate": "warn",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "pure-untested",
+          "message": "daily_sales is pure and no test calls it",
+          "fingerprint": "fc7c5077e700eb85"
+        },
+        {
+          "check": "SL-PURE-01",
+          "file": ".",
+          "line": null,
+          "gate": "report",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "classify",
+          "message": "1 functions: 1 pure, 0 impure, 0 unknown",
+          "fingerprint": "9b52363784412d10"
+        },
+        {
+          "check": "SL-TEST-03",
+          "file": "jobs/daily_sales.py",
+          "line": null,
+          "gate": "report",
+          "status": "new",
+          "tool": "purity",
+          "tool_rule": "no-test-file",
+          "message": "no test refers to module daily_sales",
+          "fingerprint": "a20063a1c48d78a7"
+        }
+      ]
+    }
+  }
+}
