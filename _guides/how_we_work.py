@@ -33,6 +33,8 @@ SECTIONS = [
     ], [], ""),
     ("thinking", "Thinking principles", "How we decide: the habits behind every design on this site.", [
         ("Questions first, then design", "/learn/data-systems/", "Every page here starts from the questions to chase, then the decisions; the Data systems pages show the pattern."),
+        ("Learn to learn", "/how-we-work/learn-to-learn/", "Eleven principles, one picture each: how to keep up with technology and make it stay."),
+        ("Thinking frameworks", "/how-we-work/thinking-frameworks/", "Eight questions for any data decision, one picture each, on one worked example."),
         ("Critical thinking in data projects", "/how-we-work/critical-thinking/", "Five habits for claims, numbers and designs: what exactly is claimed, what is the evidence, what else explains it, what would prove it wrong, what does it cost to be wrong."),
     ], ["deterministic-first", "scope-out", "evidence", "reusable-assets"], "More principles: reuse first and build only the gap, design end to end before building, one home per fact, and others."),
     ("ba", "Business analysis", "Turning what people need into something a platform can promise.", [

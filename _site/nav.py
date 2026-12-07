@@ -284,6 +284,8 @@ SECTIONS = [
         ]),
         ("Thinking principles", "/how-we-work/#thinking", [
             ("All thinking principles", "/how-we-work/#thinking"),
+            ("Learn to learn", "/how-we-work/learn-to-learn/"),
+            ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),
             ("Critical thinking in data projects", "/how-we-work/critical-thinking/"),
         ]),
         ("Business analysis", "/how-we-work/#ba", []),

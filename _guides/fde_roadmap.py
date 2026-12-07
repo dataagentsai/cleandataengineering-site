@@ -85,7 +85,7 @@ TRACKS = [
      ["One-page writing. Ask five questions of any claim. Explain without jargon.",
       "Evidence pages instead of demos. Steering meetings. Handle disagreement. Write a runbook.",
       "Hand over so you are no longer needed. Build reusable assets. Earn trust over years, not weeks."],
-     [("Evidence, not demos", "/concepts/evidence/"), ("Hand-over and runbooks", "/concepts/handover/"), ("One framework, many customers", "/concepts/reusable-assets/"),
+     [("Learn to learn", "/how-we-work/learn-to-learn/"), ("Thinking frameworks", "/how-we-work/thinking-frameworks/"), ("Evidence, not demos", "/concepts/evidence/"), ("Hand-over and runbooks", "/concepts/handover/"), ("One framework, many customers", "/concepts/reusable-assets/"),
       ("Mindset", "/mindset/"), ("First 30 days", "/mindset/first-30-days/"), ("Prototype vs product", "/concepts/prototype-product/")]),
 ]
 
@@ -119,7 +119,7 @@ PRINCIPLES = [
     ("Deterministic first", "AI engineering sits on top of data and software engineering; it does not replace them. Use code where code works and a model only where judgement on language is needed.", "Before adding a model, write what plain code could do and what it cannot."),
     ("Evidence over demos", "Decision makers approve what they can check. Every phase should end with an artifact someone else can read.", "End each phase with a one-page evidence note: what you built, how you measured it, what it costs."),
     ("One platform deep, others by idea", "Tools change; ideas last. Go deep on one cloud and one data platform and learn the others as concepts.", "Choose your platform from the learning paths, and map every concept to it once."),
-    ("Teach it back", "Writing an idea in plain words shows exactly where you do not understand it, and is how you earn trust with customers.", "Write one short note per week. Publish the good ones."),
+    ("Teach it back", "Writing an idea in plain words shows exactly where you do not understand it, and is how you earn trust with customers.", "Write one short note per week. Publish the good ones. The method is on the Learn to learn page."),
 ]
 
 LOOP = [("Discover", "discovery", "/concepts/discovery/"), ("Measure", "success", "/concepts/success-measure/"), ("Scope", "scope-out", "/concepts/scope-out/"),

@@ -242,6 +242,8 @@ SECTIONS = [
         ]),
         ("Thinking and project management", [
             ("All thinking, analysis and PM pages", "/how-we-work/"),
+            ("Learn to learn", "/how-we-work/learn-to-learn/"),
+            ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),
             ("Critical thinking in data projects", "/how-we-work/critical-thinking/"),
             ("Estimation mistakes in data projects", "/how-we-work/estimation/"),
             ("Top project management mistakes", "/how-we-work/project-management-mistakes/"),
