@@ -193,6 +193,66 @@ def svg_pattern1():
     return s
 
 
+# ---------------------------------------------------------------- the mind map
+MIND = [
+    ("How it is built", "--peri-wash", [("Configure in Foundry (prompt agent)", 1), ("Your code, hosted by Foundry", 0), ("Your code, hosted by you", 0)]),
+    ("How it reaches the model", "--mint-wash", [("Direct to Foundry", 1), ("Through an AI gateway", 0), ("Connected model (prompt agent behind a gateway)", 0), ("Direct to the provider", 0)]),
+    ("Where the model runs", "--rose-wash", [("Serverless in Foundry", 1), ("Managed compute (open source)", 0), ("Another provider", 0), ("A model you host", 0), ("Azure Local (preview)", 0)]),
+    ("Safety checks", "--butter-wash", [("Agent guardrail G1 to G4", 1), ("Model guardrail M", 1), ("Gateway policy W", 0), ("Egress control E", 0), ("Your own code C", 0)]),
+    ("Tools", "--lilac-wash", [("Search, code interpreter, web", 1), ("MCP servers", 0), ("OpenAPI and Azure Functions", 0), ("Other agents (A2A)", 0), ("Your own functions", 0)]),
+    ("Around every agent", "--sky-wash", [("Identity: Entra, roles", 0), ("Network: private endpoints", 0), ("Tracing: App Insights", 0), ("Evaluation, red teaming", 0), ("Quota and budget", 0)]),
+]
+
+
+def _wrap(text, n):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        if cur and len(cur) + 1 + len(w) > n:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _lines(x, y, h, lines, size, bold=False):
+    out = ""
+    start = y + h / 2 - (len(lines) - 1) * size * 0.6 + size * 0.35
+    for i, ln in enumerate(lines):
+        out += (f'<text x="{x}" y="{start + i * size * 1.2:.1f}" text-anchor="middle" font-size="{size}"'
+                f'{" font-weight=\"700\"" if bold else ""}>{E(ln)}</text>')
+    return out
+
+
+def mindmap_svg():
+    W, bw, gap = 880, 136, 10
+    s = (f'<svg viewBox="0 0 {W} 470" role="img" aria-label="Mind map of an agent on Azure: how it is built, how it reaches the model, '
+         'where the model runs, safety checks, tools, and what surrounds every agent. The path of pattern 1 is outlined in green.">'
+         '<g font-family="DM Sans, Arial, sans-serif" fill="#1F1F1F">')
+    cx = W / 2
+    s += (f'<rect x="{cx-120}" y="8" width="240" height="56" rx="28" fill="var(--paper)" stroke="#1F1F1F" stroke-width="2"/>'
+          f'<text x="{cx}" y="33" text-anchor="middle" font-size="18" font-weight="700">An agent on Azure</text>'
+          f'<text x="{cx}" y="52" text-anchor="middle" font-size="12.5" fill="#555">its shape decides the pattern</text>')
+    for i, (title, fill, leaves) in enumerate(MIND):
+        x = 10 + i * (bw + gap)
+        mid = x + bw / 2
+        s += f'<path d="M{cx} 64 C{cx} 95 {mid} 85 {mid} 118" fill="none" stroke="#9A9A9A" stroke-width="2"/>'
+        n = len(leaves)
+        last_top = 190 + (n - 1) * 52
+        s += f'<line x1="{mid}" y1="170" x2="{mid}" y2="{last_top}" stroke="#9A9A9A" stroke-width="2"/>'
+        s += f'<rect x="{x}" y="118" width="{bw}" height="52" rx="14" fill="var({fill})" stroke="#1F1F1F" stroke-width="1.8"/>'
+        s += _lines(mid, 118, 52, _wrap(title, 17), 13.5, True)
+        for k, (label, hot) in enumerate(leaves):
+            y = 190 + k * 52
+            stroke, sw, f2 = ("#2E7D4F", 3, "var(--mint-wash)") if hot else ("#1F1F1F", 1.3, "var(--paper)")
+            s += f'<rect x="{x}" y="{y}" width="{bw}" height="44" rx="10" fill="{f2}" stroke="{stroke}" stroke-width="{sw}"/>'
+            s += _lines(mid, y, 44, _wrap(label, 19), 11.5)
+    s += '</g></svg>'
+    return s
+
+
 # ---------------------------------------------------------------- main page
 def table_patterns():
     rows = []
@@ -242,6 +302,9 @@ def main_page():
 
 <div class="ap-note"><p><b>How to use this page.</b> Read the three choices. Find your agent's shape in the examples table. It names the pattern to go for. Then open that pattern's page for when to use it, when not to, and its limits.</p>
 <p>Only pattern 1 has a full page so far. The rest are listed, and their pages will follow in order.</p></div>
+
+<section><p class="eyebrow">The map</p><h2>Everything on one picture</h2>
+<figure class="ap-fig">{mindmap_svg()}<figcaption>Six branches. Pick one option from each of the first three to get a pattern. The last three are what you add around it. <b>Green outline = the path of pattern 1</b>, the simplest pattern.</figcaption></figure></section>
 
 <section><p class="eyebrow">The three choices</p><h2>What you choose, in plain words</h2>
 {table_choices()}</section>
