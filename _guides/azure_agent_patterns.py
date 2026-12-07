@@ -314,7 +314,8 @@ def main_page():
 <section><p class="eyebrow">All the patterns</p><h2>The sixteen patterns</h2>
 <p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. A prompt agent also reaches a managed compute model as a connected model, even though that model is inside Foundry. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
 {table_patterns()}
-<p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p></section>
+<p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p>
+<p class="ap-fine">Not every place offers every model. <b>Claude is one exception on safety checks:</b> Foundry applies no built-in content filtering to Claude deployments, so where this table says "model guardrail", add your own content safety check for Claude.</p></section>
 
 <section><p class="eyebrow">Settings inside a pattern</p><h2>What is not a new pattern</h2>
 <p>These choices change cost, data location or where your container runs. They do not change the pattern. Treat them as a checklist inside the pattern you pick.</p>
@@ -823,7 +824,7 @@ def pattern2_page():
 <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway">Bring your own model</a>,
 <a href="https://learn.microsoft.com/azure/foundry/foundry-models/how-to/hugging-face-models">Hugging Face models</a>,
 <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions">Agent limits and supported models</a>.
-This page is based on the documentation, not on a deployment of our own. Product names belong to their owners.</p></section>
+This page is based on the documentation, not on a deployment of our own. At least one Microsoft page labels managed compute as preview and the main managed compute page does not, so check its status before using it in production. Product names belong to their owners.</p></section>
 </main>
 """
     return title, desc, body
