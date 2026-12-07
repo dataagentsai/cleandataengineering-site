@@ -206,6 +206,7 @@ SECTIONS = [
             ("Agent Harness: architecture map", "/learn/agent-harness-stack-map/"),
             ("Drug-safety agent on Databricks: the tour", "/learn/drug-safety-agent-databricks/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
+            ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
             ("› Pattern 1: Managed prompt agent", "/learn/azure-agent-patterns/managed-prompt-agent/"),
             ("› Pattern 2: Prompt agent on an open-source model", "/learn/azure-agent-patterns/open-model-prompt-agent/"),
@@ -239,7 +240,7 @@ SECTIONS = [
     ("On your cloud", [
         cloud("Databricks", "databricks"),
         cloud("AWS", "aws", extra=[("AWS data services: all 66", "/learn/aws-data-services/")]),
-        cloud("Azure and Fabric", "azure", extra=[("Agent patterns on Azure", "/learn/azure-agent-patterns/")]),
+        cloud("Azure and Fabric", "azure", extra=[("Microsoft Foundry on one page", "/learn/azure-foundry/"), ("Agent patterns on Azure", "/learn/azure-agent-patterns/")]),
         cloud("Google Cloud", "gcp"),
         cloud("Open source", "open"),
         cloud("Claude (Anthropic)", "anthropic", ["ai", "certs"]),
