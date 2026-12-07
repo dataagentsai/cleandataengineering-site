@@ -1,0 +1,454 @@
+"""Agent patterns on Azure: every sensible way to build, host and run an agent, one table, one page per pattern.
+
+    python3 _guides/azure_agent_patterns.py && python3 _site/nav.py
+
+Writes learn/azure-agent-patterns/index.html (the table of patterns, with agent examples by shape) and
+learn/azure-agent-patterns/<slug>/index.html for each pattern that has a page. Copies the site's <head>, top bar and
+footer from mindset/index.html, like vertical_agents.py. To add a pattern page, give the pattern a slug in PATTERNS and
+add a builder to PAGES. Facts checked on Microsoft Learn on 6 and 7 December 2026; recheck before relying on one.
+"""
+import html
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = (ROOT / "mindset" / "index.html").read_text()
+BASE = "/learn/azure-agent-patterns/"
+OUT = ROOT / "learn" / "azure-agent-patterns"
+E = html.escape
+
+CSS = """
+  .ap-note { background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:16px 22px; margin:22px 0; }
+  .ap-note p { margin:6px 0; }
+  .ap-fig { border:var(--line); border-radius:var(--wob); padding:18px; margin:18px 0; background:#fff; }
+  .ap-fig svg { width:100%; height:auto; display:block; }
+  .ap-fig figcaption { font-size:14px; color:var(--muted); margin-top:8px; }
+  .ap-table { overflow-x:auto; margin:10px 0 0; }
+  .ap-table table { border-collapse:collapse; width:100%; font-size:15px; }
+  .ap-table th, .ap-table td { border-bottom:1px solid var(--rule-firm); padding:9px 10px; text-align:left; vertical-align:top; }
+  .ap-table th { background:var(--surface-2); font-weight:700; }
+  .ap-table td small { display:block; color:var(--muted); margin-top:4px; }
+  .ap-table tr.first td { background:var(--mint-wash); }
+  .ap-badge { display:inline-block; font-size:12.5px; font-weight:700; padding:1px 10px; border:1.5px solid var(--ink); border-radius:14px; white-space:normal; line-height:1.3; }
+  .ap-patterns table { font-size:13.5px; }
+  .ap-patterns th, .ap-patterns td { padding:8px 7px; }
+  .ap-yes { background:var(--mint-wash); } .ap-maybe { background:var(--butter-wash); } .ap-no { background:var(--rose-wash); }
+  .ap-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin:14px 0; }
+  .ap-box { border:var(--line); border-radius:var(--wob); padding:16px 20px; background:#fff; }
+  .ap-box h3 { font-size:24px; margin:0 0 6px; }
+  .ap-box ul { margin:6px 0 0; padding-left:20px; }
+  .ap-box li { margin:4px 0; font-size:15.5px; }
+  .ap-use { background:var(--mint-wash); } .ap-avoid { background:var(--rose-wash); }
+  .ap-steps { margin:10px 0; padding-left:22px; } .ap-steps li { margin:7px 0; }
+  .ap-fine { font-size:14px; color:var(--muted); }
+  .ap-chip { display:inline-block; font-size:12.5px; font-weight:700; padding:0 8px; border:1.5px solid var(--ink); border-radius:6px; background:var(--peri-wash); margin-right:4px; }
+"""
+
+# ---------------------------------------------------------------- the patterns
+# id, slug (None = no page yet), name, how it is built and who runs it, who owns the loop, how it reaches the model,
+# where the model runs, Foundry safety checks that apply, evidence (yes = documented, maybe = possible / check, pre = preview)
+PATTERNS = [
+    (1, "managed-prompt-agent", "Managed prompt agent", "Configure it in Foundry. Foundry runs it.", "Foundry", "Direct to Foundry", "Serverless in Foundry",
+     "Agent guardrail and model guardrail", "yes", "Documented"),
+    (2, None, "Prompt agent on an open-source model", "Configure it in Foundry. Foundry runs it.", "Foundry", "Direct to Foundry", "Managed compute",
+     "Agent guardrail only. No built-in filtering on the model", "maybe", "Check the model supports agents"),
+    (3, None, "Prompt agent behind your gateway", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "A Foundry deployment behind the gateway",
+     "None from Foundry. Gateway policy instead", "yes", "Documented"),
+    (4, None, "Prompt agent on an outside model", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "Another provider",
+     "None from Foundry. Gateway policy or your own checks", "yes", "Documented (bring your own model)"),
+    (5, None, "Hosted code agent", "Your code, hosted by Foundry", "You", "Direct to Foundry", "Serverless in Foundry",
+     "Agent guardrail and model guardrail", "yes", "Documented"),
+    (6, None, "Hosted code agent on an open-source model", "Your code, hosted by Foundry", "You", "Direct to Foundry", "Managed compute",
+     "Agent guardrail only", "maybe", "Possible"),
+    (7, None, "Hosted code agent behind a gateway", "Your code, hosted by Foundry", "You", "Through a gateway", "Serverless in Foundry",
+     "Agent guardrail, model guardrail, gateway policy", "maybe", "Possible: your code calls the gateway"),
+    (8, None, "Hosted code agent on an outside model", "Your code, hosted by Foundry", "You", "Through a gateway", "Another provider",
+     "Agent guardrail and gateway policy", "maybe", "Possible"),
+    (9, None, "Own agent calling Foundry", "Your code, hosted by you", "You", "Direct to Foundry", "Serverless in Foundry",
+     "Model guardrail only, plus your own checks", "yes", "Documented (Responses API)"),
+    (10, None, "Own agent on an open-source model in Foundry", "Your code, hosted by you", "You", "Direct to Foundry", "Managed compute",
+     "None built-in. Your own checks", "yes", "Documented"),
+    (11, None, "Governed own agent, Foundry models", "Your code, hosted by you", "You", "Through a gateway", "Serverless in Foundry",
+     "Model guardrail, gateway policy, your own checks", "yes", "Documented pattern. Production target for our claims agent"),
+    (12, None, "Governed own agent, outside model", "Your code, hosted by you", "You", "Through a gateway", "Another provider",
+     "Gateway policy and your own checks only", "yes", "Documented pattern. Our free-tier dev setup"),
+    (13, None, "Governed own agent, managed compute", "Your code, hosted by you", "You", "Through a gateway", "Managed compute",
+     "None built-in. Gateway policy and your own checks", "maybe", "Possible"),
+    (14, None, "Own agent on your own GPUs", "Your code, hosted by you", "You", "Through a gateway", "A model you host (for example vLLM on AKS)",
+     "Gateway policy and your own checks only", "maybe", "Open-source option"),
+    (15, None, "Own agent, direct to a provider", "Your code, hosted by you", "You", "Direct to the provider", "Another provider",
+     "Your own checks only", "yes", "Local development"),
+    (16, None, "Agent with the model on Azure Local", "Any of the above", "Either", "Depends on your setup", "Your Azure Local clusters (preview)",
+     "Set when you deploy", "pre", "Preview"),
+]
+
+CHOICES = [
+    ("1 · How the agent is built and who runs it",
+     [("Configure it in Foundry", "You write no code. You set instructions, a model and tools. Foundry runs the agent. Foundry's name: prompt agent."),
+      ("Your code, hosted by Foundry", "You write the agent in a container. Foundry runs the container. Foundry's name: hosted agent."),
+      ("Your code, hosted by you", "You write and run the agent, for example on Azure Container Apps. Foundry supplies models and tools through the Responses API.")]),
+    ("2 · How the agent reaches the model",
+     [("Direct to Foundry", "It calls the Foundry project endpoint."),
+      ("Through a gateway", "It calls an AI gateway, which forwards the call. With a prompt agent this is called a connected model."),
+      ("Direct to the provider", "Code you run calls another provider's own endpoint.")]),
+    ("3 · Where the model runs",
+     [("Serverless in Foundry", "Microsoft hosts it. You pay per token or for reserved capacity."),
+      ("Managed compute", "Open-source or custom models on GPUs Foundry manages. You pay per hour per GPU."),
+      ("Another provider, or a model you host", "Outside Foundry."),
+      ("Your Azure Local clusters", "Preview. You own and run the hardware.")]),
+]
+
+# shape, example agents, pattern ids, why, switch when
+SHAPES = [
+    ("A1", "Single-turn transform", "Summarise a claim note. Classify an inbound email.", "1",
+     "There are no tools and no loop, so there is little to host. Saved instructions and versions are enough.",
+     "If it runs over thousands of items, call the model from your own pipeline (pattern 9) and use a batch deployment."),
+    ("A2", "Structured extractor", "Pull fields from a repair estimate into JSON. Fill a form.", "9",
+     "The output feeds code, so you want your own schema checks and retries around the call.",
+     "For documents and images, use Azure Content Understanding or Document Intelligence first. They are services, not agents."),
+    ("A3", "Grounded answerer", "Policy-wording Q&amp;A with citations. A handbook assistant for staff.", "1",
+     "Retrieval is a built-in tool: Foundry IQ (Azure AI Search) or file search.",
+     "If the model sits behind a gateway as a connected model, Foundry IQ knowledge bases are not supported (patterns 3 and 4)."),
+    ("A4", "Conversational assistant", "Customer support chat. Guided intake. Tutoring.", "1",
+     "Foundry keeps the conversation, versions and identity for you.",
+     "Use pattern 5 if you need your own channel logic, webhooks or a framework."),
+    ("A5", "Deterministic workflow", "Enrich 40,000 claim notes overnight. A document intake chain.", "9",
+     "The control flow is your code. The model is one step in it.",
+     "Use a batch deployment for the overnight runs to lower the cost."),
+    ("A6", "Tool-using agent, low risk", "Read-only claim status lookup. An FAQ agent with one API.", "1",
+     "The model chooses tools, but nothing it does changes a record or moves money.",
+     "Move to pattern 5 or 11 when a tool call changes something."),
+    ("A6", "Tool-using agent, high risk", "A first-notice-of-loss agent that registers claims and pays small payouts.", "11 (production), 12 (free dev)",
+     "You need approval waits, rules between tool calls, caller-token tools, and step and cost limits. Only your own loop gives those.",
+     "Pattern 1 is fine to prototype the same agent. See the detail page."),
+    ("A6", "Tool-using agent, framework-based", "A support agent built with Microsoft Agent Framework or LangGraph.", "5",
+     "Foundry hosts your framework code and gives it an endpoint, an identity and scaling.",
+     "Use pattern 9 if you already run the agent elsewhere and only want Foundry's models."),
+    ("A7", "Multi-agent system", "An intake agent hands suspicious claims to a fraud agent.", "5 or 11",
+     "You control the supervisor, budgets and hand-offs. Agent-to-agent calls are supported.",
+     "Pattern 1 can call another agent as a tool, but you cannot control the hand-off logic."),
+    ("A8", "Artifact producer", "Code generation. Text-to-SQL. Infrastructure as code.", "5",
+     "You need a sandbox with file and shell tools. A hosted agent can run a coding-agent SDK.",
+     "For small tasks, the code interpreter tool in pattern 1 is enough."),
+    ("A9", "Autonomous operator", "A scheduled remediation job. A background worker.", "5, or 1 with routines",
+     "It runs unattended, so you need triggers and resilience. Hosted agents have background mode. Routines can run an existing agent on a schedule.",
+     "If it moves money, use pattern 11 with your own approval and kill switch."),
+    ("A10", "Classifier, router or judge", "A safety classifier. A model router. An LLM judge.", "9",
+     "Its output steers other machinery, so you want a typed result and your own evaluation of it.",
+     "For judging quality, Foundry's built-in evaluators already exist. You may not need to build one."),
+]
+
+RULES = [
+    ("You only need instructions and standard tools", "1"),
+    ("You need your own framework or custom protocol, but want Foundry to run it", "5"),
+    ("You already run an agent elsewhere", "9"),
+    ("Many apps or teams share models, with shared limits and logs", "3, 7 or 11"),
+    ("The model must stay outside Foundry", "4, 8 or 12"),
+    ("You need an open-source model", "2, 6, 10, 13 or 14"),
+    ("An action moves money or changes a record, and a person must approve", "11 or 12"),
+    ("The model must run on your own hardware", "16 (preview) or 14"),
+]
+
+
+def e(x):
+    return E(x)
+
+
+def pill(kind, text):
+    return f'<span class="ap-badge ap-{kind}">{e(text)}</span>'
+
+
+# ---------------------------------------------------------------- pictures
+def svg_pattern1():
+    def box(x, y, w, h, fill, title, lines, stroke="#1F1F1F"):
+        s = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="var({fill})" stroke="{stroke}" stroke-width="1.5"/>'
+        s += f'<text x="{x+14}" y="{y+26}" font-weight="700" font-size="15">{title}</text>'
+        for i, ln in enumerate(lines):
+            s += f'<text x="{x+14}" y="{y+48+i*19}" font-size="13.5" fill="#3D3D3D">{ln}</text>'
+        return s
+
+    def arrow(x1, y1, x2, y2):
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>'
+
+    def dot(cx, cy, txt):
+        return (f'<circle cx="{cx}" cy="{cy}" r="13" fill="#FFD98A" stroke="#1F1F1F" stroke-width="1.3"/>'
+                f'<text x="{cx}" y="{cy+4.5}" text-anchor="middle" font-size="11.5" font-weight="700">{txt}</text>')
+
+    s = ('<svg viewBox="0 0 920 320" role="img" aria-label="A managed prompt agent: your app calls the Foundry project endpoint, '
+         'Foundry runs the agent, and the agent calls a serverless model and tools, with guardrail checks at each step">'
+         '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
+         '<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>'
+         '<g font-family="DM Sans, Arial, sans-serif" fill="#1F1F1F">')
+    s += box(15, 105, 170, 100, "--butter-wash", "Your app", ["or the portal playground", "Signed in with Entra ID"])
+    s += '<rect x="215" y="15" width="690" height="290" rx="16" fill="var(--sky-wash)" stroke="#1F1F1F" stroke-width="1.8"/>'
+    s += '<text x="235" y="42" font-weight="700" font-size="15">Foundry project (Microsoft runs it)</text>'
+    s += box(240, 60, 250, 225, "--paper", "Prompt agent", ["Instructions", "A model to use", "Tools it may call", "", "Foundry also keeps:", "the conversation, versions,", "identity and traces"])
+    s += box(620, 55, 265, 100, "--paper", "Model deployment", ["Serverless, Microsoft-hosted", "Global Standard or Data Zone"])
+    s += box(620, 180, 265, 105, "--paper", "Tools", ["File search, web search, code", "interpreter, Foundry IQ, MCP,", "OpenAPI, Azure Functions"])
+    s += arrow(185, 140, 240, 140) + arrow(240, 175, 185, 175)
+    s += arrow(490, 100, 620, 100) + arrow(620, 130, 490, 130)
+    s += arrow(490, 215, 620, 215) + arrow(620, 250, 490, 250)
+    s += dot(212, 140, "G1") + dot(212, 175, "G4") + dot(555, 100, "M") + dot(555, 215, "G2") + dot(555, 250, "G3")
+    s += '</g></svg>'
+    return s
+
+
+# ---------------------------------------------------------------- main page
+def table_patterns():
+    rows = []
+    for n, slug, name, built, loop, reach, model, safety, kind, status in PATTERNS:
+        cls = ' class="first"' if n == 1 else ""
+        if slug:
+            link = f'<a href="{BASE}{slug}/">{e(name)}</a><small><a href="{BASE}{slug}/">Read the details</a></small>'
+        else:
+            link = f'{e(name)}<small class="ap-fine">Page coming</small>'
+        rows.append(f'<tr{cls}><td><b>{n}</b></td><td><b>{link}</b></td><td>{e(built)}<small>Loop: {e(loop)}</small></td>'
+                    f'<td>{e(reach)}</td><td>{e(model)}</td><td>{e(safety)}</td><td>{pill(kind, status)}</td></tr>')
+    head = ("<tr><th>#</th><th>Pattern</th><th>Built and run by</th><th>Model call</th>"
+            "<th>Model runs</th><th>Foundry safety checks</th><th>Evidence</th></tr>")
+    return f'<div class="ap-table ap-patterns"><table><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
+
+
+def table_choices():
+    out = ""
+    for title, items in CHOICES:
+        lis = "".join(f"<li><b>{e(a)}.</b> {e(b)}</li>" for a, b in items)
+        out += f'<div class="ap-box"><h3>{e(title)}</h3><ul>{lis}</ul></div>'
+    return f'<div class="ap-cols">{out}</div>'
+
+
+def table_shapes():
+    rows = ""
+    for sid, name, examples, pats, why, switch in SHAPES:
+        first = pats.strip() == "1"
+        cls = ' class="first"' if first else ""
+        rows += (f"<tr{cls}><td><span class=\"ap-chip\">{sid}</span><b>{e(name)}</b></td><td>{examples}</td><td><b>Pattern {e(pats)}</b></td>"
+                 f"<td>{e(why)}</td><td>{e(switch)}</td></tr>")
+    head = "<tr><th>Shape</th><th>Example agents</th><th>Go for</th><th>Why</th><th>Switch when</th></tr>"
+    return f'<div class="ap-table"><table><thead>{head}</thead><tbody>{rows}</tbody></table></div>'
+
+
+def table_rules():
+    rows = "".join(f"<tr><td>{e(a)}</td><td><b>Pattern {e(b)}</b></td></tr>" for a, b in RULES)
+    return f'<div class="ap-table"><table><thead><tr><th>If you need this</th><th>Go to</th></tr></thead><tbody>{rows}</tbody></table></div>'
+
+
+def main_page():
+    title = "Agent patterns on Azure: how to build, host and run an agent"
+    desc = "Sixteen ways to build, host and run an AI agent on Azure in one table, with agent examples by shape and which pattern to pick for each."
+    body = f"""<main class="wrap">
+<div class="hero"><p class="eyebrow">AI Engineering · agent patterns on Azure</p><h1>Agent patterns on Azure</h1>
+<p class="thesis">There is no single way to build and run an agent on Azure. There are <em>three separate choices</em>: how the agent is built and who runs it, how it reaches the model, and where the model runs. They combine into <b>sixteen sensible patterns</b>. This page lists them all. <b>Start at pattern 1.</b> Move to another only when a real need forces you.</p></div>
+
+<div class="ap-note"><p><b>How to use this page.</b> Read the three choices. Find your agent's shape in the examples table. It names the pattern to go for. Then open that pattern's page for when to use it, when not to, and its limits.</p>
+<p>Only pattern 1 has a full page so far. The rest are listed, and their pages will follow in order.</p></div>
+
+<section><p class="eyebrow">The three choices</p><h2>What you choose, in plain words</h2>
+{table_choices()}</section>
+
+<section><p class="eyebrow">All the patterns</p><h2>The sixteen patterns</h2>
+<p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
+{table_patterns()}
+<p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p></section>
+
+<section><p class="eyebrow">Settings inside a pattern</p><h2>What is not a new pattern</h2>
+<p>These choices change cost, data location or where your container runs. They do not change the pattern. Treat them as a checklist inside the pattern you pick.</p>
+<div class="ap-box"><ul>
+<li><b>Deployment type:</b> Global Standard, Data Zone Standard, Standard, Provisioned or Batch.</li>
+<li><b>Where your own code runs:</b> Container Apps, AKS, App Service, another cloud or on-premises.</li>
+<li><b>How you develop it:</b> the portal, an SDK, REST or azd, or a framework such as Microsoft Agent Framework or LangGraph.</li>
+<li><b>Model family and region:</b> OpenAI, Claude, open-source models, limited by what each deployment type offers.</li>
+</ul></div></section>
+
+<section id="shapes"><p class="eyebrow">Agent examples</p><h2>Which pattern for which agent</h2>
+<p>Agents come in ten shapes, defined in the open <a href="https://dataagentsai.github.io/ai-harness-catalog/">AI Harness Catalog</a>. The shape says who owns the control flow and what the output touches. That is what decides the pattern. The first row of each shape shows the pattern to go for.</p>
+{table_shapes()}</section>
+
+<section><p class="eyebrow">Quick rules</p><h2>If you only remember one table</h2>
+{table_rules()}</section>
+
+<section><p class="eyebrow">Related pages</p><h2>Read next</h2>
+<ul><li><a href="{BASE}managed-prompt-agent/">Pattern 1: Managed prompt agent</a></li>
+<li><a href="/learn/ai-gateways/">AI gateways: which one to use</a></li>
+<li><a href="/learn/agent-guardrails/">Agent guardrails</a></li>
+<li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li>
+<li><a href="/projects/claims-fnol-azure/">The claims first-notice-of-loss agent on Azure</a></li>
+<li><a href="/certifications/azure-ai-engineer/Big-Picture/">AI-103 prep: the big picture</a></li></ul>
+<p class="ap-fine">Checked against Microsoft Learn on 6 and 7 December 2026:
+<a href="https://learn.microsoft.com/azure/foundry/agents/overview">Agents in Foundry</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents">Hosted agents</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents">Prompt agents</a>,
+<a href="https://learn.microsoft.com/azure/foundry/concepts/deployments-overview">Deployment overview</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway">Bring your own model</a>,
+<a href="https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview">Guardrails overview</a>.
+Product names belong to their owners.</p></section>
+</main>
+"""
+    return title, desc, body
+
+
+# ---------------------------------------------------------------- pattern 1
+def pattern1_page():
+    title = "Pattern 1: Managed prompt agent on Azure"
+    desc = "The simplest way to build an agent on Azure: configure a prompt agent in Foundry, call a serverless model directly. When to use it, when not to, and its limits."
+
+    decisions = [
+        ("How you develop it", "You configure it. You write instructions, pick a model and attach tools in the Foundry portal, an SDK, REST or azd. No agent code.", "Foundry Agent Service"),
+        ("Programming language", "None for the agent. Your app and any tool servers use any language the SDK supports. Python is the usual choice.", "not applicable"),
+        ("SDK or not", "Yes: the azure-ai-projects SDK with azure-identity. REST and azd also work.", "Foundry SDK"),
+        ("Who owns the loop", "Foundry. You cannot add steps between tool calls.", "Foundry Agent Service"),
+        ("Where the agent runs", "Inside Foundry. Foundry scales it and keeps conversations, versions and identity.", "Foundry Agent Service"),
+        ("Where the model runs", "Serverless in Foundry. Global Standard to start. Data Zone if data must stay in a region group.", "Foundry Models"),
+        ("How the agent reaches the model", "Directly, inside Foundry. You choose the model by name. No gateway.", "Foundry"),
+        ("Where tools run", "Search, code interpreter and web search run in Foundry. MCP servers, OpenAPI services and Azure Functions run where you put them, for example Container Apps.", "Foundry, Container Apps, Azure Functions"),
+        ("How the agent reaches tools", "Through the tool's configuration. Sign-in can use the agent's identity, the project's identity, a key, or the caller's identity passed through.", "Entra ID, managed identity"),
+        ("How users reach the agent", "Through your own app, which calls the Foundry project endpoint. Or publish the agent to Teams or Microsoft Copilot.", "Container Apps or App Service, Entra ID"),
+        ("Who may do what", "Foundry User builds. Agent Consumer only calls the agent, and can be limited to one agent.", "Azure RBAC"),
+        ("Safety checks", "The agent guardrail and the model guardrail. See the table below.", "Foundry guardrails (Content Safety)"),
+        ("Watching it", "Traces and metrics in Application Insights. Evaluations score quality. Continuous evaluation samples live traffic.", "Application Insights, Foundry evaluation"),
+        ("What you pay", "Model calls plus tool use. No container or compute bill.", "Azure meters"),
+    ]
+    dtab = "".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in decisions)
+
+    guard = [
+        ("Harmful content and prompt attacks on the input", "G1: guardrail on the agent, user input", "Build, then Guardrails, then create one and assign it to the agent. Guided set-up (preview) also works."),
+        ("What the agent sends to a tool, and what comes back", "G2 and G3 (preview)", "Same guardrail. They work only for tools that support moderation: Foundry IQ, Azure Functions, OpenAPI, SharePoint, Fabric, Bing and browser automation. MCP is not on that list."),
+        ("The final answer", "G4: output", "Same guardrail."),
+        ("Content going into and out of the model", "M: guardrail on the model deployment", "Assigned to the deployment. The default, Microsoft.DefaultV2, is already there. An agent's own guardrail replaces it for that agent."),
+        ("Hidden instructions in documents", "Document attack detection", "Off by default. Turn it on in the guardrail."),
+        ("Money limits, who may be paid", "Your tool's code, not the instructions", "A prompt cannot enforce a limit. Enforce it in the service the tool calls."),
+        ("Personal data such as national ID numbers", "Your app, before the agent", "Azure AI Language PII detection, or an open-source detector."),
+        ("A person approving an action", "Outside the agent", "Logic Apps with Teams cards, or a workflow engine. The tool refuses until it is approved."),
+        ("Quality", "After the turn", "Foundry evaluators and continuous evaluation score answers. They never block. Run the AI Red Teaming Agent before release."),
+        ("Spend", "The platform", "Deployment quota and an Azure budget alert."),
+    ]
+    gtab = "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in guard)
+
+    lim = [
+        ("Foundry owns the loop", "You cannot set a step budget, a no-progress check or a per-turn cost ceiling, and you cannot run your own rules between tool calls."),
+        ("Supported tools only", "You can use the tools Foundry lists, such as search, code interpreter, MCP, OpenAPI and Azure Functions. Some are preview."),
+        ("Tool-call safety checks are partial", "G2 and G3 are preview and cover only tools that support moderation. MCP is not on that list."),
+        ("No durable wait for a person", "A tool call that needs approval cannot pause the agent for hours. The wait has to live outside it."),
+        ("Instructions are not enforcement", "Anything the agent must never do has to be enforced in the tool's code, not asked for in the prompt."),
+        ("A paid Foundry model", "The model is a Foundry deployment, billed per token. A free outside model means pattern 4, which loses Foundry's guardrails."),
+        ("Claude", "Microsoft's Claude pages name Microsoft Agent Framework and the Claude Agent SDK as ways to build agents. They do not name prompt agents, so check before assuming it works."),
+        ("Memory is preview", "Agent memory is a preview feature with its own limits. Check the current limits before relying on it."),
+    ]
+    ltab = "".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td></tr>" for a, b in lim)
+
+    nxt = [
+        ("You need your own framework, protocol or loop controls, and Foundry should run it", "Pattern 5: hosted code agent"),
+        ("The model must sit behind your gateway", "Pattern 3, or pattern 4 for an outside model. Foundry guardrails stop applying."),
+        ("An action moves money and a person must approve", "Pattern 11 or 12: your own loop, with a gateway"),
+        ("You already run the agent elsewhere", "Pattern 9: own agent calling Foundry"),
+        ("You need an open-source model", "Pattern 2, or patterns 6 and 10"),
+    ]
+    ntab = "".join(f"<tr><td>{e(a)}</td><td><b>{e(b)}</b></td></tr>" for a, b in nxt)
+
+    steps = ["Create a Foundry resource and a project. The project gives you an endpoint.",
+             "Deploy a model as a serverless deployment. Global Standard is the usual start. Use Data Zone Standard if data must stay in a region group such as the EU.",
+             "Create a prompt agent: a name, the model deployment, the instructions, and any tools.",
+             "Give people roles. A builder needs Foundry User. An app that only calls the agent needs Agent Consumer.",
+             "Create a guardrail if the default is not enough, and assign it to the agent. Turn on document attack detection if the agent reads documents.",
+             "Connect Application Insights so you can see traces.",
+             "Call the agent from your app with the project endpoint, signed in with Entra ID."]
+    stl = "".join(f"<li>{e(s)}</li>" for s in steps)
+
+    body = f"""<main class="wrap">
+<div class="hero"><p class="eyebrow">AI Engineering · <a href="{BASE}">agent patterns on Azure</a> · pattern 1</p><h1>Pattern 1: Managed prompt agent</h1>
+<p class="thesis">You write <em>no agent code and run no servers</em>. You tell Foundry the instructions, the model and the tools, and Foundry runs the agent. Your app calls it directly. It is the simplest pattern, and the right place to start.</p></div>
+
+<div class="ap-note"><p><b>In short.</b> Configure the agent in Foundry. It calls a serverless model directly. Foundry owns the loop. It suits agents that instructions and standard tools can handle. It does not suit an agent that moves money or needs your own control between steps.</p></div>
+
+<section><p class="eyebrow">The picture</p><h2>How it fits together</h2>
+<figure class="ap-fig">{svg_pattern1()}<figcaption>Your app calls the project endpoint. Foundry runs the agent. The agent calls a serverless model and tools. Amber markers show where a Foundry guardrail checks: <b>G1</b> user input, <b>G2</b> tool call, <b>G3</b> tool response, <b>G4</b> output, <b>M</b> the model deployment.</figcaption></figure></section>
+
+<section><p class="eyebrow">The decisions</p><h2>Every question, answered for this pattern</h2>
+<div class="ap-table"><table><thead><tr><th>Question</th><th>Answer</th><th>Azure service</th></tr></thead><tbody>{dtab}</tbody></table></div></section>
+
+<section><p class="eyebrow">How you build it</p><h2>Seven steps</h2><ol class="ap-steps">{stl}</ol></section>
+
+<section><p class="eyebrow">When to use it, and when not</p><h2>Use it. Avoid it.</h2>
+<div class="ap-cols">
+<div class="ap-box ap-use"><h3>Use it when</h3><ul>
+<li><b>A grounded answerer (shape A3):</b> a policy-wording assistant that answers from your documents with Foundry IQ or file search.</li>
+<li><b>A conversational assistant (A4):</b> a staff helpdesk or a customer FAQ chat that holds a conversation.</li>
+<li><b>A single-turn transform (A1):</b> summarising or classifying text, where a saved prompt and versions are enough.</li>
+<li><b>A low-risk tool-using agent (A6):</b> a read-only lookup, such as claim status, through one API.</li>
+<li><b>A prototype</b> of any agent, to test instructions and tools in an afternoon.</li>
+<li>You want the least to run: no container, no compute bill, and built-in identity, versions, tracing and guardrails.</li></ul></div>
+<div class="ap-box ap-avoid"><h3>Avoid it when</h3><ul>
+<li>An action <b>moves money or changes a record</b> and a person must approve it. You need a durable wait and rules between tool calls.</li>
+<li>You need <b>loop controls</b>: a step budget, a no-progress check or a per-turn cost ceiling.</li>
+<li>The model must be <b>outside Foundry</b> and you still want Foundry guardrails. They do not apply to connected models.</li>
+<li>You need your <b>own framework, a webhook or a custom protocol</b>. That is a hosted code agent.</li>
+<li>The work is <b>long-running and unattended</b> and must survive restarts. Use a hosted agent.</li>
+<li>You must stay on a <b>free model</b>. This pattern needs a paid Foundry deployment.</li></ul></div></div></section>
+
+<section><p class="eyebrow">Limitations</p><h2>What this pattern cannot do</h2>
+<div class="ap-table"><table><thead><tr><th>Limit</th><th>What it means</th></tr></thead><tbody>{ltab}</tbody></table></div></section>
+
+<section><p class="eyebrow">Safety checks</p><h2>Where the guardrails sit and how to adopt them</h2>
+<div class="ap-table"><table><thead><tr><th>Need</th><th>Where it sits</th><th>How to adopt it</th></tr></thead><tbody>{gtab}</tbody></table></div>
+<p class="ap-fine">Azure provides the guardrail detectors and the built-in evaluators. You choose and assign them. You do not build them. The rows about money limits, personal data, approvals and the kill switch are design advice, not Microsoft statements.</p></section>
+
+<section><p class="eyebrow">Two scenarios</p><h2>One that fits, one that does not</h2>
+<div class="ap-cols">
+<div class="ap-box ap-use"><h3>Fits: a policy-wording assistant</h3>
+<p>Staff ask what a policy covers. The agent searches the policy documents and answers with citations. It takes no action and changes nothing.</p>
+<ul><li>Shape A3, grounded answerer.</li><li>Instructions plus the Foundry IQ tool over an Azure AI Search index.</li>
+<li>Default guardrail, with document attack detection turned on.</li><li>Agent Consumer role for the staff app. Tracing to Application Insights.</li></ul>
+<p><b>Verdict:</b> use pattern 1. There is nothing here that needs your own loop.</p></div>
+<div class="ap-box ap-avoid"><h3>Does not fit: a claims first-notice-of-loss agent</h3>
+<p>A policyholder reports a loss. The agent registers the claim, answers status questions and pays small payouts. A bigger payout waits for a person.</p>
+<ul><li><b>Works:</b> chat, registering a claim through a tool, status answers, the default guardrail.</li>
+<li><b>Does not work:</b> a payout limit held only in the prompt, a durable wait for approval, rules between tool calls, a no-model-call answer for simple status, a per-turn cost ceiling.</li>
+<li><b>Extra work:</b> the limit lives in the claims service, approval lives in a workflow outside the agent, and the status shortcut moves into your app.</li></ul>
+<p><b>Verdict:</b> prototype on pattern 1. For production, use <a href="{BASE}">pattern 11 or 12</a>: your own loop behind a gateway. See <a href="/projects/claims-fnol-azure/">the claims agent on Azure</a>.</p></div></div></section>
+
+<section><p class="eyebrow">When you outgrow it</p><h2>Where to go next</h2>
+<div class="ap-table"><table><thead><tr><th>If you need this</th><th>Move to</th></tr></thead><tbody>{ntab}</tbody></table></div>
+<p><a href="{BASE}">See all sixteen patterns</a>.</p></section>
+
+<section><p class="eyebrow">Sources</p>
+<p class="ap-fine">Checked against Microsoft Learn on 6 and 7 December 2026:
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents">What are prompt agents?</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/overview">Agents in Foundry</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview">Toolbox in Foundry</a>,
+<a href="https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview">Guardrails overview</a>,
+<a href="https://learn.microsoft.com/azure/foundry/guardrails/intervention-points">Intervention points</a>,
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types">Deployment types</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway">Bring your own model</a>,
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models">Claude models in Foundry</a>.
+Features marked preview may change. Product names belong to their owners.</p></section>
+</main>
+"""
+    return title, desc, body
+
+
+PAGES = {"managed-prompt-agent": pattern1_page}
+
+
+# ---------------------------------------------------------------- writing
+def write(path, url, title, desc, body):
+    head_end = SRC.index("</style>")
+    head = SRC[:head_end] + CSS + SRC[head_end:SRC.index("<main")]
+    head = re.sub(r"<title>.*?</title>", f"<title>{E(title)} · Clean Data Engineering</title>", head, count=1)
+    for pat in (r'(<meta name="description" content=")[^"]*', r'(<meta property="og:description" content=")[^"]*'):
+        head = re.sub(pat, lambda m: m.group(1) + E(desc), head, count=1)
+    head = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + E(title), head, count=1)
+    head = head.replace("https://cleandataengineering.ai/mindset/", url)
+    foot = SRC[SRC.index("<footer>"):]
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "index.html").write_text(head + body + foot)
+    print("wrote", (path / "index.html").relative_to(ROOT))
+
+
+def main():
+    write(OUT, f"https://cleandataengineering.ai{BASE}", *main_page())
+    for slug, build in PAGES.items():
+        write(OUT / slug, f"https://cleandataengineering.ai{BASE}{slug}/", *build())
+
+
+if __name__ == "__main__":
+    main()
