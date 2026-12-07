@@ -17,7 +17,66 @@
 <h1>Generative AI <span>and agents</span></h1>
 <p class="lede">The biggest domain, and the one closest to CCA-F. <em>Plain lessons first, then short revision notes.</em></p>
 <div class="frame"><b>How the exam asks:</b> about 80% of questions are Azure-specific (which service, setting, role, SDK call, or GA vs preview) and about 20% are concept-led. CCA-F gives you the why; these cards give you Azure's names, defaults, limits and traps.</div>
-<div class="tiles"><a class="tile" href="practice.html"><span class="lv">Practice</span><b>D2 practice bank →</b><p>22 items, all formats, practice or timed exam mode.</p></a></div>
+<div class="tiles"><a class="tile" href="practice.html"><span class="lv">Practice</span><b>D2 practice bank →</b><p>27 items, all formats, practice or timed exam mode.</p></a></div>
+<h2>Lessons by exam guide line</h2>
+<section class="plain" id="line-17">
+<div class="eyebrow"><b>Exam guide line 17</b>Service: Microsoft Foundry</div>
+<h2>Deploy and call large, small, code and multimodal models</h2>
+<p>A <b>deployment</b> is a named copy of a model that you create in Foundry. Your code never calls a model directly. It calls a deployment, by the deployment's name.</p>
+
+<h3>1. Which kind of model</h3>
+<div class="tbl"><table><thead><tr><th>Kind</th><th>Choose it when</th><th>Watch out for</th></tr></thead><tbody><tr><td><b>Large language model</b></td><td>The task needs hard reasoning or broad knowledge</td><td>Higher cost and slower answers</td></tr><tr><td><b>Small language model</b> (for example Phi)</td><td>The task is narrow, volume is high, cost or speed matters, or it must run on a device</td><td>Weaker on complex, multistep problems</td></tr><tr><td><b>Code model</b> (for example the Codex models)</td><td>Writing, changing or reviewing code, and coding agents</td><td>Check the API: several Codex models work with the Responses API only</td></tr><tr><td><b>Multimodal model</b></td><td>The input includes images or documents with pictures, as well as text</td><td>Images add input tokens, so they add cost</td></tr><tr><td><b>Reasoning model</b></td><td>The model should think through steps before answering</td><td>Many do not accept temperature or top_p</td></tr></tbody></table></div>
+
+<h3>2. Where the model runs</h3>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Serverless API</th><th>Managed compute</th></tr></thead><tbody><tr><td>Which models</td><td>Foundry Models, from Azure and from selected partners</td><td>Open-source, partner and custom models</td></tr><tr><td>What you pay for</td><td>Tokens, or reserved provisioned throughput</td><td>Hours of GPU capacity</td></tr><tr><td>Content filtering</td><td>Built in</td><td>Not built in: call Content Safety yourself</td></tr><tr><td>When</td><td>Use this whenever the model offers it</td><td>The model is not available as serverless, such as one from Hugging Face</td></tr></tbody></table></div>
+<p class="note">Serverless API is also where you choose a deployment type: global, data zone, regional, provisioned, batch or developer. That choice is exam guide line 6.</p>
+
+<h3>3. Deploy it</h3>
+<p>You can use the portal (open the model catalog, pick a model, select Deploy), Bicep, or the command line:</p>
+<pre class="code">az cognitiveservices account deployment create \
+  --name &lt;foundry-resource&gt; --resource-group &lt;group&gt; \
+  --deployment-name chat-small \
+  --model-name Phi-4-mini-instruct --model-format Microsoft --model-version 1 \
+  --sku-name GlobalStandard --sku-capacity 1</pre>
+<p><b>--deployment-name</b> is the name your code uses. <b>--sku-name</b> is the deployment type. <b>--sku-capacity</b> is how much quota the deployment gets.</p>
+
+<h3>4. Connect and call it</h3>
+<pre class="code">from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from openai import OpenAI
+
+token = get_bearer_token_provider(DefaultAzureCredential(), &quot;https://ai.azure.com/.default&quot;)
+client = OpenAI(
+    base_url=&quot;https://&lt;resource&gt;.services.ai.azure.com/api/projects/&lt;project&gt;/openai/v1&quot;,
+    api_key=token,
+)
+
+r = client.responses.create(model=&quot;chat-small&quot;, input=&quot;Summarise this complaint: ...&quot;)
+print(r.output_text)</pre>
+<p>Three things to remember: <b>model</b> takes the deployment name, the address ends in <b>/openai/v1</b>, and this address needs no api-version.</p>
+
+<h3>5. Responses API or Chat Completions</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Responses API</th><th>Chat Completions</th></tr></thead><tbody><tr><td>Call</td><td>client.responses.create</td><td>client.chat.completions.create</td></tr><tr><td>Input</td><td>input, and instructions for the system prompt</td><td>messages, a list with roles</td></tr><tr><td>Answer</td><td>r.output_text</td><td>r.choices[0].message.content</td></tr><tr><td>History</td><td>Can continue from an earlier response</td><td>Stateless: you send the whole history each time</td></tr><tr><td>Output limit</td><td>max_output_tokens</td><td>max_completion_tokens</td></tr><tr><td>When</td><td>New applications</td><td>Existing code, or a model that does not support Responses</td></tr></tbody></table></div>
+<p>If a deployment does not support the Responses API, the call returns <b>400 Model not supported</b>. Use Chat Completions for that model.</p>
+<p>In Chat Completions, <b>finish_reason</b> tells you why the answer ended: <b>stop</b> means complete, <b>length</b> means it was cut off by the token limit, <b>content_filter</b> means content was removed, and <b>tool_calls</b> means the model wants a tool run.</p>
+
+<h3>6. Send an image or a PDF to a multimodal model</h3>
+<pre class="code">r = client.responses.create(
+    model=&quot;vision-deployment&quot;,
+    input=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+        {&quot;type&quot;: &quot;input_text&quot;, &quot;text&quot;: &quot;What damage is visible?&quot;},
+        {&quot;type&quot;: &quot;input_image&quot;, &quot;image_url&quot;: &quot;https://.../car.jpg&quot;, &quot;detail&quot;: &quot;high&quot;},
+    ]}],
+)</pre>
+<div class="tbl"><table><thead><tr><th>Setting</th><th>What it means</th></tr></thead><tbody><tr><td><b>image_url</b></td><td>A web address, or the image itself encoded as base64. A file ID from the Files API also works</td></tr><tr><td><b>detail: low</b></td><td>Fewest tokens and fastest, but it can miss small details</td></tr><tr><td><b>detail: high</b></td><td>Reads fine details, costs more tokens and takes longer</td></tr><tr><td><b>detail: auto</b></td><td>The default: the model decides</td></tr><tr><td><b>input_file</b></td><td>Sends a PDF. The model must accept images, because it gets the text and a picture of each page. Under 50 MB</td></tr></tbody></table></div>
+
+<div class="box"><h4>Mistakes that cost marks</h4><ul>
+<li>Putting the model's catalog name in <b>model</b> when the deployment has a different name.</li>
+<li>Choosing the largest model when the question stresses cost, speed or a simple task.</li>
+<li>Choosing managed compute when the model is available as serverless and you want built-in content filtering.</li>
+<li>Sending temperature to a reasoning model.</li>
+</ul></div>
+<p class="note">Source: <a href="https://learn.microsoft.com/azure/foundry/concepts/deployments-overview" target="_blank" rel="noopener">deployment overview</a> · <a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/endpoints" target="_blank" rel="noopener">endpoints</a> · <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/responses" target="_blank" rel="noopener">Responses API</a> · <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt" target="_blank" rel="noopener">Chat Completions</a>. Checked 7 December 2026. The code follows Learn samples and has not been run here.</p>
+</section>
 
 <section class="plain" id="plain-words-d2">
 <div class="eyebrow"><b>Start here</b>Domain 2, in plain words</div>
