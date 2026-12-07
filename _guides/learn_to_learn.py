@@ -313,7 +313,7 @@ SESSION = [("Week 1", "Draw the family map together", "One shared mind map, each
 NEXT = [("The AI universe: place the new thing", "/learn/ai-universe/"), ("Data platform mind map", "/learn/data-platform-mind-map/"),
         ("Fundamentals: mind-map guides", "/learn/fundamentals/"), ("How Delta Lake works under the hood", "/learn/how-delta-works/"),
         ("Shuffle in motion", "/learn/shuffle-in-motion/"), ("A small language model from scratch", "/learn/small-llm-from-scratch/"),
-        ("Simulators", "/simulators/"), ("Critical thinking in data projects", "/how-we-work/critical-thinking/"),
+        ("Simulators", "/simulators/"), ("Thinking frameworks", "/how-we-work/thinking-frameworks/"), ("Critical thinking in data projects", "/how-we-work/critical-thinking/"),
         ("Forward deployed engineer roadmap", "/forward-deployed/")]
 
 
