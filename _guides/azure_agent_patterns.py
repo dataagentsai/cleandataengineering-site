@@ -161,6 +161,11 @@ def pill(kind, text):
 
 
 # ---------------------------------------------------------------- pictures
+def tag(x, y, w, text):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="20" rx="10" fill="#DFF3E4" stroke="#2E7D4F" stroke-width="1.3"/>'
+            f'<text x="{x + w / 2}" y="{y + 14}" text-anchor="middle" font-size="12" font-weight="700" fill="#1F5C39">{text}</text>')
+
+
 def svg_pattern1():
     def box(x, y, w, h, fill, title, lines, stroke="#1F1F1F"):
         s = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="var({fill})" stroke="{stroke}" stroke-width="1.5"/>'
@@ -181,15 +186,18 @@ def svg_pattern1():
          '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
          '<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>'
          '<g font-family="DM Sans, Arial, sans-serif" fill="#1F1F1F">')
-    s += box(15, 105, 170, 100, "--butter-wash", "Your app", ["or the portal playground", "Signed in with Entra ID"])
+    s += box(15, 105, 170, 130, "--butter-wash", "Your app", ["or the portal playground", "Signed in with Entra ID"])
     s += '<rect x="215" y="15" width="690" height="290" rx="16" fill="var(--sky-wash)" stroke="#1F1F1F" stroke-width="1.8"/>'
     s += '<text x="235" y="42" font-weight="700" font-size="15">Foundry project (Microsoft runs it)</text>'
     s += box(240, 60, 250, 225, "--paper", "Prompt agent", ["Instructions", "A model to use", "Tools it may call", "", "Foundry also keeps:", "the conversation, versions,", "identity and traces"])
     s += box(620, 55, 265, 100, "--paper", "Model deployment", ["Serverless, Microsoft-hosted", "Global Standard or Data Zone"])
-    s += box(620, 180, 265, 105, "--paper", "Tools", ["File search, web search, code", "interpreter, Foundry IQ, MCP,", "OpenAPI, Azure Functions"])
+    s += box(620, 180, 265, 120, "--paper", "Tools", ["File search, web search, code", "interpreter, Foundry IQ, MCP,", "OpenAPI, Azure Functions"])
     s += arrow(185, 140, 240, 140) + arrow(240, 175, 185, 175)
     s += arrow(490, 100, 620, 100) + arrow(620, 130, 490, 130)
     s += arrow(490, 215, 620, 215) + arrow(620, 250, 490, 250)
+    s += tag(25, 183, 150, "Runs where you host it") + tag(25, 208, 150, "Pay your host")
+    s += tag(255, 228, 220, "Agent runs here, in Foundry") + tag(255, 254, 220, "No charge to run the agent")
+    s += tag(635, 130, 235, "Pay Microsoft, per token") + tag(635, 275, 235, "Pay Microsoft, per use")
     s += dot(212, 140, "G1") + dot(212, 175, "G4") + dot(555, 100, "M") + dot(555, 215, "G2") + dot(555, 250, "G3")
     s += '</g></svg>'
     return s
@@ -256,6 +264,13 @@ def mindmap_svg():
 
 
 # ---------------------------------------------------------------- main page
+MS = "Microsoft"
+SPLIT = "The model provider for tokens. Microsoft for the Azure parts"
+PAY = {1: MS, 2: "Microsoft, per GPU hour", 3: "Microsoft. A non-Microsoft gateway is paid to its vendor", 4: SPLIT, 5: MS, 6: MS, 7: MS,
+       8: SPLIT, 9: MS, 10: MS, 11: MS, 12: SPLIT, 13: MS, 14: "Microsoft, for GPUs on Azure",
+       15: "The model provider, plus whoever hosts your code", 16: "Microsoft for Azure services. You also own the hardware"}
+
+
 def table_patterns():
     rows = []
     for n, slug, name, built, loop, reach, model, safety, kind, status in PATTERNS:
@@ -265,9 +280,9 @@ def table_patterns():
         else:
             link = f'{e(name)}<small class="ap-fine">Page coming</small>'
         rows.append(f'<tr{cls}><td><b>{n}</b></td><td><b>{link}</b></td><td>{e(built)}<small>Loop: {e(loop)}</small></td>'
-                    f'<td>{e(reach)}</td><td>{e(model)}</td><td>{e(safety)}</td><td>{pill(kind, status)}</td></tr>')
+                    f'<td>{e(reach)}</td><td>{e(model)}<small>Pay: {e(PAY[n])}</small></td><td>{e(safety)}</td><td>{pill(kind, status)}</td></tr>')
     head = ("<tr><th>#</th><th>Pattern</th><th>Built and run by</th><th>Model call</th>"
-            "<th>Model runs</th><th>Foundry safety checks</th><th>Evidence</th></tr>")
+            "<th>Model runs, and who you pay</th><th>Foundry safety checks</th><th>Evidence</th></tr>")
     return f'<div class="ap-table ap-patterns"><table><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
 
 
@@ -295,6 +310,55 @@ def table_rules():
     return f'<div class="ap-table"><table><thead><tr><th>If you need this</th><th>Go to</th></tr></thead><tbody>{rows}</tbody></table></div>'
 
 
+def claude_section():
+    heads = ["Question", "A · Foundry, hosted on Azure", "B · Foundry, hosted on Anthropic", "C · Anthropic API, called from Azure", "D · Your gateway in front of A, B or C"]
+    cost = [
+        ("Who you pay", "Microsoft, on your Azure invoice. Anthropic is the seller", "Microsoft, on your Azure invoice. Anthropic is the seller", "Anthropic", "As for the route behind it, plus the gateway"),
+        ("Token price", "Anthropic's standard rates", "Anthropic's standard rates", "Anthropic's standard rates", "The same, plus the gateway's own charge"),
+        ("Keeping processing in the US", "Data Zone Standard (US), 1.1 times the price", "Not offered", "US-only inference option, 1.1 times the price", "As for the route behind it"),
+        ("Counts towards an Azure spend commitment", "Yes", "Yes", "No", "Only the Azure parts"),
+        ("Which subscriptions can buy", "Not free trial, student, credit-based or CSP, among others", "Same as A", "No Azure subscription needed", "As for the route behind it"),
+        ("Seeing the cost", "Azure Cost Management", "Azure Cost Management", "Anthropic's console", "Gateway logs can split it by team"),
+    ]
+    sec = [
+        ("Where prompts are processed", "On Azure", "On Anthropic's servers, possibly outside your region", "On Anthropic's service", "As for the route behind it"),
+        ("Who processes the data", "Anthropic", "Anthropic", "Anthropic", "Anthropic, and whoever runs the gateway"),
+        ("Sign-in", "Microsoft Entra ID or a key", "Microsoft Entra ID or a key", "An Anthropic key, or workload identity federation", "Your gateway decides. It can keep the provider key away from apps"),
+        ("Private network", "The Foundry resource can sit in an Azure virtual network", "Same, but processing still happens outside Azure", "Not an Azure resource, so Azure private endpoints do not cover it", "The way into the gateway can be private. The way out depends on the route"),
+        ("Content filtering", "No built-in Foundry filter. Anthropic's safeguards apply", "Same as A", "Anthropic's safeguards", "You can add checks here. Confirm they handle Claude's message format"),
+        ("Zero data retention", "Not stated for Foundry", "Not stated for Foundry", "Available on request for eligible organisations and models", "Check the route behind it, and what the gateway logs"),
+    ]
+    build = [
+        ("Models", "A shorter list, including Opus 5.5, Sonnet 5.5 and Haiku 5.5", "A longer list, including Fable", "All current models, subject to your access", "As for the route behind it"),
+        ("API features", "Core set. No Files, Skills or code execution", "More features, including Files and Skills", "The widest set", "Only what the gateway passes through"),
+        ("Support", "Microsoft Support", "Microsoft Support", "Anthropic", "Plus whoever runs the gateway"),
+        ("Service level agreement", "From Anthropic", "From Anthropic", "From Anthropic's terms", "Add the gateway's own"),
+        ("Verdict", "Start here for an Azure client", "Only for a model or feature A lacks, after the client accepts data leaving Azure", "For the newest features, or where Foundry cannot be bought", "Add when several teams share limits, keys and logs"),
+    ]
+    models = [("Claude Haiku 5.5", 0.10, 0.50), ("Claude Sonnet 5.5", 2.00, 10.00), ("Claude Opus 5.5", 4.00, 20.00)]
+    tin, tout = 10000 * 4 * 3500 / 1e6, 10000 * 4 * 400 / 1e6      # millions of tokens a month
+    money = [(n, f"${a:.2f} in, ${b:.2f} out", f"${tin * a + tout * b:,.0f}", f"${(tin * a + tout * b) * 1.1:,.0f}") for n, a, b in models]
+    return f"""<section id="claude"><p class="eyebrow">One model, several routes</p><h2>Reaching Claude from Azure, compared</h2>
+<p>An agent running on Azure can reach Claude in four ways. A, B and C are three places that serve the model. D is a gateway that you can put in front of any of them.</p>
+<h3>Cost</h3>
+{table(heads, cost)}
+<h3>What 10,000 conversations a month cost in tokens</h3>
+{table(["Model", "Price per million tokens", "Routes A, B and C", "US-only on A or C"], money)}
+<p class="ap-fine">A conversation is 4 turns, each with about 3,500 input and 400 output tokens, with no prompt caching. Haiku 5.5 rates are for prompts up to 100,000 tokens. Tools, hosting, logs, the gateway, tax and discounts are extra.</p>
+<h3>Security and data</h3>
+{table(heads, sec)}
+<h3>Building and running</h3>
+{table(heads, build)}
+<p class="ap-fine">Which patterns these are: A and B are patterns 5, 9 and 11. C is patterns 8, 12 and 15. A prompt agent reaching Claude through a gateway is pattern 3 or 4. Verdicts and the notes on gateways are design advice. Checked on 7 December 2026:
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison">Foundry hosting options</a>,
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models">Claude models in Foundry</a>,
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing">Claude billing in Foundry</a>,
+<a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic pricing</a>,
+<a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry">Claude in Microsoft Foundry</a>,
+<a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API data retention</a>.
+Prices and features change.</p></section>"""
+
+
 def main_page():
     title = "Agent patterns on Azure: how to build, host and run an agent"
     desc = "Sixteen ways to build, host and run an AI agent on Azure in one table, with agent examples by shape and which pattern to pick for each."
@@ -303,6 +367,7 @@ def main_page():
 <p class="thesis">There is no single way to build and run an agent on Azure. There are <em>three separate choices</em>: how the agent is built and who runs it, how it reaches the model, and where the model runs. They combine into <b>sixteen sensible patterns</b>. This page lists them all. <b>Start at pattern 1.</b> Move to another only when a real need forces you.</p></div>
 
 <div class="ap-note"><p><b>How to use this page.</b> Read the three choices. Find your agent's shape in the examples table. It names the pattern to go for. Then open that pattern's page for when to use it, when not to, and its limits.</p>
+<p>Choosing how to reach Claude? See <a href="#claude">the four routes compared on cost and security</a>.</p>
 <p>Patterns 1 and 2 have full pages so far. The rest are listed, and their pages will follow in order.</p></div>
 
 <section><p class="eyebrow">The map</p><h2>Everything on one picture</h2>
@@ -315,7 +380,8 @@ def main_page():
 <p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. A prompt agent also reaches a managed compute model as a connected model, even though that model is inside Foundry. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
 {table_patterns()}
 <p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p>
-<p class="ap-fine">Not every place offers every model. <b>Claude is one exception on safety checks:</b> Foundry applies no built-in content filtering to Claude deployments, so where this table says "model guardrail", add your own content safety check for Claude.</p></section>
+<p class="ap-fine">Not every place offers every model. <b>Claude is one exception on safety checks:</b> Foundry applies no built-in content filtering to Claude deployments, so where this table says "model guardrail", add your own content safety check for Claude.</p>
+<p class="ap-fine"><b>Who you pay:</b> "Microsoft" means your Azure invoice. Claude bought through Foundry is also on that invoice, although Anthropic is the seller. Where your own code runs outside Azure, you pay that host.</p></section>
 
 <section><p class="eyebrow">Settings inside a pattern</p><h2>What is not a new pattern</h2>
 <p>These choices change cost, data location or where your container runs. They do not change the pattern. Treat them as a checklist inside the pattern you pick.</p>
@@ -332,6 +398,8 @@ def main_page():
 
 <section><p class="eyebrow">Quick rules</p><h2>If you only remember one table</h2>
 {table_rules()}</section>
+
+{claude_section()}
 
 <section><p class="eyebrow">Related pages</p><h2>Read next</h2>
 <ul><li><a href="{BASE}managed-prompt-agent/">Pattern 1: Managed prompt agent</a></li>
@@ -508,7 +576,7 @@ def pattern1_page():
 <div class="ap-note"><p><b>In short.</b> Configure the agent in Foundry. It calls a serverless model directly. Foundry owns the loop. It suits agents that instructions and standard tools can handle. It does not suit an agent that moves money or needs your own control between steps.</p></div>
 
 <section><p class="eyebrow">The picture</p><h2>How it fits together</h2>
-<figure class="ap-fig">{svg_pattern1()}<figcaption>Your app calls the project endpoint. Foundry runs the agent. The agent calls a serverless model and tools. Amber markers show where a Foundry guardrail checks: <b>G1</b> user input, <b>G2</b> tool call, <b>G3</b> tool response, <b>G4</b> output, <b>M</b> the model deployment.</figcaption></figure></section>
+<figure class="ap-fig">{svg_pattern1()}<figcaption>Your app calls the project endpoint. Foundry runs the agent. The agent calls a serverless model and tools. Amber markers show where a Foundry guardrail checks: <b>G1</b> user input, <b>G2</b> tool call, <b>G3</b> tool response, <b>G4</b> output, <b>M</b> the model deployment. Green tags show where things run and who you pay. If your app runs on Azure, your host is Microsoft. A tool you connect from another company is paid to that company.</figcaption></figure></section>
 
 <section><p class="eyebrow">The decisions</p><h2>Every question, answered for this pattern</h2>
 <div class="ap-table"><table><thead><tr><th>Question</th><th>Answer</th><th>Azure service</th></tr></thead><tbody>{dtab}</tbody></table></div></section>
@@ -669,12 +737,15 @@ def svg_pattern2():
     s += '<rect x="215" y="15" width="690" height="290" rx="16" fill="var(--sky-wash)" stroke="#1F1F1F" stroke-width="1.8"/>'
     s += '<text x="235" y="42" font-weight="700" font-size="15">Foundry (Microsoft runs it)</text>'
     s += box(240, 60, 240, 225, "--paper", "Prompt agent", ["Instructions", "A connected model", "Tools it may call", "", "No Foundry guardrail", "on this agent"])
-    s += box(615, 55, 270, 105, "--paper", "Managed compute", ["An open-source model on GPUs", "Billed per GPU hour", "No content filter"])
-    s += box(615, 185, 270, 100, "--paper", "Tools", ["File search, code interpreter,", "web search, AI Search, MCP,", "OpenAPI, Azure Functions"])
+    s += box(615, 55, 270, 122, "--paper", "Managed compute", ["An open-source model on GPUs", "Billed per GPU hour", "No content filter"])
+    s += box(615, 183, 270, 118, "--paper", "Tools", ["File search, code interpreter,", "web search, AI Search, MCP,", "OpenAPI, Azure Functions"])
     s += arrow(190, 140, 240, 140) + arrow(240, 175, 190, 175)
     s += arrow(480, 100, 615, 100) + arrow(615, 130, 480, 130)
     s += arrow(480, 220, 615, 220) + arrow(615, 255, 480, 255)
     s += '<text x="548" y="90" text-anchor="middle" font-size="12.5" font-weight="700">connection</text>'
+    s += tag(25, 192, 155, "Pay your host")
+    s += tag(250, 226, 220, "Agent runs here, in Foundry") + tag(250, 252, 220, "No charge to run the agent")
+    s += tag(630, 150, 240, "Pay Microsoft, per GPU hour") + tag(630, 276, 240, "Pay Microsoft, per use")
     s += dot(212, 140, "C1") + dot(212, 175, "C2") + dot(548, 237, "T")
     s += '</g></svg>'
     return s
@@ -774,7 +845,7 @@ def pattern2_page():
 <p><b>An open-source model does not always mean this pattern.</b> Foundry offers some open models without your own GPUs, such as Llama 3.3 70B and gpt-oss-120b. Using one of those is pattern 1.</p></div>
 
 <section><p class="eyebrow">The picture</p><h2>How it fits together</h2>
-<figure class="ap-fig">{svg_pattern2()}<figcaption>Your app calls the agent. The agent reaches the model through a connection. Amber markers are checks <b>you</b> build: <b>C1</b> on the way in, <b>C2</b> on the way out, <b>T</b> inside the tools.</figcaption></figure></section>
+<figure class="ap-fig">{svg_pattern2()}<figcaption>Your app calls the agent. The agent reaches the model through a connection. Amber markers are checks <b>you</b> build: <b>C1</b> on the way in, <b>C2</b> on the way out, <b>T</b> inside the tools. Green tags show where things run and who you pay. The open model has its own licence, and the GPU hours are paid to Microsoft.</figcaption></figure></section>
 
 <section><p class="eyebrow">The decisions</p><h2>Every question, answered for this pattern</h2>
 {table(["Question", "Answer", "Azure service"], decisions)}</section>
