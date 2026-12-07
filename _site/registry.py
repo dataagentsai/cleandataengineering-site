@@ -168,6 +168,7 @@ SECTIONS = [
             ("The AI Universe", "/learn/ai-universe/"),
             ("Which AI model for which job", "/learn/which-model/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
+            ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
             ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
             ("Pattern 1: Managed prompt agent", "/learn/azure-agent-patterns/managed-prompt-agent/"),
