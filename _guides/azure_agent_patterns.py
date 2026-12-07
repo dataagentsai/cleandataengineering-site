@@ -399,6 +399,86 @@ def pattern1_page():
     ]
     ltab = "".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td></tr>" for a, b in lim)
 
+
+
+    # ---- cost model (unit prices from the Azure retail price list, 7 Dec 2026, USD; see the table on the page)
+    INR = 88                                   # rough rupees per US dollar
+    IN_TOK, OUT_TOK, TURNS = 3500, 400, 4     # per turn: input tokens, output tokens; turns per conversation
+    models = {"GPT-4.1 mini": (0.40, 1.60), "GPT-4.1": (2.00, 8.00)}   # dollars per million tokens, Global Standard
+    sizes = [("Small", 1000), ("Medium", 10000), ("Large", 100000)]
+    SEARCH_BASIC = 0.133 * 730                 # Azure AI Search Basic, Central India, 730 hours
+    APP = {"Small": 2, "Medium": 4, "Large": 10}   # front-end Container App, scale to zero
+    LOG_GB_PER_CONV = 0.00012                  # about 120 KB of traces per conversation
+    LOG_PRICE = 2.30                           # dollars per GB ingested
+    def money(x):
+        if x < 1:
+            return f"${x:.3f}"
+        return f"${x:,.0f}" if x >= 100 else f"${x:,.2f}"
+    def inr(x):
+        v = x * INR
+        return f"₹{v/100000:.1f} lakh" if v >= 100000 else f"₹{v:,.0f}"
+    cost_rows = ""
+    for mname, (pin, pout) in models.items():
+        for sname, convs in sizes:
+            tok = convs * TURNS * IN_TOK / 1e6 * pin + convs * TURNS * OUT_TOK / 1e6 * pout
+            logs = convs * LOG_GB_PER_CONV * LOG_PRICE
+            total = tok + SEARCH_BASIC + APP[sname] + logs
+            cost_rows += (f"<tr><td><b>{e(mname)}</b><small>{e(sname)}: {convs:,} conversations a month</small></td>"
+                          f"<td>{money(tok)}</td><td>{money(SEARCH_BASIC)}</td><td>{money(APP[sname])}</td><td>{money(logs)}</td>"
+                          f"<td><b>{money(total)}</b><small>about {inr(total)}</small></td></tr>")
+    per_conv = {m: TURNS * IN_TOK / 1e6 * a + TURNS * OUT_TOK / 1e6 * b for m, (a, b) in models.items()}
+    proto = per_conv["GPT-4.1 mini"] * 1000 + APP["Small"] + 1000 * LOG_GB_PER_CONV * LOG_PRICE
+
+    # example, shape, verdict (use / care / avoid), why, what to do
+    examples = [
+        ("Policy-wording assistant for staff", "A3", "use",
+         "It only reads documents and answers. Retrieval is a built-in tool, and nothing it does changes a record.",
+         "Attach Foundry IQ or file search. Turn on document attack detection."),
+        ("IT or HR helpdesk chat", "A4", "use",
+         "It holds a conversation and answers from a handbook. Foundry keeps the history, and you can publish it to Teams or Microsoft Copilot.",
+         "Give the Teams app the Agent Consumer role only."),
+        ("Data helper that analyses a spreadsheet", "A8 (small)", "use",
+         "The code interpreter tool writes and runs Python in a sandbox that Foundry manages. You host nothing.",
+         "Use it for small tasks. For larger code work, see the coding agent below."),
+        ("Web research assistant", "A6 (read only)", "use",
+         "The web search tool is built in, and the agent only reads. A wrong answer is annoying, not harmful.",
+         "Tell users the answers come from the web. Check the tool's terms for your region."),
+        ("Voice agent for simple questions", "A4 (voice)", "use",
+         "A voice-based prompt agent lets Foundry run the voice orchestration, so you host nothing for it.",
+         "You connect through Voice Live. Keep actions out of it."),
+        ("Public product FAQ chat on a website", "A3 or A4", "care",
+         "The agent is fine, but anyone on the internet can reach your page. Rate limits and personal-data scrubbing are not part of the agent.",
+         "Put your own small web app in front. Add rate limits and scrub personal data there."),
+        ("Meeting-room or leave booking assistant", "A6 (reversible write)", "care",
+         "It changes a record, but the change is easy to undo and low in value. No approval wait is needed.",
+         "Make the tool enforce who may book what. Do not rely on the instructions for permissions."),
+        ("Claims first-notice-of-loss agent that pays", "A6 (high risk)", "avoid",
+         "A payout above a limit must wait for a person, and the limit must be enforced by code. Foundry owns the loop, so you cannot add that wait or your own rules between tool calls.",
+         "Prototype here. Build the real one as pattern 11 or 12."),
+        ("Refund or bank transfer agent", "A6 (high risk)", "avoid",
+         "It moves money. You need approvals, an audit trail you control, and limits that cannot be talked around.",
+         "Pattern 11: your own loop behind a gateway, with the limit and approval in the service the tool calls."),
+        ("Overnight job that enriches 40,000 notes", "A5", "avoid",
+         "There is no conversation and no tool choice. A saved agent per note adds cost for nothing.",
+         "Pattern 9: call the model from your own pipeline with a batch deployment, which is half the price."),
+        ("Coding agent that edits a repository", "A8", "avoid",
+         "It needs a sandbox with file and shell tools and long-running work. A prompt agent has neither.",
+         "Pattern 5: host a coding-agent SDK as a hosted agent."),
+        ("Agent that reacts to GitHub or payment webhooks", "A9", "avoid",
+         "A webhook sends its own payload format. A prompt agent speaks the Responses protocol only.",
+         "Pattern 5: a hosted agent with the Invocations protocol."),
+        ("Supervisor agent that directs three specialist agents", "A7", "avoid",
+         "You need control over hand-offs, budgets and stopping. A prompt agent can call another agent as a tool, but you cannot control the logic around it.",
+         "Pattern 5 or 11, depending on how much control and governance you need."),
+        ("Agent on a free outside model", "any", "avoid",
+         "A free outside model means a connected model, and Foundry guardrails are not supported for it.",
+         "Pattern 4 loses the guardrails, so use pattern 12 and add your own checks."),
+    ]
+    verdict = {"use": ("yes", "Use it"), "care": ("maybe", "Use it, with care"), "avoid": ("no", "Avoid it")}
+    etab = "".join(
+        f"<tr><td><b>{e(a)}</b><small>Shape {e(b)}</small></td><td>{pill(*verdict[c])}</td><td>{e(d)}</td><td>{e(f)}</td></tr>"
+        for a, b, c, d, f in examples)
+
     nxt = [
         ("You need your own framework, protocol or loop controls, and Foundry should run it", "Pattern 5: hosted code agent"),
         ("The model must sit behind your gateway", "Pattern 3, or pattern 4 for an outside model. Foundry guardrails stop applying."),
@@ -468,6 +548,77 @@ def pattern1_page():
 <li><b>Does not work:</b> a payout limit held only in the prompt, a durable wait for approval, rules between tool calls, a no-model-call answer for simple status, a per-turn cost ceiling.</li>
 <li><b>Extra work:</b> the limit lives in the claims service, approval lives in a workflow outside the agent, and the status shortcut moves into your app.</li></ul>
 <p><b>Verdict:</b> prototype on pattern 1. For production, use <a href="{BASE}">pattern 11 or 12</a>: your own loop behind a gateway. See <a href="/projects/claims-fnol-azure/">the claims agent on Azure</a>.</p></div></div></section>
+
+<section><p class="eyebrow">More examples</p><h2>Fourteen agents, and what to do with each</h2>
+<div class="ap-note"><p><b>Three questions decide most of it.</b></p>
+<ol class="ap-steps"><li><b>Does the agent change anything?</b> If it only reads and answers, pattern 1 is usually enough.</li>
+<li><b>Can instructions and Foundry's supported tools do the whole job?</b> If you need your own steps, rules or waits between tool calls, you need your own loop.</li>
+<li><b>Must the model sit outside Foundry?</b> If yes, you lose Foundry's guardrails, so you add your own.</li></ol></div>
+<div class="ap-table"><table><thead><tr><th>Example</th><th>Pattern 1?</th><th>Why</th><th>What to do</th></tr></thead><tbody>{etab}</tbody></table></div></section>
+
+<section id="cost"><p class="eyebrow">Cost and total cost of ownership</p><h2>What pattern 1 costs to run and to own</h2>
+<p>Pattern 1 has <b>no compute bill</b> for the agent itself. You pay for model tokens, the tools you use, and a small amount of hosting and logging around it. For a small agent, the people cost is often larger than the monthly bill, depending on your day rate.</p>
+
+<div class="ap-note"><p><b>The example priced below:</b> the staff policy-wording assistant (shape A3). Foundry IQ over an Azure AI Search index, a small web app in front, traces in Application Insights. These numbers are estimates from stated assumptions, not a quote. Use the <a href="https://azure.microsoft.com/pricing/calculator/">Azure pricing calculator</a> with your own volumes.</p></div>
+
+<h3>Assumptions</h3>
+<div class="ap-box"><ul>
+<li><b>One conversation</b> is {TURNS} turns. Each turn sends about {IN_TOK:,} input tokens (instructions, retrieved passages and history) and returns about {OUT_TOK} output tokens.</li>
+<li><b>Model:</b> Global Standard deployment, no prompt caching. Data Zone costs about 10% more per token.</li>
+<li><b>Search:</b> one Azure AI Search Basic service, running all month, Central India price.</li>
+<li><b>Web app:</b> one small Container App that scales to zero.</li>
+<li><b>Logging:</b> about 120 KB of traces per conversation, at $2.30 per GB.</li></ul></div>
+
+<h3>Unit prices used</h3>
+<div class="ap-table"><table><thead><tr><th>Item</th><th>Price</th><th>Notes</th></tr></thead><tbody>
+<tr><td>GPT-4.1 mini, Global Standard</td><td>$0.40 in, $1.60 out per million tokens</td><td>Cached input is $0.10 per million. Data Zone is $0.44 and $1.76.</td></tr>
+<tr><td>GPT-4.1, Global Standard</td><td>$2.00 in, $8.00 out per million tokens</td><td>Cached input is $0.50 per million. Data Zone is $2.20 and $8.80.</td></tr>
+<tr><td>GPT-4o mini, Global Standard</td><td>$0.15 in, $0.60 out per million tokens</td><td>The cheapest of the three.</td></tr>
+<tr><td>Azure AI Search, Basic</td><td>$0.133 per hour, about $97 a month</td><td>Free tier is $0 but small. Standard S1 is $0.444 per hour.</td></tr>
+<tr><td>File search storage</td><td>$0.10 per GB per day, about $3 per GB a month</td><td>A cheaper alternative to AI Search for a small set of documents.</td></tr>
+<tr><td>Code interpreter</td><td>$0.03 per session</td><td>Only if the agent uses it.</td></tr>
+<tr><td>Agent memory (preview)</td><td>$0.275 per 1,000 events stored, $0.25 per 1,000 memories a month, $0.605 per 1,000 retrievals</td><td>Only if you turn memory on.</td></tr>
+<tr><td>Container Apps, consumption</td><td>$0.000024 per vCPU-second, $0.000003 per GiB-second, $0.40 per million requests</td><td>A free monthly grant also applies. Check the pricing page.</td></tr>
+<tr><td>Logs in Log Analytics or Application Insights</td><td>About $2.30 per GB ingested</td><td>Sampling lowers it.</td></tr>
+<tr><td>Content Safety, if you call it yourself</td><td>$0.375 per 1,000 text records</td><td>The default guardrail on a Foundry deployment has no separate line on the price list I checked. Look at your invoice.</td></tr>
+</tbody></table></div>
+<p class="ap-fine">Source: the public Azure retail prices list, USD, checked on 7 December 2026. Prices change. Rupee figures use about ₹88 per dollar.</p>
+
+<h3>Monthly run cost</h3>
+<div class="ap-table"><table><thead><tr><th>Model and size</th><th>Model tokens</th><th>Search</th><th>Web app</th><th>Logs</th><th>Total a month</th></tr></thead><tbody>{cost_rows}</tbody></table></div>
+<p>One conversation costs about <b>{money(per_conv["GPT-4.1 mini"])}</b> in tokens with GPT-4.1 mini, and about <b>{money(per_conv["GPT-4.1"])}</b> with GPT-4.1. For a prototype, use the Free search tier and the first row costs about <b>{money(proto)}</b> a month.</p>
+
+<h3>What is not in those numbers</h3>
+<div class="ap-table"><table><thead><tr><th>Cost</th><th>Estimate</th></tr></thead><tbody>
+<tr><td><b>Building it</b></td><td>About 3 to 5 person-days: create the project and model, write the instructions, load and index the documents, build the front end, set roles and guardrails.</td></tr>
+<tr><td><b>Testing and evaluation</b></td><td>About 2 person-days to write a set of test questions, plus judge-model tokens each time you run them. Continuous evaluation adds tokens on a sample of live traffic.</td></tr>
+<tr><td><b>Running it</b></td><td>About half a person-day a month: review traces, update documents and instructions, handle model retirements.</td></tr>
+<tr><td><b>Not covered</b></td><td>Tax, support plans, network add-ons such as private endpoints, and your engineers' day rate. Multiply the person-days by your own day rate.</td></tr>
+</tbody></table></div>
+<p class="ap-fine">The person-day figures are my estimates for a small agent, not Microsoft figures.</p>
+
+<h3>What drives the cost</h3>
+<ol class="ap-steps">
+<li><b>Input tokens.</b> Retrieved passages and conversation history are most of every call. Fewer, shorter passages cut the bill the most.</li>
+<li><b>Which model.</b> GPT-4.1 costs five times GPT-4.1 mini per token. Try the smaller model first and compare answers.</li>
+<li><b>The search service.</b> A fixed monthly charge that does not fall when traffic is low. At small volumes it can be bigger than the tokens.</li>
+<li><b>Long conversations.</b> History is sent again on every turn, so cost grows faster than the number of turns.</li>
+<li><b>Logging.</b> Small at first, but it grows with traffic. Sample the traces.</li></ol>
+
+<h3>How to lower it</h3>
+<div class="ap-table"><table><thead><tr><th>Lever</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Prompt caching</td><td>Repeated input, such as long instructions, is billed at a quarter of the normal input price for GPT-4.1 and GPT-4.1 mini.</td></tr>
+<tr><td>Model router</td><td>Sends simple questions to cheaper models and hard ones to stronger models.</td></tr>
+<tr><td>Quota and budgets</td><td>A deployment's token quota caps throughput. An Azure budget alerts you. Cost controls (preview) can block requests when a budget is reached.</td></tr>
+<tr><td>Cost view per agent</td><td>The Foundry portal shows cost by project, agent and model deployment (preview). Cost appears 8 to 24 hours after usage.</td></tr>
+<tr><td>Batch deployment</td><td>Half price, but results take up to a day. It suits overnight jobs, not chat.</td></tr></tbody></table></div>
+
+<h3>How it compares with the other patterns</h3>
+<div class="ap-table"><table><thead><tr><th>Pattern</th><th>What is different about the cost</th></tr></thead><tbody>
+<tr><td><b>1. Managed prompt agent</b></td><td>Tokens, tools and a little logging. No compute for the agent. The lowest build and run effort.</td></tr>
+<tr><td><b>5. Hosted code agent</b></td><td>Adds a sandbox per session: $0.109 per vCPU-hour, plus $0.0118 an hour for memory (the price list does not say whether that is per GiB). One always-on session with 1 vCPU and 2 GiB is about $97 a month if memory is per GiB. A shorter idle timeout lowers it. Adds the cost of maintaining your code.</td></tr>
+<tr><td><b>11 or 12. Governed own agent</b></td><td>Adds your own hosting, an API Management gateway, a database for state and approvals, and the most engineering time. Costs the most to build, and gives the most control.</td></tr></tbody></table></div>
+<p class="ap-fine">Cost figures checked on the Azure retail price list on 7 December 2026, and <a href="https://learn.microsoft.com/azure/foundry/concepts/manage-costs">Cost and FinOps in Microsoft Foundry</a>. The comparison for patterns 11 and 12 is qualitative.</p></section>
 
 <section><p class="eyebrow">When you outgrow it</p><h2>Where to go next</h2>
 <div class="ap-table"><table><thead><tr><th>If you need this</th><th>Move to</th></tr></thead><tbody>{ntab}</tbody></table></div>
