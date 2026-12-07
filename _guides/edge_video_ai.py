@@ -52,7 +52,7 @@ def cmd(text):
 
 
 PAGE_LIST = [("", "Start here"), ("video-analytics/", "Video analytics"), ("edge-ai/", "Edge AI"),
-             ("iot-ai/", "IoT AI"), ("projects/", "Reference projects"), ("hard-problem/", "The hard problem")]
+             ("iot-ai/", "IoT AI"), ("use-cases/", "Use cases"), ("projects/", "Reference projects"), ("hard-problem/", "The hard problem")]
 
 
 def strip(current):
@@ -215,6 +215,53 @@ def iot():
     return title, desc, body
 
 
+def uses():
+    title = "Use cases: video analytics, edge AI and IoT AI"
+    desc = "Practical examples of video analytics, edge AI, IoT AI and all three together, with the hard part of each and which make good learning projects."
+    head = ["Use case", "What it does", "The hard part", "To learn with"]
+    video_rows = [
+        ("Retail: queue length", "Counts people waiting and says when to open another till.", "People hide each other. Counting one person twice.", "Good first project: easy to check by eye."),
+        ("Factory: product defects", "Spots scratches or missing parts on a moving line.", "Defects are rare and varied, and light changes.", "Good: photograph your own objects."),
+        ("Road: vehicle counting", "Counts and classes vehicles at a junction.", "Rain, night, glare and crowded mixed traffic.", "Good: clear to measure against a hand count."),
+        ("Sport: exercise form", "Counts repetitions and flags poor posture.", "One camera angle hides depth.", "Easiest start from project 1."),
+        ("Security: person in a closed area", "Alerts when someone enters a drawn zone.", "Shadows, animals and weather cause false alarms.", "Good: teaches zones and false alarms."),
+        ("Face recognition of the public", "Names people from their faces.", "Consent, law and wrong matches that harm people.", "Avoid."),
+    ]
+    edge_rows = [
+        ("Factory: reject a part on the line", "Decides in a fraction of a second, beside the machine.", "A fixed time limit on every single item.", "Good: teaches the slowest 5 percent."),
+        ("Farm: crop disease on a phone", "Checks a leaf photo with no signal.", "Field photos differ from training photos.", "Good: phone only."),
+        ("Vehicle: drowsy driver", "Watches eyes and head, and warns in the cab.", "Night, glasses and heat in the vehicle.", "Moderate: test only when parked."),
+        ("Wildlife: animal near a village", "A solar-powered camera warns when a large animal appears.", "Power budget, darkness and rare sightings.", "Hard and worthwhile."),
+        ("Shop: offline voice commands", "Understands a few words without the internet.", "Noise and accents on a very small chip.", "Good: shows edge AI is not only vision."),
+    ]
+    iot_rows = [
+        ("Machine health", "Vibration and temperature warn before a motor fails.", "Failures are rare, so 'normal' must be learned.", "Good: a fan and a cheap sensor will do."),
+        ("Cold chain", "Alerts when a fridge or truck gets too warm.", "Door openings look like faults. Gaps in signal.", "Best first IoT project."),
+        ("Water tank and leaks", "Notices flow at night when none is expected.", "Each building has its own habits.", "Good: simple data, real value."),
+        ("Building energy", "Finds rooms heated or cooled while empty.", "Telling empty from still.", "Good: motion and temperature only."),
+        ("Soil and irrigation", "Waters only when the soil is dry and no rain is due.", "Sensors drift and corrode outdoors.", "Moderate: slow to test."),
+    ]
+    all_rows = [
+        ("Home fall watch", "Camera, sensors and a home computer notice a fall.", "Few false alarms with no video leaving home.", "This track's hard problem."),
+        ("Worker safety on a site", "Cameras check helmets; wearable tags warn near moving machines.", "Dust, distance, and workers feeling watched.", "Hard. Needs a site and consent."),
+        ("Smart level crossing", "Camera and track sensors warn of an obstacle.", "A miss can kill, so it needs formal safety engineering.", "Study only. Never build for real use."),
+        ("Parking guidance", "Bay sensors and cameras show where space is free.", "Occlusion, weather and many cheap devices.", "Good second project: safe and measurable."),
+        ("Cattle health", "Collar sensors and cameras flag an animal that eats or moves less.", "Telling animals apart, and harsh conditions.", "Hard. Needs a willing farm."),
+    ]
+    pic = flow("Choosing a use case: is there an event, can it be checked, what does an error cost, who is watched",
+               [("Name the event", ["One sentence:", "'a queue of five'"], "--butter-wash"), ("Can you check it?", ["Count it by hand", "to know the truth"], "--mint-wash"),
+                ("Cost of an error", ["Miss and false", "alarm, each"], "--peri-wash"), ("Who is watched?", ["Consent, or", "do not build it"], "--rose-wash")])
+    body = page("use-cases/", "Use cases",
+                "The same three skills fit many places. <em>Pick one where you can check the truth yourself.</em>",
+                sec("Choosing", "Four questions first", fig(pic, "If you cannot answer all four, choose a different use case.")),
+                sec("Video analytics", "Turning pictures into facts", table(head, video_rows)),
+                sec("Edge AI", "Deciding near where the data is made", table(head, edge_rows)),
+                sec("IoT AI", "Many small sensors", table(head, iot_rows)),
+                sec("All three together", "Where the skills meet", table(head, all_rows) +
+                    '<p class="ap-fine">These are example ideas to learn from. We have not built them, apart from the small fall-watch reference code, and we make no claim about their market or accuracy.</p>'))
+    return title, desc, body
+
+
 def projects():
     title = "Reference projects: video, edge and IoT AI"
     desc = "Small runnable Python projects with table-driven tests: pose-based fall logic, a speed benchmark, simulated home sensors and a combined scoreboard."
@@ -295,7 +342,7 @@ def hard():
 
 
 def main():
-    for slug, build in (("", start), ("video-analytics/", video), ("edge-ai/", edge), ("iot-ai/", iot),
+    for slug, build in (("", start), ("video-analytics/", video), ("edge-ai/", edge), ("iot-ai/", iot), ("use-cases/", uses),
                         ("projects/", projects), ("hard-problem/", hard)):
         write(OUT / slug if slug else OUT, f"{SITE}{BASE}{slug}", *build())
     with zipfile.ZipFile(OUT / "edge-video-ai-code.zip", "w", zipfile.ZIP_DEFLATED) as z:
