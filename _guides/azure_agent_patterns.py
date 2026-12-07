@@ -50,8 +50,8 @@ CSS = """
 PATTERNS = [
     (1, "managed-prompt-agent", "Managed prompt agent", "Configure it in Foundry. Foundry runs it.", "Foundry", "Direct to Foundry", "Serverless in Foundry",
      "Agent guardrail and model guardrail", "yes", "Documented"),
-    (2, None, "Prompt agent on an open-source model", "Configure it in Foundry. Foundry runs it.", "Foundry", "Direct to Foundry", "Managed compute",
-     "Agent guardrail only. No built-in filtering on the model", "maybe", "Check the model supports agents"),
+    (2, "open-model-prompt-agent", "Prompt agent on an open-source model", "Configure it in Foundry. Foundry runs it.", "Foundry", "As a connected model", "Managed compute",
+     "None from Foundry. Your own checks", "yes", "Documented (connected model)"),
     (3, None, "Prompt agent behind your gateway", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "A Foundry deployment behind the gateway",
      "None from Foundry. Gateway policy instead", "yes", "Documented"),
     (4, None, "Prompt agent on an outside model", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "Another provider",
@@ -89,7 +89,8 @@ CHOICES = [
       ("Your code, hosted by you", "You write and run the agent, for example on Azure Container Apps. Foundry supplies models and tools through the Responses API.")]),
     ("2 · How the agent reaches the model",
      [("Direct to Foundry", "It calls the Foundry project endpoint."),
-      ("Through a gateway", "It calls an AI gateway, which forwards the call. With a prompt agent this is called a connected model."),
+      ("Through a gateway", "It calls an AI gateway, which forwards the call."),
+      ("As a connected model", "A prompt agent only. You add the model to the project as a connection, either behind a gateway or from a deployment such as managed compute."),
       ("Direct to the provider", "Code you run calls another provider's own endpoint.")]),
     ("3 · Where the model runs",
      [("Serverless in Foundry", "Microsoft hosts it. You pay per token or for reserved capacity."),
@@ -144,7 +145,8 @@ RULES = [
     ("You already run an agent elsewhere", "9"),
     ("Many apps or teams share models, with shared limits and logs", "3, 7 or 11"),
     ("The model must stay outside Foundry", "4, 8 or 12"),
-    ("You need an open-source model", "2, 6, 10, 13 or 14"),
+    ("You need an open-source model that Foundry offers serverless", "1"),
+    ("You need an open-source or custom model on dedicated GPUs", "2, 6, 10, 13 or 14"),
     ("An action moves money or changes a record, and a person must approve", "11 or 12"),
     ("The model must run on your own hardware", "16 (preview) or 14"),
 ]
@@ -196,7 +198,7 @@ def svg_pattern1():
 # ---------------------------------------------------------------- the mind map
 MIND = [
     ("How it is built", "--peri-wash", [("Configure in Foundry (prompt agent)", 1), ("Your code, hosted by Foundry", 0), ("Your code, hosted by you", 0)]),
-    ("How it reaches the model", "--mint-wash", [("Direct to Foundry", 1), ("Through an AI gateway", 0), ("Connected model (prompt agent behind a gateway)", 0), ("Direct to the provider", 0)]),
+    ("How it reaches the model", "--mint-wash", [("Direct to Foundry", 1), ("Through an AI gateway", 0), ("Connected model (prompt agents only)", 0), ("Direct to the provider", 0)]),
     ("Where the model runs", "--rose-wash", [("Serverless in Foundry", 1), ("Managed compute (open source)", 0), ("Another provider", 0), ("A model you host", 0), ("Azure Local (preview)", 0)]),
     ("Safety checks", "--butter-wash", [("Agent guardrail G1 to G4", 1), ("Model guardrail M", 1), ("Gateway policy W", 0), ("Egress control E", 0), ("Your own code C", 0)]),
     ("Tools", "--lilac-wash", [("Search, code interpreter, web", 1), ("MCP servers", 0), ("OpenAPI and Azure Functions", 0), ("Other agents (A2A)", 0), ("Your own functions", 0)]),
@@ -301,7 +303,7 @@ def main_page():
 <p class="thesis">There is no single way to build and run an agent on Azure. There are <em>three separate choices</em>: how the agent is built and who runs it, how it reaches the model, and where the model runs. They combine into <b>sixteen sensible patterns</b>. This page lists them all. <b>Start at pattern 1.</b> Move to another only when a real need forces you.</p></div>
 
 <div class="ap-note"><p><b>How to use this page.</b> Read the three choices. Find your agent's shape in the examples table. It names the pattern to go for. Then open that pattern's page for when to use it, when not to, and its limits.</p>
-<p>Only pattern 1 has a full page so far. The rest are listed, and their pages will follow in order.</p></div>
+<p>Patterns 1 and 2 have full pages so far. The rest are listed, and their pages will follow in order.</p></div>
 
 <section><p class="eyebrow">The map</p><h2>Everything on one picture</h2>
 <figure class="ap-fig">{mindmap_svg()}<figcaption>Six branches. Pick one option from each of the first three to get a pattern. The last three are what you add around it. <b>Green outline = the path of pattern 1</b>, the simplest pattern.</figcaption></figure></section>
@@ -310,7 +312,7 @@ def main_page():
 {table_choices()}</section>
 
 <section><p class="eyebrow">All the patterns</p><h2>The sixteen patterns</h2>
-<p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
+<p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. A prompt agent also reaches a managed compute model as a connected model, even though that model is inside Foundry. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
 {table_patterns()}
 <p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p></section>
 
@@ -332,6 +334,7 @@ def main_page():
 
 <section><p class="eyebrow">Related pages</p><h2>Read next</h2>
 <ul><li><a href="{BASE}managed-prompt-agent/">Pattern 1: Managed prompt agent</a></li>
+<li><a href="{BASE}open-model-prompt-agent/">Pattern 2: Prompt agent on an open-source model</a></li>
 <li><a href="/learn/ai-gateways/">AI gateways: which one to use</a></li>
 <li><a href="/learn/agent-guardrails/">Agent guardrails</a></li>
 <li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li>
@@ -484,7 +487,7 @@ def pattern1_page():
         ("The model must sit behind your gateway", "Pattern 3, or pattern 4 for an outside model. Foundry guardrails stop applying."),
         ("An action moves money and a person must approve", "Pattern 11 or 12: your own loop, with a gateway"),
         ("You already run the agent elsewhere", "Pattern 9: own agent calling Foundry"),
-        ("You need an open-source model", "Pattern 2, or patterns 6 and 10"),
+        ("You need an open-source or custom model on dedicated GPUs", "Pattern 2, or patterns 6 and 10"),
     ]
     ntab = "".join(f"<tr><td>{e(a)}</td><td><b>{e(b)}</b></td></tr>" for a, b in nxt)
 
@@ -640,7 +643,193 @@ Features marked preview may change. Product names belong to their owners.</p></s
     return title, desc, body
 
 
-PAGES = {"managed-prompt-agent": pattern1_page}
+# ---------------------------------------------------------------- pattern 2
+def svg_pattern2():
+    def box(x, y, w, h, fill, title, lines):
+        s = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="var({fill})" stroke="#1F1F1F" stroke-width="1.5"/>'
+        s += f'<text x="{x+14}" y="{y+26}" font-weight="700" font-size="15">{title}</text>'
+        for i, ln in enumerate(lines):
+            s += f'<text x="{x+14}" y="{y+48+i*19}" font-size="13.5" fill="#3D3D3D">{ln}</text>'
+        return s
+
+    def arrow(x1, y1, x2, y2):
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#555" stroke-width="1.8" marker-end="url(#ah2)"/>'
+
+    def dot(cx, cy, txt):
+        return (f'<circle cx="{cx}" cy="{cy}" r="13" fill="#FFD98A" stroke="#1F1F1F" stroke-width="1.3"/>'
+                f'<text x="{cx}" y="{cy+4.5}" text-anchor="middle" font-size="11.5" font-weight="700">{txt}</text>')
+
+    s = ('<svg viewBox="0 0 920 320" role="img" aria-label="A prompt agent on an open-source model: your app does the safety checks and calls '
+         'the Foundry agent. The agent reaches the model on managed compute through a connection, and calls tools.">'
+         '<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
+         '<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>'
+         '<g font-family="DM Sans, Arial, sans-serif" fill="#1F1F1F">')
+    s += box(15, 95, 175, 125, "--butter-wash", "Your app", ["Signed in with Entra ID", "Checks what goes in", "and what comes out"])
+    s += '<rect x="215" y="15" width="690" height="290" rx="16" fill="var(--sky-wash)" stroke="#1F1F1F" stroke-width="1.8"/>'
+    s += '<text x="235" y="42" font-weight="700" font-size="15">Foundry (Microsoft runs it)</text>'
+    s += box(240, 60, 240, 225, "--paper", "Prompt agent", ["Instructions", "A connected model", "Tools it may call", "", "No Foundry guardrail", "on this agent"])
+    s += box(615, 55, 270, 105, "--paper", "Managed compute", ["An open-source model on GPUs", "Billed per GPU hour", "No content filter"])
+    s += box(615, 185, 270, 100, "--paper", "Tools", ["File search, code interpreter,", "web search, AI Search, MCP,", "OpenAPI, Azure Functions"])
+    s += arrow(190, 140, 240, 140) + arrow(240, 175, 190, 175)
+    s += arrow(480, 100, 615, 100) + arrow(615, 130, 480, 130)
+    s += arrow(480, 220, 615, 220) + arrow(615, 255, 480, 255)
+    s += '<text x="548" y="90" text-anchor="middle" font-size="12.5" font-weight="700">connection</text>'
+    s += dot(212, 140, "C1") + dot(212, 175, "C2") + dot(548, 237, "T")
+    s += '</g></svg>'
+    return s
+
+
+def table(head, rows):
+    ths = "".join(f"<th>{h}</th>" for h in head)
+    body = "".join("<tr>" + f"<td><b>{e(r[0])}</b></td>" + "".join(f"<td>{e(c)}</td>" for c in r[1:]) + "</tr>" for r in rows)
+    return f'<div class="ap-table"><table><thead><tr>{ths}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def pattern2_page():
+    title = "Pattern 2: Prompt agent on an open-source model"
+    desc = "Run an Azure Foundry prompt agent on an open-source model on managed compute: how it connects, what you lose, the safety checks you must add, and what the GPUs cost."
+
+    decisions = [
+        ("How you develop it", "You configure it, as in pattern 1. No agent code.", "Foundry Agent Service"),
+        ("Which models", "Models from the Hugging Face collection in the Foundry catalog, such as Qwen, NVIDIA Nemotron, and selected Meta and Mistral models. Gated models are not available.", "Foundry model catalog"),
+        ("Where the model runs", "On GPUs that Foundry manages: A100, H100, H200 or MI300X. Global, or Data Zone for the US or EU.", "Foundry managed compute"),
+        ("How the agent reaches the model", "As a connected model. You add the deployment as a connection, and the agent names it as connection-name/model-name.", "Foundry connections"),
+        ("What the model must offer", "A chat completions interface. For an agent with tools it must also call tools well, so test that first.", "Deployment template"),
+        ("Who owns the loop", "Foundry. You cannot add steps between tool calls.", "Foundry Agent Service"),
+        ("Which tools work", "Function calling, code interpreter, file search, web search, Azure AI Search, MCP, OpenAPI, Azure Functions, browser automation and agent-to-agent.", "Foundry tools"),
+        ("Safety checks", "None from Foundry. You add your own.", "Azure AI Content Safety, called by you"),
+        ("What you pay", "GPU hours for as long as the deployment runs, plus tools, your app and logs. No charge per token for this model.", "Azure meters"),
+    ]
+
+    steps = [
+        "Check you really need it. If the model you want is offered serverless in Foundry, use pattern 1.",
+        "Request managed compute quota. It is counted in GPUs and is separate from virtual machine quota.",
+        "In the model catalog, filter to Hugging Face and managed compute. Check the model's licence.",
+        "Deploy it with one instance. Pick the deployment template and accelerator. It typically takes 10 to 15 minutes.",
+        "Add the deployment to your project as a model connection, signed in with Microsoft Entra ID or a key.",
+        "Create the prompt agent and choose the connected model. Test a plain question, then each tool.",
+        "Add safety checks in your app, then run evaluations and red teaming.",
+        "Set a budget alert, and delete test deployments when you finish. The meter runs until you do.",
+    ]
+    stl = "".join(f"<li>{e(x)}</li>" for x in steps)
+
+    lost = [
+        ("Foundry guardrails", "Not supported for connected models. Managed compute also has no content filter of its own."),
+        ("Foundry IQ knowledge bases", "Not supported. The Azure AI Search tool still works, and so does file search."),
+        ("Agent memory", "Not supported."),
+        ("Agent optimisation and synthetic data generation", "Not supported."),
+        ("Some tools", "Grounding with Bing, image generation and computer use are not supported with a connected model."),
+        ("Paying only for what you use", "A quiet night costs the same as a busy day."),
+    ]
+
+    guard = [
+        ("Harmful content and prompt attacks in the question", "C1: your app, before it calls the agent", "Azure AI Content Safety, including Prompt Shields. You call it and you decide what to block."),
+        ("The answer", "C2: your app, before the user sees it", "Azure AI Content Safety. Streaming needs care, because text arrives before you have checked all of it."),
+        ("What the agent sends to a tool, and what comes back", "T: the tool's own code", "Your app does not sit between the agent and its tools. Put the checks in the service or MCP server the tool calls."),
+        ("Money limits and permissions", "T: the tool's own code", "A prompt cannot enforce a limit."),
+        ("Personal data", "Your app, before the agent", "Azure AI Language PII detection, or an open-source detector."),
+        ("Whether the model itself is safe enough", "Before release", "Microsoft does not test or evaluate Hugging Face models. Run your own evaluations and red teaming."),
+        ("People calling the agent without your app", "Roles", "A direct caller skips C1 and C2. Give the right to call the agent to your app's identity only."),
+    ]
+
+    # ---- cost (Azure retail price list, 7 Dec 2026, USD, Global managed compute)
+    INR, HOURS = 88, 730
+    gpus = [("A100 80 GB", 3.95), ("H100 80 GB", 7.91), ("MI300X 192 GB", 7.91), ("H200 141 GB", 9.10)]
+    per_conv = 4 * 3500 / 1e6 * 0.40 + 4 * 400 / 1e6 * 1.60      # GPT-4.1 mini, same conversation as pattern 1
+    a100 = gpus[0][1] * HOURS
+
+    def month(x):
+        return f"${x:,.0f}, about ₹{x * INR / 100000:.1f} lakh"
+
+    cost = [(n, f"${r:.2f}", month(r * HOURS), month(r * HOURS * 2), f"about {round(r * HOURS / per_conv, -3):,.0f}") for n, r in gpus]
+
+    # example, verdict (use / care / avoid), why, what to do
+    examples = [
+        ("An assistant on your own fine-tuned or custom-weight model", "use", "Your model is not sold per token, and you still want Foundry to run the agent.", "Check the weights can be deployed on managed compute. Add your own safety checks."),
+        ("A specialist open model for one language or domain", "use", "The serverless models do not do the job well, and your tests show the open model does.", "Keep the comparison results. Recheck when new serverless models arrive."),
+        ("An internal document assistant with heavy, steady traffic", "care", "The GPU bill is flat, so heavy use can make it cheaper than tokens. That depends on how many requests one GPU serves.", "Load test first, then compare with a serverless model on your real volume."),
+        ("A public chat on a website", "care", "There are no Foundry guardrails, and anyone can reach your page.", "Only with input and output checks, rate limits and red teaming in place."),
+        ("A staff assistant with 1,000 conversations a month", "avoid", f"One A100 costs about ${a100:,.0f} a month. The same tokens on GPT-4.1 mini cost about ${per_conv * 1000:.0f}.", "Use pattern 1."),
+        ("An open model that Foundry already sells serverless", "avoid", "You would pay for GPUs and lose guardrails for no gain.", "Use pattern 1 and pick that model, after checking which tools it supports."),
+        ("A product that must use platform guardrails", "avoid", "Foundry guardrails cannot be attached.", "Use pattern 1."),
+        ("An agent that moves money", "avoid", "Foundry owns the loop, and there are no platform checks.", "Pattern 13: your own governed agent with the model on managed compute."),
+    ]
+    verdict = {"use": ("yes", "Use it"), "care": ("maybe", "Use it, with care"), "avoid": ("no", "Avoid it")}
+    etab = "".join(f"<tr><td><b>{e(a)}</b></td><td>{pill(*verdict[b])}</td><td>{e(c)}</td><td>{e(d)}</td></tr>" for a, b, c, d in examples)
+
+    nxt = [
+        ("The model you want is sold serverless in Foundry", "Pattern 1"),
+        ("You need your own loop or framework, and Foundry should run it", "Pattern 6"),
+        ("You already run the agent, and only need the model", "Pattern 10"),
+        ("Several teams share the model, with limits and logs", "Pattern 13: your own agent behind a gateway"),
+        ("You must control the GPUs and the serving software", "Pattern 14: your own GPUs"),
+    ]
+
+    body = f"""<main class="wrap">
+<div class="hero"><p class="eyebrow">AI Engineering · <a href="{BASE}">agent patterns on Azure</a> · pattern 2</p><h1>Pattern 2: Prompt agent on an open-source model</h1>
+<p class="thesis">The agent is still <em>configuration, not code</em>. What changes is the model: an open-source model on GPUs that Foundry manages. That one change costs you the platform guardrails and turns a per-token bill into an hourly one.</p></div>
+
+<div class="ap-note"><p><b>In short.</b> Deploy the model on managed compute, add it to your project as a connected model, and build the agent as usual. Choose this only when you need a model you cannot get serverless, and you are ready to build the safety checks yourself.</p>
+<p><b>An open-source model does not always mean this pattern.</b> Foundry offers some open models without your own GPUs, such as Llama 3.3 70B and gpt-oss-120b. Using one of those is pattern 1.</p></div>
+
+<section><p class="eyebrow">The picture</p><h2>How it fits together</h2>
+<figure class="ap-fig">{svg_pattern2()}<figcaption>Your app calls the agent. The agent reaches the model through a connection. Amber markers are checks <b>you</b> build: <b>C1</b> on the way in, <b>C2</b> on the way out, <b>T</b> inside the tools.</figcaption></figure></section>
+
+<section><p class="eyebrow">The decisions</p><h2>Every question, answered for this pattern</h2>
+{table(["Question", "Answer", "Azure service"], decisions)}</section>
+
+<section><p class="eyebrow">How you build it</p><h2>Eight steps</h2><ol class="ap-steps">{stl}</ol></section>
+
+<section><p class="eyebrow">Compared with pattern 1</p><h2>What you give up</h2>
+{table(["You lose", "What it means"], lost)}</section>
+
+<section><p class="eyebrow">Safety checks</p><h2>What you have to build</h2>
+{table(["Need", "Where it sits", "How to do it"], guard)}
+<p class="ap-fine">Microsoft states that Foundry guardrails and content filtering do not apply here. Where to put your own checks is design advice.</p></section>
+
+<section><p class="eyebrow">Examples</p><h2>Use it, or not</h2>
+<div class="ap-table"><table><thead><tr><th>Example</th><th>Pattern 2?</th><th>Why</th><th>What to do</th></tr></thead><tbody>{etab}</tbody></table></div></section>
+
+<section><p class="eyebrow">Two scenarios</p><h2>One that fits, one that does not</h2>
+<div class="ap-cols">
+<div class="ap-box ap-use"><h3>Fits: a plant-maintenance helper on a custom model</h3>
+<p>A company has tuned an open model on its own maintenance language. Technicians ask it questions all day. It reads manuals and changes nothing.</p>
+<ul><li>The model is not sold per token, so you serve it on GPUs.</li><li>File search or Azure AI Search holds the manuals.</li><li>A small web app does the content checks and is the only caller of the agent.</li></ul>
+<p><b>Verdict:</b> pattern 2 fits.</p></div>
+<div class="ap-box ap-avoid"><h3>Does not fit: a policy assistant, to save on tokens</h3>
+<p>A small team wants the staff policy assistant from pattern 1 and picks an open model because it is free to download.</p>
+<ul><li>The model is free. The GPU is not.</li><li>One A100 running all month is about ${a100:,.0f}.</li><li>Guardrails and Foundry IQ are lost as well.</li></ul>
+<p><b>Verdict:</b> stay on <a href="{BASE}managed-prompt-agent/">pattern 1</a>.</p></div></div></section>
+
+<section id="cost"><p class="eyebrow">Cost</p><h2>What the GPUs cost</h2>
+<p>You pay for <b>accelerators per instance × instances × hours × the hourly rate</b>. The table assumes a model that fits on one accelerator. A larger model, or a longer context, can need two or more.</p>
+{table(["Accelerator", "Per hour", "One instance, a month", "Two instances, a month", "GPT-4.1 mini conversations for the price of one instance"], cost)}
+<p>The last column is the monthly traffic at which pattern 1 with GPT-4.1 mini would cost as much as one always-on instance. A conversation here is the same as on the pattern 1 page: 4 turns, each with about 3,500 input and 400 output tokens. <b>It says nothing about whether one GPU can serve that traffic.</b> Load test your own model to find out.</p>
+<p class="ap-fine">Global managed compute, USD, 730 hours a month, from the public Azure retail price list on 7 December 2026. Data Zone costs more. Rupee figures use about ₹88 per dollar. Tools, your web app, logs, content checks and engineering time are extra. Prices change.</p>
+<div class="ap-box"><ul>
+<li><b>One instance is for testing.</b> Microsoft suggests two or more for production, which doubles the bill.</li>
+<li><b>Delete what you are not using.</b> Deleting a deployment stops its billing.</li>
+<li><b>More to own than pattern 1:</b> choosing and testing the model, sizing it, building the safety checks and handling upgrades.</li></ul></div></section>
+
+<section><p class="eyebrow">When it is the wrong choice</p><h2>Where to go instead</h2>
+{table(["If this is true", "Go to"], nxt)}
+<p><a href="{BASE}">See all sixteen patterns</a>.</p></section>
+
+<section><p class="eyebrow">Sources</p>
+<p class="ap-fine">Checked against Microsoft Learn on 7 December 2026:
+<a href="https://learn.microsoft.com/azure/foundry/concepts/managed-compute-overview">Managed compute</a>,
+<a href="https://learn.microsoft.com/azure/foundry/how-to/deploy-models-managed">Deploy with managed compute</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/connected-models">Connect models to Agent Service</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway">Bring your own model</a>,
+<a href="https://learn.microsoft.com/azure/foundry/foundry-models/how-to/hugging-face-models">Hugging Face models</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions">Agent limits and supported models</a>.
+This page is based on the documentation, not on a deployment of our own. Product names belong to their owners.</p></section>
+</main>
+"""
+    return title, desc, body
+
+
+PAGES = {"managed-prompt-agent": pattern1_page, "open-model-prompt-agent": pattern2_page}
 
 
 # ---------------------------------------------------------------- writing

@@ -170,6 +170,7 @@ SECTIONS = [
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
             ("Pattern 1: Managed prompt agent", "/learn/azure-agent-patterns/managed-prompt-agent/"),
+            ("Pattern 2: Prompt agent on an open-source model", "/learn/azure-agent-patterns/open-model-prompt-agent/"),
             ("Frontier AI roadmaps: four roles", "/learn/frontier-ai-roadmaps/"),
             ("Simulator: Claude API", "/learn/llm-api-sim/"),
         ]),
