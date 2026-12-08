@@ -66,14 +66,15 @@ THINKING = [
     ("Fail fast", "Fail fast", "Riskiest first?", "/how-we-work/talks/test-before-you-build/"),
     ("Agile", "Agile", "What can we show?", None),
     ("Articulation", "Articulation", "Can they act on it?", "/how-we-work/talks/effective-communicator/"),
+    ("Hold the room", "Hold the room", "Calm, clear, decided?", None),
 ]
 
 
 def thinking_band(y):
-    """The seven thinking skills as two rows of large chips, 166 high."""
+    """The eight thinking skills as two rows of large chips, 166 high."""
     b = text(500, y + 24, "THINKING", 24)
     for i, (_, short, _, _) in enumerate(THINKING):
-        x, row = (10 + i * 247, y + 38) if i < 4 else (133 + (i - 4) * 247, y + 104)
+        x, row = 10 + (i % 4) * 247, y + 38 + (i // 4) * 66
         b += box(x, row, 238, 60, BUTTER, [short], 23)
     return b
 
@@ -84,7 +85,7 @@ def d_thinking():
         y = 6 + i * 90
         b += box(6, y, 470, 78, BUTTER, [name], 27) + box(524, y, 470, 78, "#fff", [question], 27)
         b += arrow(f"M480,{y + 39} H518")
-    return svg(636, "Thinking group: " + "; ".join(f"{n}: {q}" for n, _, q, _ in THINKING) + ".", b)
+    return svg(len(THINKING) * 90 + 6, "Thinking group: " + "; ".join(f"{n}: {q}" for n, _, q, _ in THINKING) + ".", b)
 
 
 
@@ -204,7 +205,7 @@ def d_dots():
     b += box(180, 772, 640, 80, BLUE, ["Reusable product"], 28)
     b += arrow("M176,812 H4 V46 H254", True)
     return svg(858, "A problem leads to you, between upstream and downstream. Domain, design, test, ops, cost and security are "
-               "co-owned. Seven thinking skills support you. The result must be in use and becomes reusable product.", b)
+               "co-owned. Eight thinking skills support you. The result must be in use and becomes reusable product.", b)
 
 
 def d_silo():
