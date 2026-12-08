@@ -1,24 +1,38 @@
-"""Table-driven checks for team_talks.py.   python3 _guides/test_team_talks.py"""
+"""Table-driven checks for team_talks.py.   python3 _guides/test_team_talks.py [talk numbers]"""
 import re
 import unittest
 import xml.dom.minidom
-from pathlib import Path
 
 import team_talks as T
 
 PAGES = T.all_pages()
-DRAWINGS = [T.d_two_paths, T.d_bridge, T.d_praise, T.d_pile, T.d_sunk, T.d_job, T.d_risks, T.d_ladder]
-# Words that must never appear on a page. Private words live in a file outside this public repository.
-PRIVATE = Path.home() / ".team-talks-private-names"
-FORBIDDEN = ["Octave", "JKH", "DataAgents."] + (PRIVATE.read_text().split() if PRIVATE.exists() else [])
+# Words that must never appear on a page. Speaker names are not stored anywhere.
+FORBIDDEN = ["Octave", "JKH", "DataAgents."]
+
+
+def drawings():
+    for n, t in T.CONTENT.items():
+        for s in t["sections"]:
+            if s.get("draw"):
+                yield n, s["draw"]
+        if t.get("steps_draw"):
+            yield n, t["steps_draw"][0]
+        for trap in t["traps"]:
+            yield n, trap[1]
 
 
 class TeamTalks(unittest.TestCase):
     def test_drawings_are_well_formed_and_described(self):
-        for draw in DRAWINGS:
-            with self.subTest(draw.__name__):
+        for n, draw in drawings():
+            with self.subTest(talk=n, draw=draw.__name__):
                 root = xml.dom.minidom.parseString(draw()).documentElement
                 self.assertTrue(root.getAttribute("aria-label"))
+
+    def test_each_talk_has_pictured_traps_and_a_plan(self):
+        for n, t in T.CONTENT.items():
+            with self.subTest(talk=n):
+                self.assertGreaterEqual(len(t["traps"]), 3)
+                self.assertTrue(t["action"] and t["plan"] and t["steps"] and t["free"])
 
     def test_no_private_names_in_page_content(self):
         for path, html in PAGES.items():
@@ -33,13 +47,12 @@ class TeamTalks(unittest.TestCase):
                 with self.subTest(path=path, href=href):
                     self.assertIn(href, PAGES)
 
-    def test_every_ready_talk_has_a_page_and_books_link_both_ways(self):
-        ready = {slug for _, talks in T.TALKS for *_, slug in talks if slug}
-        self.assertEqual(ready, set(T.PAGES))
-        for slug in T.BOOKS:
+    def test_books_link_both_ways(self):
+        for slug, b in T.BOOKS.items():
+            talk_path = f"{T.BASE}{T.CONTENT[b['talk']]['slug']}/"
             with self.subTest(slug):
-                self.assertIn(T.book_url(slug), PAGES[f"{T.BASE}product-thinking/"])
-                self.assertIn(f'href="{T.BASE}product-thinking/"', PAGES[T.book_url(slug)])
+                self.assertIn(T.book_url(slug), PAGES[talk_path])
+                self.assertIn(f'href="{talk_path}"', PAGES[T.book_url(slug)])
 
 
 if __name__ == "__main__":
