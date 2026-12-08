@@ -319,6 +319,7 @@ def page():
 <p class="eyebrow" style="margin-top:22px">Forward deployed engineering · start here · one page</p>
 <h1>{E(TITLE)}</h1>
 <p class="lede">A forward deployed engineer sits with a customer, finds the real problem and ships a working, evaluated, costed system in the customer's own environment, then hands it over. For data and AI that means being part data engineer, part AI engineer, part software engineer, and part technical anchor, business analyst and delivery lead. This page is the map: our recommended roadmap, and a way into every guide on the site.</p>
+<p><b>New:</b> <a href="/forward-deployed/t-shape/">what changed and the FDE T</a> · <a href="/forward-deployed/training/">training in 12 weeks, with a page for each stream</a></p>
 <div class="fd">
 <div class="jump"><b style="font-size:14px">Jump to a track:</b> {jump}</div>
 
