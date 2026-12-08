@@ -233,6 +233,7 @@ SECTIONS = [
             ("Layout: catalogs and schemas", "/learn/data-systems/platform/layout/"),
             ("Environments and CI/CD", "/learn/data-systems/platform/environments/"),
             ("Cost and FinOps", "/learn/data-systems/platform/cost/"),
+            ("Cost best practices", "/learn/data-platform-cost-best-practices/"),
             ("Test architecture for data", "/learn/data-platform-architecture/testing/"),
             ("Test strategy in practice", "/learn/data-platform-architecture/test-strategy/"),
         ], "cap"),

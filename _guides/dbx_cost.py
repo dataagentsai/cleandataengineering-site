@@ -194,7 +194,8 @@ def cost_page():
         ("measure", "Measuring it", f"""<p class="eyebrow">Evidence</p><h2>From estimate to evidence</h2>
 <p>Estimate first with the <a href="{CALC}">calculator</a>. Once the platform runs, the truth is in Databricks' own billing tables: <code>system.billing.usage</code> (what ran, how many DBUs, with its tags) and <code>system.billing.list_prices</code> (the price of each product). Join them, group by the product, hop, team and environment tags, and you have both views. Add the AWS bill for EC2, S3 and network, split by the same tags.</p>"""),
     ]
-    nxt = f"""<p><b>Try it:</b> <a href="{CALC}">the Databricks data platform cost calculator</a>, per hop and end to end, with streaming and hidden costs.</p>
+    nxt = f"""<p><b>Short answer:</b> <a href="/learn/data-platform-cost-best-practices/">Data platform cost best practices</a>: workload, compute, data model, query plan and hidden costs on one page.</p>
+<p><b>Try it:</b> <a href="{CALC}">the Databricks data platform cost calculator</a>, per hop and end to end, with streaming and hidden costs.</p>
 <p><b>Read more:</b> <a href="/writing/databricks-cost-leaks/">Your Databricks bill has a leak</a> and <a href="/writing/cluster-never-scales-down/">Your cluster scales up and never comes back down</a> (blog).</p>"""
     return dp.concern_page("cost", "X10", "Cost & FinOps: end to end and per hop",
                            "Every dollar has an owner and a budget, end to end and per hop, and the hidden costs are counted before they surprise anyone.",
