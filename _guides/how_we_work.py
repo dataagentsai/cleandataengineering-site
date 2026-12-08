@@ -32,6 +32,7 @@ SECTIONS = [
         ("A data project in one picture", "/how-we-work/data-essentials/picture/", "The non-technical map from source to dashboard."),
     ], [], ""),
     ("thinking", "Thinking principles", "How we decide: the habits behind every design on this site.", [
+        ("Team talks", "/how-we-work/talks/", "Short talks a team gives to itself: learn, think, build and lead, with pictures, traps and book summaries."),
         ("Questions first, then design", "/learn/data-systems/", "Every page here starts from the questions to chase, then the decisions; the Data systems pages show the pattern."),
         ("Learn to learn", "/how-we-work/learn-to-learn/", "Eleven principles, one picture each: how to keep up with technology and make it stay."),
         ("Thinking frameworks", "/how-we-work/thinking-frameworks/", "Eight questions for any data decision, one picture each, on one worked example."),
