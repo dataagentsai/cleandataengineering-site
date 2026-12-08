@@ -2,14 +2,15 @@
 import re
 import unittest
 import xml.dom.minidom
+from pathlib import Path
 
 import team_talks as T
 
 PAGES = T.all_pages()
 DRAWINGS = [T.d_two_paths, T.d_bridge, T.d_praise, T.d_pile, T.d_sunk, T.d_job, T.d_risks, T.d_ladder]
-# Speaker names are private and the owner's employers are never named on this site.
-FORBIDDEN = ["Nimesh", "Chathuni", "Suchitha", "Danuka", "Banula", "Rasmi", "Chathruka", "Gavissna", "Yusuf",
-             "Leasania", "Sachanee", "Devin", "Octave", "JKH", "DataAgents."]
+# Words that must never appear on a page. Private words live in a file outside this public repository.
+PRIVATE = Path.home() / ".team-talks-private-names"
+FORBIDDEN = ["Octave", "JKH", "DataAgents."] + (PRIVATE.read_text().split() if PRIVATE.exists() else [])
 
 
 class TeamTalks(unittest.TestCase):
