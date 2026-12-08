@@ -43,7 +43,7 @@ ROLE_KIDS = {
                          ("Practice and simulators", "/data-engineering/#tools"), ("Projects to join", "/projects/?subject=data")],
     "ai-engineering": [("Learning path", "/paths/ai-engineering/"), ("Simulator: Agent Harness", "/learn/agent-harness-sim/"),
                        ("Vertical agents", "/ai-engineering/vertical-agents/"), ("Projects to join", "/projects/?subject=ai")],
-    "forward-deployed": [("Start here: the roadmap", "/forward-deployed/"), ("The FDE T", "/forward-deployed/t-shape/"), ("Training: 12 weeks", "/forward-deployed/training/"), ("Learning path", "/paths/forward-deployed/")],
+    "forward-deployed": [("Start here: the roadmap", "/forward-deployed/"), ("The FDE T", "/forward-deployed/t-shape/"), ("Training: 12 weeks", "/forward-deployed/training/"), ("What the industry says", "/forward-deployed/industry/"), ("Learning path", "/paths/forward-deployed/")],
     "llm-engineering": [("Learning path", "/paths/llm-engineering/"), ("Frontier AI roadmaps", "/learn/frontier-ai-roadmaps/"), ("Simulator: Claude API", "/learn/llm-api-sim/"),
                         ("Projects to join", "/projects/?subject=llm")],
 }

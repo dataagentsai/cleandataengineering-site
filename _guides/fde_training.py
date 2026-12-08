@@ -136,8 +136,8 @@ def summary():
     core = C.table(["Week", "Theme", "Core points"], [(w, theme, "; ".join(points)) for w, theme, points in CORE_WEEKS])
     body = f"""<p class="eyebrow" style="margin-top:22px">Forward deployed engineering · training · executive summary</p>
 <h1>FDE training in 12 weeks</h1>
-<p class="lede">One common core, one stream of depth, one shared case. Planned as part-time learning of about 8 to 10 hours a week. The weeks are a proposal to adjust to the group, not a tested standard.</p>
-<p>Start with <a href="{F.URL_PATH}">what changed and the FDE T</a>.</p>
+<p class="lede">One common core, one stream of depth, one shared case. Planned as part-time learning of about 8 to 10 hours a week. It is a start towards the role, not a finished FDE: employers usually ask for some years of experience. The weeks are a proposal to adjust to the group.</p>
+<p>Start with <a href="{F.URL_PATH}">what changed and the FDE T</a>, then see <a href="/forward-deployed/industry/">what the industry says</a>.</p>
 <div class="tf">
 {F.section("subjects", "How many weeks on what", fig(d_subjects(), "Software and AI engineering get two weeks each, and run through the streams too."))}
 {F.section("weeks", "Week by week", fig(d_weeks(), "Pass the entry check and skip weeks 1 and 2, which makes it 10 weeks."))}

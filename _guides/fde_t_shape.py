@@ -313,7 +313,7 @@ DERISK = [
 CORE = [
     "The role and its limits", "Discovery, including the customer's domain", "Scoping and stakeholders", "Data and system access",
     "End-to-end view: upstream, downstream and integration", "Design, build and test to production", "AI engineering building blocks",
-    "Co-own operations, cost and security", "Proof of value", "Handover and exit", "Feeding lessons back to the product",
+    "Co-own operations, cost and security", "Evaluation and proof of value", "Handover and exit", "Feeding lessons back to the product",
 ]
 
 SOURCES = [
@@ -348,7 +348,7 @@ def body():
     return f"""<p class="eyebrow" style="margin-top:22px">Forward deployed engineering · our view</p>
 <h1>{E(TITLE)}</h1>
 <p class="lede">Depth in one craft. Breadth across the rest. Ownership of the result.</p>
-<p><b>Next:</b> <a href="/forward-deployed/training/">training, week by week</a></p>
+<p><b>Next:</b> <a href="/forward-deployed/training/">training, week by week</a> · <a href="/forward-deployed/industry/">what the industry says</a></p>
 <div class="tf">
 {section("changed", "What changed", fig(d_changed(), "Agile started it. One person now holds it all, at the customer."))}
 {section("this", "This, not this", fig(d_this_not(), "The same job, done two ways."))}
