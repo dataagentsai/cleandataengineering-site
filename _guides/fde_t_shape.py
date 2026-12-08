@@ -180,6 +180,17 @@ def d_this_not():
     return svg(792, "This, not this: " + "; ".join(f"{a}, not {n}" for a, n in THIS_NOT) + ".", b)
 
 
+def d_lead():
+    b = text(500, 36, "Everyone is both", 30)
+    b += box(6, 58, 400, 120, MINT, ["LEAD"], 38) + box(594, 58, 400, 120, BLUE, ["FOLLOW"], 38)
+    b += arrow("M414,92 H586") + arrow("M586,146 H414")
+    for i, (t, fill) in enumerate([("Others first", BUTTER), ("Leaders make leaders", LAV), ("A positive culture of learning and growth", ROSE)]):
+        y = 214 + i * 112
+        b += box(6, y, 988, 94, fill, [t], 32)
+    return svg(534, "Everyone is both a leader and a follower: sometimes I lead, sometimes I follow. Others first. Leaders make "
+               "leaders. A positive culture of learning and growth.", b)
+
+
 def d_dots():
     b = box(260, 6, 480, 80, BUTTER, ["Problem"], 30) + arrow("M500,90 V122")
     b += box(6, 130, 270, 120, "#fff", ["Upstream"], 28) + box(340, 130, 320, 120, MINT, ["YOU"], 34)
@@ -341,6 +352,7 @@ def body():
 {section("dots", "Connect the dots", fig(d_dots(), "One flow, one owner of the result."))}
 {section("box", "From a box to the whole picture", fig(d_silo(), "Others still go deeper. You carry their questions.") + folded("What we say differently", C.table(["In a box", "Co-owning"], SHIFT)))}
 {section("thinking", "The thinking group", fig(d_thinking(), "How every role thinks, whatever its craft.") + f"<p>Read more: {learn}</p>")}
+{section("lead", "Everyone leads, everyone follows", fig(d_lead(), "Sometimes I lead, sometimes I follow."))}
 {section("formula", "Each role in one line", fig(d_formula([r[0] for r in ROLES]), "Run-ready: operations, cost, security, quality, performance."))}
 {section("t", "One T for each role", f"<p>{jump}</p>{ts}")}
 {section("systems", "Systems you touch", fig(d_systems(), "Surprises live at the joins."))}

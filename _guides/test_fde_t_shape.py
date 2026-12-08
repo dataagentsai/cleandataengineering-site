@@ -6,7 +6,7 @@ import xml.dom.minidom
 import fde_t_shape as F
 
 PAGE = F.page()
-DRAWINGS = [("changed", F.d_changed()), ("formula", F.d_formula(list(F.SHORT))), ("thinking", F.d_thinking()), ("this", F.d_this_not()), ("dots", F.d_dots()), ("silo", F.d_silo()), ("systems", F.d_systems()), ("lifecycle", F.d_dlc())] + [
+DRAWINGS = [("changed", F.d_changed()), ("formula", F.d_formula(list(F.SHORT))), ("thinking", F.d_thinking()), ("this", F.d_this_not()), ("lead", F.d_lead()), ("dots", F.d_dots()), ("silo", F.d_silo()), ("systems", F.d_systems()), ("lifecycle", F.d_dlc())] + [
     (slug, F.d_t(name, depth, breadth, up, down)) for slug, name, _, depth, breadth, up, down in F.ROLES]
 
 
