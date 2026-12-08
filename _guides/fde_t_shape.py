@@ -187,8 +187,10 @@ def d_lead():
     for i, (t, fill) in enumerate([("Others first", BUTTER), ("Leaders make leaders", LAV), ("A positive culture of learning and growth", ROSE)]):
         y = 214 + i * 112
         b += box(6, y, 988, 94, fill, [t], 32)
-    return svg(534, "Everyone is both a leader and a follower: sometimes I lead, sometimes I follow. Others first. Leaders make "
-               "leaders. A positive culture of learning and growth.", b)
+    b += arrow("M500,534 V568")
+    b += box(6, 576, 988, 190, MINT, ["", ""], 20) + text(500, 676, "1 + 1 = 11", 66) + text(500, 736, "in a culture like that", 28)
+    return svg(772, "Everyone is both a leader and a follower: sometimes I lead, sometimes I follow. Others first. Leaders make "
+               "leaders. A positive culture of learning and growth. In a culture like that, one plus one becomes eleven.", b)
 
 
 def d_dots():
