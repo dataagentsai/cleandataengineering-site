@@ -65,8 +65,8 @@ def d_weeks():
         b += box(6, y, 330, 108, fill, [weeks], 31) + box(348, y, 462, 108, "#fff", [name], 31)
         if i < 3:
             b += arrow(f"M170,{y + 110} V{y + 128}")
-    b += box(826, 138, 168, 372, BUTTER, ["Thinking", "group", "weeks", "3 to 9"], 24)
-    return svg(522, "Twelve weeks: " + "; ".join(f"{w}: {n}" for w, n, _, _ in PHASES) + ". The thinking group runs from week 3 to week 9.", b)
+    b += box(826, 138, 168, 372, BUTTER, ["Thinking", "group", "weeks", "3 to 10"], 24)
+    return svg(522, "Twelve weeks: " + "; ".join(f"{w}: {n}" for w, n, _, _ in PHASES) + ". The thinking group runs from week 3 to week 10.", b)
 
 
 def d_map():
@@ -116,7 +116,7 @@ def summary():
 <div class="tf">
 {F.section("weeks", "The weeks", fig(d_weeks(), "Pass the entry check and skip weeks 1 and 2."))}
 {F.section("map", "The shape", fig(d_map(), "Everyone shares the start and the end. Depth differs in the middle."))}
-{F.section("thinking", "The thinking group", fig(F.d_thinking(), "One skill a week, from week 3 to week 9.") + C.table(["Week", "Skill"], [(f"Week {i + 3}", t[0]) for i, t in enumerate(F.THINKING)]))}
+{F.section("thinking", "The thinking group", fig(F.d_thinking(), "One skill a week, from week 3 to week 10.") + C.table(["Week", "Skill"], [(f"Week {i + 3}", t[0]) for i, t in enumerate(F.THINKING)]))}
 {F.section("foundations", "Weeks 1-2: foundations", weeks_table(FOUNDATIONS))}
 {F.section("core", "Weeks 3-6: FDE core", core)}
 {F.section("streams", "Weeks 7-10: streams", streams)}
