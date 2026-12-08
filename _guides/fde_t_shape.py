@@ -31,12 +31,12 @@ DESC = ("What a forward deployed data, ML, BI or software engineer goes deep on 
 ROLES = [
     ("de", "FDE Data Engineer", "Makes the data arrive, correct and affordable, from source to use.",
      ["Source ingestion and APIs", "Batch and streaming", "Data modelling", "Data quality and reconciliation", "Performance tuning", "Serving and data contracts"],
-     [("Software", "Git, tests,", "CI/CD"), ("AI", "AI tools,", "AI-ready data"), ("Domain", "what a row", "means"),
+     [("Software", "Git, tests,", "CI/CD"), ("AI Engineering", "AI tools,", "AI-ready data"), ("Domain", "what a row", "means"),
       ("People and BA", "discovery,", "scope"), ("Architecture", "whole", "platform"), ("Ops, cost, security", "built in from", "day one")],
      ["Source apps", "and their", "owners"], ["BI, DS, ML,", "AI agents,", "applications"]),
     ("ds", "FDE Data Scientist", "Finds what is true and changes a decision with it.",
      ["Framing the question", "Exploration and statistics", "Experiments", "Causal reasoning", "Forecasting and modelling", "Explaining uncertainty"],
-     [("Software", "tested,", "repeatable code"), ("AI", "AI tools,", "model choice"), ("Domain", "what drives", "the business"),
+     [("Software", "tested,", "repeatable code"), ("AI Engineering", "AI tools,", "model choice"), ("Domain", "what drives", "the business"),
       ("People and BA", "which decision", "changes?"), ("Data engineering", "where data", "comes from"), ("Ops, cost, security", "rerun, privacy,", "run cost")],
      ["Data engineers", "and domain", "experts"], ["Decision", "makers and", "ML engineers"]),
     ("ml", "FDE ML and AI Engineer", "Puts a prediction, retrieval system or agent into real use, safely.",
@@ -46,12 +46,12 @@ ROLES = [
      ["Data engineers,", "scientists,", "content owners"], ["Applications,", "users and", "reviewers"]),
     ("bi", "FDE BI Engineer", "Gives people numbers they trust and act on.",
      ["Metric definitions", "Semantic layer", "Dashboard design", "Self-service and ask-in-words", "Query performance", "Access and refresh"],
-     [("Software", "version control,", "tests"), ("AI", "AI tools,", "checked answers"), ("Domain", "how they run", "the business"),
+     [("Software", "version control,", "tests"), ("AI Engineering", "AI tools,", "checked answers"), ("Domain", "how they run", "the business"),
       ("People and BA", "decisions,", "adoption"), ("Data engineering", "SQL, models,", "lineage"), ("Ops, cost, security", "refresh alerts,", "who sees what")],
      ["Data engineers", "and metric", "owners"], ["Managers, teams", "and their", "decisions"]),
     ("se", "FDE Software Engineer (data and AI)", "Builds the application and integrations that put data and AI into daily work.",
      ["APIs and integration", "Application design", "Identity and access", "Testing and release", "Reliability and scale", "User experience"],
-     [("Data", "SQL, models,", "contracts"), ("AI", "models, agents,", "evaluation"), ("Domain", "the work being", "changed"),
+     [("Data", "SQL, models,", "contracts"), ("AI Engineering", "models, agents,", "evaluation"), ("Domain", "the work being", "changed"),
       ("People and BA", "watch users,", "scope"), ("Architecture", "their estate,", "your fit"), ("Ops, cost, security", "observe, secure,", "run cost")],
      ["Data and AI", "services,", "system owners"], ["Users,", "support and", "operations"]),
 ]
@@ -119,7 +119,7 @@ CHANGED = [
     ("One skill", "T shape", False),
     ("Run it later", "Run-ready", False),
     ("\"Their business\"", "Know the domain", False),
-    ("Rules only", "AI everywhere", False),
+    ("Rules only", "AI engineering", False),
     ("Project ends", "Reusable product", False),
 ]
 
@@ -136,13 +136,13 @@ def d_changed():
 
 
 # the formula: role slug to its depth term, then what is added to every role
-FULL = {"de": "Full-stack DE", "ds": "Full-stack DS", "ml": "Full-stack ML and AI", "bi": "Full-stack BI", "se": "Full-stack SE"}
+FULL = {"de": "Full-stack DE", "ds": "Full-stack DS", "ml": "Full-stack AI Engineering and ML", "bi": "Full-stack BI", "se": "Full-stack SE"}
 SHORT = {"de": "FDE DE", "ds": "FDE DS", "ml": "FDE ML", "bi": "FDE BI", "se": "FDE SE"}
 
 
 def terms(slug):
     """The added terms. A role's own craft is never listed again."""
-    first = {"se": ["Data", "AI"], "ml": ["SE", "Data"]}.get(slug, ["SE", "AI"])
+    first = {"se": ["Data", "AI Engineering"], "ml": ["SE", "Data"]}.get(slug, ["SE", "AI Engineering"])
     return first + ["Domain", "BA", "Run-ready", "Thinking", "Ownership"]
 
 
@@ -198,14 +198,14 @@ def d_dots():
     b = box(260, 6, 480, 80, BUTTER, ["Problem"], 30) + arrow("M500,90 V122")
     b += box(6, 130, 270, 120, "#fff", ["Upstream"], 28) + box(340, 130, 320, 120, MINT, ["YOU"], 34)
     b += box(724, 130, 270, 120, "#fff", ["Downstream"], 28) + arrow("M280,190 H334") + arrow("M664,190 H718")
-    for i, t in enumerate(["Domain", "Design", "Test", "Ops", "Cost", "Security"]):
-        b += box(6 + (i % 3) * 332, 276 + (i // 3) * 76, 324, 68, LAV, [t], 26)
+    for i, t in enumerate(["Software", "AI Engineering", "Domain", "Design", "Test", "Ops", "Cost", "Security"]):
+        b += box(6 + (i % 4) * 248, 276 + (i // 4) * 76, 244, 68, LAV, [t], 23)
     b += thinking_band(432) + arrow("M500,602 V634")
     b += box(180, 642, 640, 86, ROSE, ["Result, in use"], 30) + arrow("M500,732 V764")
     b += box(180, 772, 640, 80, BLUE, ["Reusable product"], 28)
     b += arrow("M176,812 H4 V46 H254", True)
-    return svg(858, "A problem leads to you, between upstream and downstream. Domain, design, test, ops, cost and security are "
-               "co-owned. Eight thinking skills support you. The result must be in use and becomes reusable product.", b)
+    return svg(858, "A problem leads to you, between upstream and downstream. Software, AI engineering, domain, design, test, ops, cost and security "
+               "are co-owned. Eight thinking skills support you. The result must be in use and becomes reusable product.", b)
 
 
 def d_silo():
@@ -312,7 +312,7 @@ DERISK = [
 
 CORE = [
     "The role and its limits", "Discovery, including the customer's domain", "Scoping and stakeholders", "Data and system access",
-    "End-to-end view: upstream, downstream and integration", "Design, build and test to production", "AI building blocks",
+    "End-to-end view: upstream, downstream and integration", "Design, build and test to production", "AI engineering building blocks",
     "Co-own operations, cost and security", "Proof of value", "Handover and exit", "Feeding lessons back to the product",
 ]
 

@@ -15,16 +15,32 @@ BASE = "/forward-deployed/training/"
 # weeks, name, who, colour, drawing lines
 PHASES = [
     ("Weeks 1-2", "Foundations", "Only those who need them", BUTTER),
-    ("Weeks 3-6", "FDE core", "Everyone together", BLUE),
-    ("Weeks 7-10", "Stream depth", "One stream each", MINT),
-    ("Weeks 11-12", "Shared case", "Mixed teams across streams", ROSE),
+    ("Weeks 3-7", "FDE core", "Everyone together", BLUE),
+    ("Weeks 8-11", "Stream depth", "One stream each", MINT),
+    ("Week 12", "Shared case", "Mixed teams across streams", ROSE),
 ]
 
-FOUNDATIONS = [("Week 1", ["SQL", "Python", "Git and testing"]), ("Week 2", ["Cloud basics", "Data platform basics", "Working with AI coding tools"])]
-CORE_WEEKS = [("Week 3", "Role and customer", F.CORE[0:3]), ("Week 4", "Data and the whole flow", F.CORE[3:5]),
-              ("Week 5", "Build with AI", F.CORE[5:7]), ("Week 6", "Run, prove, hand over", F.CORE[7:11])]
-CASE = [("Week 11", ["Discovery and scope", "Data foundation", "Measures and analysis"]),
-        ("Week 12", ["Application and AI solution", "Operate, cost and secure", "Adoption and handover"])]
+# one row per week: the subject it counts towards, and the colour
+WEEKS = [
+    ("Software engineering", BUTTER), ("AI engineering", LAV), ("BA and domain", ROSE), ("Data, end to end", MINT),
+    ("Software engineering", BUTTER), ("AI engineering", LAV), ("Run, prove, hand over", BLUE),
+    ("Your stream", MINT), ("Your stream", MINT), ("Your stream", MINT), ("Your stream", MINT), ("Shared case", ROSE),
+]
+
+
+def by_subject():
+    """Subject, number of weeks, which weeks, colour: counted from WEEKS."""
+    names = list(dict.fromkeys(n for n, _ in WEEKS))
+    return [(n, len(w), w, next(f for m, f in WEEKS if m == n))
+            for n in names for w in [[i + 1 for i, (m, _) in enumerate(WEEKS) if m == n]]]
+
+
+FOUNDATIONS = [("Week 1: software engineering", ["Python", "SQL", "Git and testing"]),
+               ("Week 2: AI engineering", ["How models work", "Working with AI coding tools", "Cloud and data platform basics"])]
+CORE_WEEKS = [("Week 3", "BA and domain", F.CORE[0:3]), ("Week 4", "Data, end to end", F.CORE[3:5]),
+              ("Week 5", "Software engineering", F.CORE[5:6]), ("Week 6", "AI engineering", F.CORE[6:7]),
+              ("Week 7", "Run, prove, hand over", F.CORE[7:11])]
+CASE = [("Week 12", ["Discovery and scope", "Data, application and AI solution", "Operate, cost and secure", "Adoption and handover"])]
 
 # slug: four weeks of (title, topics), then links into the rest of the site
 STREAMS = {
@@ -58,21 +74,30 @@ STREAMS = {
 }
 
 
+def d_subjects():
+    rows = by_subject()
+    b = text(500, 32, "Weeks per subject (12 in total)", 28)
+    for i, (name, n, weeks, fill) in enumerate(rows):
+        y = 52 + i * 86
+        b += box(6, y, 400, 74, "#fff", [name], 26) + box(420, y, n * 105, 74, fill, [str(n)], 30)
+        which = f"week {weeks[0]}" if n == 1 else (f"weeks {weeks[0]}-{weeks[-1]}" if weeks[-1] - weeks[0] == n - 1 else "weeks " + ", ".join(map(str, weeks)))
+        b += text(994, y + 47, which, 23, "end")
+    return svg(52 + len(rows) * 86, "Weeks per subject: " + "; ".join(f"{n}: {c}" for n, c, _, _ in rows) + ".", b)
+
+
 def d_weeks():
     b = ""
-    for i, (weeks, name, _, fill) in enumerate(PHASES):
-        y = 6 + i * 132
-        b += box(6, y, 330, 108, fill, [weeks], 31) + box(348, y, 462, 108, "#fff", [name], 31)
-        if i < 3:
-            b += arrow(f"M170,{y + 110} V{y + 128}")
-    b += box(826, 138, 168, 372, BUTTER, ["Thinking", "group", "weeks", "3 to 10"], 24)
-    return svg(522, "Twelve weeks: " + "; ".join(f"{w}: {n}" for w, n, _, _ in PHASES) + ". The thinking group runs from week 3 to week 10.", b)
+    for i, (name, fill) in enumerate(WEEKS):
+        y = 6 + i * 74
+        b += box(6, y, 220, 66, "#fff", [f"Week {i + 1}"], 26) + box(238, y, 568, 66, fill, [name], 27)
+    b += box(826, 154, 168, 584, BUTTER, ["Thinking", "group", "weeks", "3 to 10"], 24)
+    return svg(896, "Twelve weeks: " + "; ".join(f"week {i + 1}: {n}" for i, (n, _) in enumerate(WEEKS)) + ". The thinking group runs from week 3 to week 10.", b)
 
 
 def d_map():
     b = box(150, 6, 700, 86, BUTTER, ["Foundations"], 30) + arrow("M500,96 V120")
     b += box(150, 128, 700, 86, BLUE, ["FDE core"], 30) + arrow("M500,218 V244")
-    for i, (t, fill) in enumerate([("DE", MINT), ("DS", LAV), ("ML", MINT), ("BI", LAV), ("SE", MINT)]):
+    for i, (t, fill) in enumerate([("DE", MINT), ("DS", LAV), ("ML · AI", MINT), ("BI", LAV), ("SE", MINT)]):
         b += box(6 + i * 199, 252, 190, 110, fill, [t], 34) + arrow(f"M{101 + i * 199},366 V396")
     b += box(150, 404, 700, 86, ROSE, ["Shared case"], 30)
     b += F.thinking_band(500)
@@ -84,10 +109,10 @@ def d_stream(name, weeks):
     b = ""
     for i, (title, _) in enumerate(weeks):
         x = 6 + i * 250
-        b += box(x, 6, 232, 90, MINT, [f"Week {i + 7}"], 29) + box(x, 104, 232, 110, "#fff", title.split(" and "), 24)
+        b += box(x, 6, 232, 90, MINT, [f"Week {i + 8}"], 29) + box(x, 104, 232, 110, "#fff", title.split(" and "), 24)
         if i < 3:
             b += arrow(f"M{x + 234},51 H{x + 248}")
-    return svg(220, f"{name} stream, weeks 7 to 10: " + "; ".join(f"{t}: {', '.join(x)}" for t, x in weeks) + ".", b)
+    return svg(220, f"{name} stream, weeks 8 to 11: " + "; ".join(f"{t}: {', '.join(x)}" for t, x in weeks) + ".", b)
 
 
 def stream_url(slug):
@@ -114,13 +139,14 @@ def summary():
 <p class="lede">One common core, one stream of depth, one shared case. Planned as part-time learning of about 8 to 10 hours a week. The weeks are a proposal to adjust to the group, not a tested standard.</p>
 <p>Start with <a href="{F.URL_PATH}">what changed and the FDE T</a>.</p>
 <div class="tf">
-{F.section("weeks", "The weeks", fig(d_weeks(), "Pass the entry check and skip weeks 1 and 2."))}
+{F.section("subjects", "How many weeks on what", fig(d_subjects(), "Software and AI engineering get two weeks each, and run through the streams too."))}
+{F.section("weeks", "Week by week", fig(d_weeks(), "Pass the entry check and skip weeks 1 and 2, which makes it 10 weeks."))}
 {F.section("map", "The shape", fig(d_map(), "Everyone shares the start and the end. Depth differs in the middle."))}
 {F.section("thinking", "The thinking group", fig(F.d_thinking(), "One skill a week, from week 3 to week 10.") + C.table(["Week", "Skill"], [(f"Week {i + 3}", t[0]) for i, t in enumerate(F.THINKING)]))}
 {F.section("foundations", "Weeks 1-2: foundations", weeks_table(FOUNDATIONS))}
-{F.section("core", "Weeks 3-6: FDE core", core)}
-{F.section("streams", "Weeks 7-10: streams", streams)}
-{F.section("case", "Weeks 11-12: shared case", weeks_table(CASE))}
+{F.section("core", "Weeks 3-7: FDE core", core)}
+{F.section("streams", "Weeks 8-11: streams", streams)}
+{F.section("case", "Week 12: shared case", weeks_table(CASE))}
 <p>Twelve weeks starts the journey. The <a href="/forward-deployed/">forward deployed roadmap</a> covers the longer growth that follows.</p>
 </div>"""
     return F.wrap(BASE, "FDE training in 12 weeks", "An executive summary of forward deployed engineer training: foundations, a common core, "
@@ -139,7 +165,7 @@ def stream(role):
 <div class="tf">
 {F.section("formula", "In one line", fig(F.d_formula([slug]), "Your craft end to end, plus what every forward deployed role carries."))}
 {F.section("t", "Your T", fig(F.d_t(name, depth, breadth, up, down), line))}
-{F.section("weeks", "Your four weeks of depth", fig(d_stream(name, weeks), "Weeks 7 to 10.") + C.table(["Week", "Contents"], [(f"Week {i + 7}: {t}", "; ".join(x)) for i, (t, x) in enumerate(weeks)]))}
+{F.section("weeks", "Your four weeks of depth", fig(d_stream(name, weeks), "Weeks 8 to 11.") + C.table(["Week", "Contents"], [(f"Week {i + 8}: {t}", "; ".join(x)) for i, (t, x) in enumerate(weeks)]))}
 {F.section("breadth", "What you also carry", co_own)}
 {F.section("flow", "Who you work between", "<h3>Upstream</h3>" + lis([" ".join(up)]) + "<h3>Downstream</h3>" + lis([" ".join(down)]))}
 {F.section("more", "Learn more on this site", links(more))}

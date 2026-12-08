@@ -7,7 +7,7 @@ import fde_t_shape as F
 import fde_training as T
 
 PAGES = {F.URL_PATH: F.page(), **T.all_pages()}
-DRAWINGS = [("weeks", T.d_weeks()), ("map", T.d_map())] + [(r[0], T.d_stream(r[1], T.STREAMS[r[0]][0])) for r in F.ROLES]
+DRAWINGS = [("subjects", T.d_subjects()), ("weeks", T.d_weeks()), ("map", T.d_map())] + [(r[0], T.d_stream(r[1], T.STREAMS[r[0]][0])) for r in F.ROLES]
 
 
 class FdeTraining(unittest.TestCase):
@@ -21,6 +21,15 @@ class FdeTraining(unittest.TestCase):
             with self.subTest(slug):
                 self.assertEqual(len(T.STREAMS[slug][0]), 4)
                 self.assertIn(T.stream_url(slug), PAGES)
+
+    def test_week_counts(self):
+        wanted = {"Software engineering": 2, "AI engineering": 2, "BA and domain": 1, "Data, end to end": 1,
+                  "Run, prove, hand over": 1, "Your stream": 4, "Shared case": 1}
+        got = {name: n for name, n, _, _ in T.by_subject()}
+        for name, n in wanted.items():
+            with self.subTest(name):
+                self.assertEqual(got[name], n)
+        self.assertEqual(sum(got.values()), 12)
 
     def test_core_weeks_cover_every_core_point_once(self):
         self.assertEqual([p for _, _, points in T.CORE_WEEKS for p in points], F.CORE)
