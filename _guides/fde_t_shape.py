@@ -43,7 +43,7 @@ ROLES = [
      ["Features and training", "Retrieval and agents", "Evaluation", "Serving and latency", "Monitoring and drift", "Guardrails and human review"],
      [("Software", "services,", "APIs, tests"), ("Data", "pipelines,", "quality"), ("Domain", "cost of a", "wrong answer"),
       ("People and BA", "agree what", "good means"), ("Architecture", "where it fits", "in their systems"), ("Ops, cost, security", "cost per case,", "access, audit")],
-     ["Data engineers,", "data scientists,", "knowledge owners"], ["Applications,", "users and", "reviewers"]),
+     ["Data engineers,", "scientists,", "content owners"], ["Applications,", "users and", "reviewers"]),
     ("bi", "FDE BI Engineer", "Gives people numbers they trust and act on.",
      ["Metric definitions", "Semantic layer", "Dashboard design", "Self-service and ask-in-words", "Query performance", "Access and refresh"],
      [("Software", "version control,", "tests"), ("AI", "AI tools,", "checked answers"), ("Domain", "how they run", "the business"),
@@ -57,45 +57,81 @@ ROLES = [
 ]
 FILLS = [BUTTER, BLUE, MINT, ROSE, LAV, BUTTER]
 
+# name, short label for chips, the one question it asks, page on this site or None
+THINKING = [
+    ("Entrepreneur thinking", "Entrepreneur", "Worth solving?", "/how-we-work/talks/ideas-and-patterns/"),
+    ("System thinking", "System", "What else moves?", "/how-we-work/talks/frameworks-and-systems/"),
+    ("Platform thinking", "Platform", "Who can reuse it?", None),
+    ("Critical thinking", "Critical", "Is it true?", "/how-we-work/critical-thinking/"),
+    ("Fail fast", "Fail fast", "Riskiest first?", "/how-we-work/talks/test-before-you-build/"),
+    ("Agile", "Agile", "What can we show?", None),
+    ("Articulation", "Articulation", "Can they act on it?", "/how-we-work/talks/effective-communicator/"),
+]
+
+
+def thinking_band(y):
+    """The seven thinking skills as two rows of large chips, 166 high."""
+    b = text(500, y + 24, "THINKING", 24)
+    for i, (_, short, _, _) in enumerate(THINKING):
+        x, row = (10 + i * 247, y + 38) if i < 4 else (133 + (i - 4) * 247, y + 104)
+        b += box(x, row, 238, 60, BUTTER, [short], 23)
+    return b
+
+
+def d_thinking():
+    b = ""
+    for i, (name, _, question, _) in enumerate(THINKING):
+        y = 6 + i * 90
+        b += box(6, y, 470, 78, BUTTER, [name], 27) + box(524, y, 470, 78, "#fff", [question], 27)
+        b += arrow(f"M480,{y + 39} H518")
+    return svg(636, "Thinking group: " + "; ".join(f"{n}: {q}" for n, _, q, _ in THINKING) + ".", b)
+
+
 
 def d_t(name, depth, breadth, up, down):
-    b = text(500, 26, "BREADTH: working level, co-owned", 20)
-    for i, (title, one, two) in enumerate(breadth):
-        x, y = 14 + (i % 3) * 326, 42 + (i // 3) * 92
-        b += box(x, y, 320, 86, FILLS[i], ["", ""], 12) + text(x + 160, y + 34, title, 21) + text(x + 160, y + 66, f"{one} {two}", 17)
-    b += box(255, 226, 490, 48, "#fff", ["DEPTH: your craft"], 20)
+    b = ""
+    for i, (title, _, _) in enumerate(breadth):
+        b += box(6 + (i % 3) * 332, 6 + (i // 3) * 84, 324, 76, FILLS[i], [SHORT_BREADTH.get(title, title)], 26)
     for i, item in enumerate(depth):
-        b += box(255, 280 + i * 56, 490, 50, MINT, [item], 20)
-    b += text(114, 340, "Upstream", 20) + box(10, 356, 208, 120, "#fff", up, 18) + arrow("M222,416 H248")
-    b += text(886, 340, "Downstream", 20) + box(782, 356, 208, 120, "#fff", down, 18) + arrow("M750,416 H776")
-    b += box(14, 628, 972, 88, ROSE, ["MINDSET", "own the result · see end to end · act early · remove risk"], 20)
+        b += box(266, 182 + i * 66, 468, 58, MINT, [SHORT_DEPTH.get(item, item)], 25)
+    b += text(110, 262, "Upstream", 24) + box(4, 280, 212, 132, "#fff", up, 21) + arrow("M220,346 H260")
+    b += text(890, 262, "Downstream", 24) + box(784, 280, 212, 132, "#fff", down, 21) + arrow("M738,346 H778")
+    b += thinking_band(584)
+    b += box(6, 762, 988, 72, ROSE, ["Own the result · End to end · De-risk"], 26)
     label = (f"T shape for {name}. Breadth: " + ", ".join(t for t, _, _ in breadth) + ". Depth: " + ", ".join(depth)
-             + ". Upstream: " + " ".join(up) + ". Downstream: " + " ".join(down) + ".")
-    return svg(724, label, b)
+             + ". Upstream: " + " ".join(up) + ". Downstream: " + " ".join(down) + ". Thinking: " + ", ".join(t[0] for t in THINKING) + ".")
+    return svg(840, label, b)
+
+
+SHORT_BREADTH = {"Ops, cost, security": "Ops · Cost · Security", "Data engineering": "Data eng."}
+SHORT_DEPTH = {"Source ingestion and APIs": "Ingestion", "Batch and streaming": "Batch and streaming", "Data quality and reconciliation": "Data quality",
+               "Performance tuning": "Performance", "Serving and data contracts": "Serving", "Exploration and statistics": "Statistics",
+               "Forecasting and modelling": "Forecasting", "Explaining uncertainty": "Uncertainty", "Guardrails and human review": "Guardrails",
+               "Self-service and ask-in-words": "Self-service"}
 
 
 # before, now, did Agile already say it
 CHANGED = [
-    ("Long documents first", "Working software early", True),
-    ("Handovers between boxes", "Co-own end to end", True),
-    ("Delivered to specification", "Used, with a result", True),
-    ("One narrow skill", "T: depth and breadth", False),
-    ("Ops, cost, security later", "Built in from day one", False),
-    ("Business is someone else's", "Know their domain", False),
-    ("Software follows rules", "AI in what and how you build", False),
-    ("Project ends, lessons stay", "Lessons become product", False),
+    ("Documents", "Working software", True),
+    ("Handovers", "Co-ownership", True),
+    ("Delivered", "Used", True),
+    ("One skill", "T shape", False),
+    ("Run it later", "Run-ready", False),
+    ("\"Their business\"", "Know the domain", False),
+    ("Rules only", "AI everywhere", False),
+    ("Project ends", "Reusable product", False),
 ]
 
 
 def d_changed():
-    b = text(230, 30, "BEFORE", 23) + text(770, 30, "NOW", 23)
+    b = text(215, 34, "BEFORE", 28) + text(785, 34, "NOW", 28)
     for i, (before, now, agile) in enumerate(CHANGED):
-        y = 50 + i * 88
-        b += box(10, y, 430, 72, "#fff", [before], 21) + arrow(f"M446,{y + 36} H550")
-        b += box(556, y, 434, 72, BLUE if agile else MINT, [now], 21)
-    b += box(250, 764, 40, 30, BLUE, [""]) + text(300, 786, "Agile said this first", 19, "start")
-    b += box(560, 764, 40, 30, MINT, [""]) + text(610, 786, "added emphasis now", 19, "start")
-    return svg(804, "What changed: " + "; ".join(f"{a} becomes {n}" for a, n, _ in CHANGED) + ".", b)
+        y = 52 + i * 92
+        b += box(6, y, 420, 80, "#fff", [before], 28) + arrow(f"M432,{y + 40} H566")
+        b += box(574, y, 420, 80, BLUE if agile else MINT, [now], 28)
+    b += box(120, 800, 52, 38, BLUE, [""]) + text(186, 828, "Agile had it", 24, "start")
+    b += box(580, 800, 52, 38, MINT, [""]) + text(646, 828, "Stronger now", 24, "start")
+    return svg(846, "What changed: " + "; ".join(f"{a} becomes {n}" for a, n, _ in CHANGED) + ".", b)
 
 
 # the formula: role slug to its depth term, then what is added to every role
@@ -106,76 +142,91 @@ SHORT = {"de": "FDE DE", "ds": "FDE DS", "ml": "FDE ML", "bi": "FDE BI", "se": "
 def terms(slug):
     """The added terms. A role's own craft is never listed again."""
     first = {"se": ["Data", "AI"], "ml": ["SE", "Data"]}.get(slug, ["SE", "AI"])
-    return first + ["Domain", "BA", "Non-functional", "Ownership"]
+    return first + ["Domain", "BA", "Run-ready", "Thinking", "Ownership"]
 
 
 def d_formula(slugs):
     b = ""
     for i, slug in enumerate(slugs):
-        y = 10 + i * 168
-        b += box(10, y, 160, 152, ROSE, [SHORT[slug], "="], 22) + box(184, y, 806, 70, MINT, [FULL[slug]], 25)
+        y = 6 + i * 250
+        b += box(6, y, 190, 232, ROSE, [SHORT[slug], "="], 28) + box(206, y, 788, 70, MINT, [FULL[slug]], 30)
         for j, term in enumerate(terms(slug)):
-            x, row = 184 + (j % 3) * 270, y + 76 + (j // 3) * 40
-            b += box(x, row, 266, 36, [BUTTER, BLUE, LAV][j % 3], [f"+ {term}"], 18)
+            if j < 6:
+                b += box(206 + (j % 3) * 264, y + 78 + (j // 3) * 52, 258, 46, [BUTTER, BLUE, LAV][j % 3], [f"+ {term}"], 23)
+            else:
+                b += box(206, y + 182, 788, 50, ROSE, [f"+ {term}"], 24)
     label = "; ".join(f"{SHORT[s]} is {FULL[s]} plus " + ", ".join(terms(s)) for s in slugs)
-    return svg(10 + len(slugs) * 168, label + ".", b)
+    return svg(len(slugs) * 250, label + ".", b)
+
+
+# this, not this
+THIS_NOT = [
+    ("Solve their problem", "Build to the ticket"),
+    ("Show it working", "Describe it"),
+    ("Own the result", "Finish my part"),
+    ("Ask the source owner", "Assume the data"),
+    ("Raise risk early", "Wait till it breaks"),
+    ("Build run-ready", "Leave it to Ops"),
+    ("Prove it is used", "Close the task"),
+    ("Hand it over", "Stay indispensable"),
+]
+
+
+def d_this_not():
+    b = text(240, 36, "THIS", 30) + text(760, 36, "NOT THIS", 30)
+    for i, (this, not_this) in enumerate(THIS_NOT):
+        y = 54 + i * 92
+        b += box(6, y, 482, 80, MINT, [this], 28) + box(512, y, 482, 80, ROSE, [not_this], 28, dash=True)
+    return svg(792, "This, not this: " + "; ".join(f"{a}, not {n}" for a, n in THIS_NOT) + ".", b)
 
 
 def d_dots():
-    b = box(300, 10, 400, 70, BUTTER, ["Customer's problem"], 23) + arrow("M500,82 V112")
-    b += box(10, 118, 250, 150, "#fff", ["UPSTREAM", "source systems", "and owners"], 20)
-    b += box(330, 118, 340, 150, MINT, ["YOU", "depth in one craft", "breadth across the rest"], 21)
-    b += box(740, 118, 250, 150, "#fff", ["DOWNSTREAM", "users, reports,", "models, apps"], 20)
-    b += arrow("M262,193 H324") + arrow("M672,193 H734")
-    b += text(500, 306, "co-owned across the whole flow", 19)
+    b = box(260, 6, 480, 80, BUTTER, ["Problem"], 30) + arrow("M500,90 V122")
+    b += box(6, 130, 270, 120, "#fff", ["Upstream"], 28) + box(340, 130, 320, 120, MINT, ["YOU"], 34)
+    b += box(724, 130, 270, 120, "#fff", ["Downstream"], 28) + arrow("M280,190 H334") + arrow("M664,190 H718")
     for i, t in enumerate(["Domain", "Design", "Test", "Ops", "Cost", "Security"]):
-        b += box(10 + i * 165, 320, 155, 60, LAV, [t], 20)
-    b += arrow("M500,384 V414")
-    b += box(200, 420, 600, 78, ROSE, ["RESULT: used, and it changes something"], 22)
-    b += box(250, 540, 500, 70, BLUE, ["Lessons become reusable product"], 21) + arrow("M500,500 V534")
-    b += arrow("M248,575 H4 V45 H294", True) + text(135, 560, "next customer", 18)
-    return svg(620, "The customer's problem leads to you, between upstream sources and downstream users. Domain, design, "
-               "test, operations, cost and security are co-owned. The result must be used, and lessons become reusable "
-               "product for the next customer.", b)
+        b += box(6 + (i % 3) * 332, 276 + (i // 3) * 76, 324, 68, LAV, [t], 26)
+    b += thinking_band(432) + arrow("M500,602 V634")
+    b += box(180, 642, 640, 86, ROSE, ["Result, in use"], 30) + arrow("M500,732 V764")
+    b += box(180, 772, 640, 80, BLUE, ["Reusable product"], 28)
+    b += arrow("M176,812 H4 V46 H254", True)
+    return svg(858, "A problem leads to you, between upstream and downstream. Domain, design, test, ops, cost and security are "
+               "co-owned. Seven thinking skills support you. The result must be in use and becomes reusable product.", b)
 
 
 def d_silo():
-    b = text(14, 28, "In a box: finish your part, pass it on", 21, "start")
+    b = text(500, 34, "In a box", 28)
     for i, s in enumerate(["Analyst", "Architect", "Developer", "Tester", "Ops"]):
-        x = 14 + i * 202
-        b += box(x, 46, 164, 74, "#fff", [s], 21)
+        x = 6 + i * 202
+        b += box(x, 52, 180, 90, "#fff", [s], 24)
         if i < 4:
-            b += shape(f"M{x + 183},36 v94") + arrow(f"M{x + 166},83 H{x + 200}", True)
-    b += text(500, 160, "Problems surface late, usually in production", 19)
-    b += text(14, 224, "Forward deployed: you carry their questions", 21, "start")
-    b += box(370, 350, 260, 100, MINT, ["YOU", "depth in one craft"], 21)
+            b += shape(f"M{x + 191},40 v116")
+    b += text(500, 222, "Co-owning", 28)
+    b += box(360, 358, 280, 110, MINT, ["YOU"], 34)
     for x, y, t, fill, path in [
-        (10, 245, ["Analyst", "right problem?"], BUTTER, "M372,365 L300,320"),
-        (360, 235, ["Architect", "how does it fit?"], BLUE, "M500,348 V325"),
-        (710, 245, ["Tester", "how will we know?"], LAV, "M628,365 L706,320"),
-        (10, 465, ["Ops", "who sees it fail?"], ROSE, "M372,440 L300,482"),
-        (360, 475, ["Security", "who can see this?"], BUTTER, "M500,452 V470"),
-        (710, 465, ["FinOps", "what does it cost?"], BLUE, "M628,440 L706,482")]:
-        b += box(x, y, 280, 86, fill, t, 20) + arrow(path)
-    return svg(570, "Above: analyst, architect, developer, tester and ops separated by walls. Below: one engineer in the "
-               "middle asking each of their questions.", b)
+        (6, 242, "Right problem?", BUTTER, "M362,370 L296,330"),
+        (360, 238, "Does it fit?", BLUE, "M500,356 V332"),
+        (714, 242, "How we know?", LAV, "M638,370 L710,330"),
+        (6, 494, "Who sees failure?", ROSE, "M362,456 L296,500"),
+        (360, 498, "Who can see?", BUTTER, "M500,470 V494"),
+        (714, 494, "What cost?", BLUE, "M638,456 L710,500")]:
+        b += box(x, y, 280, 90, fill, [t], 24) + arrow(path)
+    return svg(594, "Above: analyst, architect, developer, tester and ops separated by walls. Below: one engineer asking "
+               "the questions of analyst, architect, tester, ops, security and FinOps.", b)
 
 
 def d_systems():
-    b = "".join(text(x, 28, t, 21) for x, t in [(130, "Upstream"), (500, "Platform (your depth)"), (870, "Downstream")])
-    for i, t in enumerate(["Sales app", "ERP", "Partner files", "Events"]):
-        b += box(10, 48 + i * 86, 240, 70, BUTTER, [t], 20) + arrow(f"M254,{83 + i * 86} L336,{140 + i * 50}")
-    b += shape("M344,44 H656 V384 H344 Z")
-    for i, t in enumerate(["Ingest", "Store raw", "Clean and join", "Model for use", "Serve"]):
-        b += box(364, 56 + i * 64, 272, 56, MINT, [t], 20)
-    for i, t in enumerate(["Reports", "Data science", "AI agents", "Applications"]):
-        b += box(750, 48 + i * 86, 240, 70, LAV, [t], 20) + arrow(f"M660,{140 + i * 50} L744,{83 + i * 86}")
-    b += text(500, 424, "Across every box, each with an owner you work with", 20)
-    for i, t in enumerate(["Orchestration", "Data quality", "Security", "Catalog and lineage", "Monitoring", "Cost"]):
-        b += box(10 + (i % 3) * 330, 442 + (i // 3) * 74, 320, 64, ROSE, [t], 20)
-    return svg(590, "Four source systems feed a data platform of ingest, store raw, clean and join, model and serve, which "
-               "feeds reports, data science, AI agents and applications. Orchestration, quality, security, catalog, "
-               "monitoring and cost run across all of it.", b)
+    b = "".join(text(x, 32, t, 26) for x, t in [(130, "Upstream"), (500, "Your depth"), (870, "Downstream")])
+    for i, t in enumerate(["Apps", "ERP", "Files", "Events"]):
+        b += box(6, 52 + i * 96, 248, 80, BUTTER, [t], 27) + arrow(f"M258,{92 + i * 96} L334,{150 + i * 60}")
+    for i, t in enumerate(["Ingest", "Store", "Clean", "Model", "Serve"]):
+        b += box(342, 52 + i * 76, 316, 68, MINT, [t], 27)
+    for i, t in enumerate(["Reports", "Science", "Agents", "Apps"]):
+        b += box(746, 52 + i * 96, 248, 80, LAV, [t], 27) + arrow(f"M662,{150 + i * 60} L742,{92 + i * 96}")
+    for i, t in enumerate(["Orchestration", "Quality", "Security", "Lineage", "Monitoring", "Cost"]):
+        b += box(6 + (i % 3) * 332, 450 + (i // 3) * 76, 324, 68, ROSE, [t], 25)
+    return svg(598, "Apps, ERP, files and events feed ingest, store, clean, model and serve, which feed reports, data "
+               "science, agents and applications. Orchestration, quality, security, lineage, monitoring and cost run across.", b)
 
 
 # ---- a typical data lifecycle -------------------------------------------------
@@ -202,18 +253,17 @@ DLC = [
 
 
 def d_dlc():
-    b = ""
-    for i, (stage, people, systems, hat, _, _) in enumerate(DLC):
-        x, y = 6 + (i % 4) * 251, 10 + (i // 4) * 340
-        b += box(x, y, 236, 62, BLUE, [f"{i + 1}. {stage}"], 22) + box(x, y + 70, 236, 82, BUTTER, people, 18)
-        b += box(x, y + 160, 236, 82, "#fff", systems, 18) + box(x, y + 250, 236, 56, MINT, [f"Hat: {hat}"], 17)
-        if i % 4 < 3:
-            b += arrow(f"M{x + 237},{y + 31} H{x + 249}")
-    b += arrow("M877,320 V332 H124 V344")
-    b += text(500, 690, "Blue: stage · Yellow: people · White: systems · Green: your hat", 19)
-    b += text(500, 726, "What you learn in use goes back to the next discovery", 19)
-    return svg(740, "Data lifecycle in eight stages: " + ", ".join(d[0] for d in DLC) + ". Each stage lists the people met, "
-               "systems touched and the hat the developer wears, with a loop back from use to discovery.", b)
+    who = ["Users", "Source owners", "Architect", "Developers", "Testers", "Approvers", "Ops, FinOps", "Users, teams"]
+    b = text(110, 30, "Stage", 26) + text(430, 30, "Who you meet", 26) + text(808, 30, "Your hat", 26)
+    for i, (stage, _, _, hat, _, _) in enumerate(DLC):
+        y = 48 + i * 90
+        b += box(6, y, 210, 76, BLUE, [stage], 27) + box(248, y, 364, 76, "#fff", [who[i]], 26)
+        b += box(644, y, 330, 76, MINT, [hat], 26) + arrow(f"M220,{y + 38} H242") + arrow(f"M616,{y + 38} H638")
+        if i < 7:
+            b += arrow(f"M110,{y + 77} V{y + 88}")
+    b += arrow("M976,716 H994 V86 H978", True)
+    return svg(768, "Data lifecycle: " + "; ".join(f"{d[0]}: meet {who[i]}, hat {d[3]}" for i, d in enumerate(DLC))
+               + ". A loop returns from use to discovery.", b)
 
 
 # ---- tables -------------------------------------------------------------------
@@ -269,36 +319,46 @@ def section(anchor, title, inner):
     return f'<section id="{anchor}"><h2>{E(title)}</h2>{inner}</section>'
 
 
+def folded(label, table):
+    return f"<details><summary>{E(label)}</summary>{table}</details>"
+
+
 def body():
     jump = " · ".join(f'<a href="#{s}">{E(n)}</a>' for s, n, *_ in ROLES)
-    ts = "".join(f'<h3 id="{slug}">{E(name)}</h3>{fig(d_t(name, depth, breadth, up, down), line)}<p><a href="/forward-deployed/streams/{slug}/">The {E(name)} stream in detail</a></p>'
+    ts = "".join(f'<h3 id="{slug}">{E(name)}</h3>{fig(d_t(name, depth, breadth, up, down), line)}<p><a href="/forward-deployed/streams/{slug}/">The {E(name)} stream</a></p>'
                  for slug, name, line, depth, breadth, up, down in ROLES)
     hats = C.table(["Stage", "Hat you wear", "Why you, as the developer", "If you do not"], [(d[0], d[3], d[4], d[5]) for d in DLC])
+    learn = " · ".join(f'<a href="{u}">{E(n)}</a>' for n, _, _, u in THINKING if u)
     sources = "<ul>" + "".join(f'<li><a href="{u}">{E(n)}</a></li>' for n, u in SOURCES) + "</ul>"
     core = "<ol>" + "".join(f"<li>{E(c)}</li>" for c in CORE) + "</ol>"
     return f"""<p class="eyebrow" style="margin-top:22px">Forward deployed engineering · our view</p>
 <h1>{E(TITLE)}</h1>
-<p class="lede">A forward deployed engineer (FDE) works inside the customer's world, builds there and answers for whether it works. That needs a T: real depth in one craft, working breadth across the rest, and ownership underneath. Someone else may go deeper than you, but you co-own it.</p>
-<p><b>Next:</b> <a href="/forward-deployed/training/">the training plan, week by week</a>.</p>
+<p class="lede">Depth in one craft. Breadth across the rest. Ownership of the result.</p>
+<p><b>Next:</b> <a href="/forward-deployed/training/">training, week by week</a></p>
 <div class="tf">
-{section("changed", "What changed", fig(d_changed(), "Agile gave us several of these habits. The forward deployed role asks one person to hold them all, at the customer."))}
-{section("dots", "Connect the dots", fig(d_dots(), "One flow, one owner of the result, many people working with you."))}
-{section("box", "From a box to the whole picture", fig(d_silo(), "The other roles still exist. You carry their questions while you build.")
-         + C.table(["In a box", "Co-owning"], SHIFT))}
-{section("formula", "Each role in one line", fig(d_formula([r[0] for r in ROLES]), "Full-stack means your craft from end to end. Non-functional means operations, cost, security, quality and performance."))}
-{section("t", "One T for each role", f"<p>Only the upright changes much. The bar and the mindset stay close to the same.</p><p>{jump}</p>{ts}"
-         + "<p>Business analysis is not a separate T here: everyone carries it in the People and BA part of the bar.</p>")}
-{section("systems", "Systems and subsystems you touch", "<p>Drawn for a data platform.</p>" + fig(d_systems(), "Integration is where most surprises live, so look there first."))}
-{section("lifecycle", "A typical data lifecycle: people, systems and hats", "<p>An example to talk from. Real programmes differ, and stages overlap and repeat.</p>"
-         + fig(d_dlc(), "A developer meets many people before and after writing code.") + hats)}
-{section("quality", "Working is more than functional", C.table(["Question", "What you build in", "Who may go deeper"], NONFUNCTIONAL))}
-{section("derisk", "Remove risk before it arrives", C.table(["When", "What you do"], DERISK))}
-{section("core", "What everyone learns", "<p>The common core in eleven points. Each role then adds its own depth.</p>" + core)}
-{section("new", "What is new, honestly", '''<p>Much of this is not new. Agile already asked for daily contact with the business, cross-functional teams and working software. T-shaped skill is a long-used idea too.</p>
-<p>The forward deployed role, associated with Palantir, moves the builder into the customer's organisation, holds that builder to a result, and aims to feed what is learned back into a product used by many customers. Palantir describes the contrast as product engineers building one capability for many customers, and forward deployed engineers bringing many capabilities to one customer.</p>
-<p>Employers use the title loosely. The T and the lifecycle on this page are our way of teaching it, not an industry standard.</p>''')}
-{section("sources", "Read further", sources + '<p>Also on this site: the <a href="/forward-deployed/">forward deployed roadmap</a>.</p>')}
+{section("changed", "What changed", fig(d_changed(), "Agile started it. One person now holds it all, at the customer."))}
+{section("this", "This, not this", fig(d_this_not(), "The same job, done two ways."))}
+{section("dots", "Connect the dots", fig(d_dots(), "One flow, one owner of the result."))}
+{section("box", "From a box to the whole picture", fig(d_silo(), "Others still go deeper. You carry their questions.") + folded("What we say differently", C.table(["In a box", "Co-owning"], SHIFT)))}
+{section("thinking", "The thinking group", fig(d_thinking(), "How every role thinks, whatever its craft.") + f"<p>Read more: {learn}</p>")}
+{section("formula", "Each role in one line", fig(d_formula([r[0] for r in ROLES]), "Run-ready: operations, cost, security, quality, performance."))}
+{section("t", "One T for each role", f"<p>{jump}</p>{ts}")}
+{section("systems", "Systems you touch", fig(d_systems(), "Surprises live at the joins."))}
+{section("lifecycle", "A data lifecycle: who and which hat", fig(d_dlc(), "An example. Stages overlap and repeat.") + folded("Why a developer wears each hat", hats))}
+{section("quality", "Working is more than functional", folded("The questions to build in", C.table(["Question", "What you build in", "Who may go deeper"], NONFUNCTIONAL)))}
+{section("derisk", "Remove risk early", folded("What to do, and when", C.table(["When", "What you do"], DERISK)))}
+{section("core", "What everyone learns", folded("The eleven core points", core))}
+{section("new", "What is new, honestly", '''<p>Agile already asked for contact with the business, cross-functional teams and working software. T-shaped skill is a long-used idea.</p>
+<p>The forward deployed role, associated with Palantir, moves the builder into the customer, holds them to a result and feeds lessons back into a product. Palantir contrasts product engineers, who build one capability for many customers, with forward deployed engineers, who bring many capabilities to one.</p>
+<p>Employers use the title loosely. These pictures are our way of teaching it, not an industry standard.</p>''')}
+{section("sources", "Read further", sources + '<p>Also here: the <a href="/forward-deployed/">forward deployed roadmap</a>.</p>')}
 </div>"""
+
+
+# Large, crisp pictures: wider column, no sketch frame, bold plain lettering, heavier lines.
+CRISP = ("<style>.wrap{max-width:1180px}.tf .fig{border:0;border-radius:0;padding:0;margin:20px 0}.tf .fig svg{min-width:0}"
+         ".tf .fig text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:650}"
+         ".tf .fig rect,.tf .fig path[stroke]{stroke-width:2.4}.tf .fig p{font-size:16px;text-align:center}</style>")
 
 
 def wrap(path, title, desc, trail, inner):
@@ -310,7 +370,7 @@ def wrap(path, title, desc, trail, inner):
            "isAccessibleForFree": True, "dateModified": DATE, "author": {"@type": "Person", "name": "Basant Choudhary", "url": f"{SITE}/#about"},
            "publisher": {"@type": "Organization", "name": "Clean Data Engineering", "url": SITE}},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}]
-    head = DT.CSS + "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
+    head = DT.CSS + CRISP + "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
     crumb = " › ".join(['<a href="/">Home</a>'] + [f'<a href="{u}">{E(n)}</a>' for n, u in crumbs[:-1]] + [E(crumbs[-1][0])])
     html = wb.page(title, desc, url, f'<p class="crumbs">{crumb}</p>{inner}', head)
     h, f = nav.header(), nav.footer()
