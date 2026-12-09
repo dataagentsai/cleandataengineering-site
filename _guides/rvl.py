@@ -43,16 +43,26 @@ CSS = B.CSS + """<style>
 
 PAGES = [
     ("", "The decision"),
+    ("power-bi-basics/", "How Power BI works"),
+    ("dashboard-demo/", "Dashboard demo"),
     ("under-the-hood/", "Under the hood"),
     ("power-bi-limits/", "Power BI limits"),
+    ("direct-lake/", "Direct Lake"),
     ("semantic-and-security/", "Logic and security"),
     ("performance-and-cost/", "Concurrency, performance, cost"),
+    ("all-paths/", "All paths"),
+    ("concerns/", "Every concern"),
+    ("paths-simulator/", "Path simulator"),
+    ("cost-examples/", "Sample costs"),
     ("worst-cases/", "Worst cases"),
+    ("why-move/", "Why leave Redshift"),
     ("conversational-ui/", "Conversational UI"),
+    ("genie/", "Genie"),
     ("ml-ai/", "ML and AI"),
+    ("company-map/", "Company map"),
     ("evidence/", "Who did what"),
     ("test-plan/", "Cheap test plan"),
-    ("simulator/", "Simulator"),
+    ("simulator/", "Rush simulator"),
 ]
 
 
@@ -121,7 +131,7 @@ QUESTIONS = [
 FAQ0 = [
     ("Should a client on Redshift with many Power BI reports move to a Databricks lakehouse?", "Not as a first step for Power BI. Power BI works with all three options and its semantic models stay in Power BI whichever you pick. The reason to add a lakehouse is ML and AI readiness, so stand it up for that and move BI marts later, one domain at a time, if a pilot on your heaviest reports shows a clear gain."),
     ("Can Power BI use Databricks metric views?", "Only partly today. Power BI cannot write the MEASURE() syntax metric views need. The route Databricks offers is publishing a metric view as a Power BI semantic model, which is Beta as of late 2026, one way, and drops several kinds of measure."),
-    ("Does Direct Lake work with Databricks on AWS?", "Not through a first-party mirrored catalog. Fabric mirroring of Databricks is documented for Azure Databricks only. On AWS you would need your own OneLake shortcuts to S3, which bypasses Unity Catalog rules and adds cross-cloud data transfer cost."),
+    ("Does Direct Lake work with Databricks on AWS?", "Not through a first-party mirrored catalog: Fabric mirroring of Databricks is documented for Azure Databricks only. On AWS you can point a OneLake S3 shortcut at the Delta files, which Microsoft documents, but it bypasses Unity Catalog rules, needs a Fabric capacity, and moves bytes across clouds on every cold load. No public production case was found; treat it as a pilot (see the Direct Lake page)."),
     ("Is an S3 Tables lakehouse a good Power BI source?", "As storage, yes. As the engine behind Power BI, it is the weakest of the three: there is no native Power BI connector, so you go through the Athena ODBC driver on a gateway, and the gateway cannot pass each viewer's identity to Lake Formation."),
 ]
 
@@ -146,14 +156,15 @@ def page_decision():
 {sec("verdict", "Verdicts", "What each option really is", tb(["Option", "What it is", "Honest trade-off", "Verdict"], ARCH_ROWS))}
 {sec("questions", "How to decide", "Eight questions that decide it (my analysis)", tb(["Question", "Why it matters", "Points to"], QUESTIONS, last_v=True))}
 {sec("pages", "Read on", "The other pages", ul([
+f'<a href="{BASE}power-bi-basics/">How Power BI works</a> and the <a href="{BASE}dashboard-demo/">dashboard demo</a>: start here if Power BI internals are new; one worked example (a 2-billion-row fact and four dimensions), a report you can click, and the DAX and SQL behind each visual.',
 f'<a href="{BASE}under-the-hood/">Under the hood</a>: what happens between a click and a number in each option, so the limits make sense.',
-f'<a href="{BASE}power-bi-limits/">Power BI limits</a>: metric views, Direct Lake, sign-on, DirectQuery limits, drawn.',
+f'<a href="{BASE}power-bi-limits/">Power BI limits</a> and <a href="{BASE}direct-lake/">Direct Lake</a>: metric views, sign-on, DirectQuery limits, and how Direct Lake works, costs and fails, including S3 Delta to OneLake.',
 f'<a href="{BASE}semantic-and-security/">Logic and security in two places</a>: what happens when meaning and rules live in both Power BI and the platform.',
-f'<a href="{BASE}performance-and-cost/">Concurrency, performance and cost</a>: why one click becomes many queries, and a cost table of every arrangement.',
+f'<a href="{BASE}performance-and-cost/">Concurrency, performance and cost</a>, then <a href="{BASE}all-paths/">all twelve paths end to end</a>, <a href="{BASE}concerns/">every functional and non-functional concern</a>, the <a href="{BASE}paths-simulator/">path simulator</a> and <a href="{BASE}cost-examples/">sample cost estimations</a>.',
 f'<a href="{BASE}worst-cases/">Worst cases</a>: twelve bad days compared across the three options.',
-f'<a href="{BASE}conversational-ui/">Conversational UI</a> and <a href="{BASE}ml-ai/">ML and AI</a>: who wins and why.',
-f'<a href="{BASE}evidence/">Who did what</a>: migrations, companies and benchmarks, with who wrote each source.',
-f'<a href="{BASE}test-plan/">Cheap test plan</a> and <a href="{BASE}simulator/">simulator</a>: see the limits for a few dollars.']))}
+f'<a href="{BASE}why-move/">Why teams leave Redshift</a>, <a href="{BASE}conversational-ui/">conversational UI</a>, <a href="{BASE}genie/">Genie</a> and <a href="{BASE}ml-ai/">ML and AI</a>: who wins and why.',
+f'<a href="{BASE}company-map/">Which company runs which architecture</a> and <a href="{BASE}evidence/">who did what</a>: companies, benchmarks and papers, with who wrote each source.',
+f'<a href="{BASE}test-plan/">Cheap test plan</a> and the <a href="{BASE}simulator/">rush simulator</a>: see the limits for a few dollars.']))}
 {sec("faq", "FAQ", "Questions people ask", C.faq(FAQ0))}"""
     return url, shell("", "", inner, ""), FAQ0
 
@@ -449,6 +460,13 @@ def page_ml():
 "<b>All:</b> ML readiness is not free. It needs data engineering, a catalog and an evaluation habit, whichever platform."]))}
 {sec("hybrid", "The pattern most clients land on (my analysis)", "A lakehouse for ML, a warehouse engine for BI", fig(D.d_hybrid(), "One copy of the data in open tables; Databricks for ETL, ML and AI; Redshift or Databricks SQL serving Power BI.")
  + p("Redshift can query Unity Catalog Iceberg tables through Glue catalog federation without copying data, and Unity Catalog can read Glue Iceberg tables. Limits: only tables Unity Catalog serves as Iceberg qualify (managed Iceberg, or Delta with UniForm); foreign Iceberg tables are read-only in Databricks; governance splits between Unity Catalog and Lake Formation. The pattern has sourced precedent from an AWS customer story (an airline querying Databricks-managed data from Redshift), but no independent survey measures how common it is."))}
+{sec("best", "Best architecture for ML engineering (my analysis)", "Ranked, with the reason", tb(["Rank", "Architecture", "Why", "Cost of choosing it"], [
+    ("1", "C. Databricks lakehouse (or D if you also serve Direct Lake)", "Notebooks, serverless GPU, feature engineering, MLflow, model serving, agents and vector search under one governance model (Unity Catalog)", "Two bills; many features Beta or renamed in the last year"),
+    ("2", "B. AWS-native lakehouse", "Every part exists (SageMaker, managed MLflow, Bedrock, S3 Vectors) on open Iceberg data", "You integrate 8 to 12 services, each with its own IAM and billing"),
+    ("3", "A. Redshift alone", "Good for SQL features and calling models from SQL (Redshift ML)", "Data scientists export data; feature store, serving and agents are separate services")], last_v=False))}
+{sec("noredshift", "Is a design without Redshift correct?", "Yes for ML; it moves the BI estate", p("A lakehouse with no warehouse is a standard, widely deployed pattern: raw files land in S3, Delta tables are built in layers (bronze, silver, gold), Databricks SQL serves BI, and ML reads the same tables. The ML path has seven steps: <b>land raw files</b>, <b>build gold tables</b>, <b>engineer features</b> (feature tables in Unity Catalog), <b>train</b> (notebooks, serverless GPU, MLflow tracking), <b>register the model</b> (Unity Catalog), <b>serve it</b> (Model Serving or batch scoring into gold), <b>monitor and evaluate</b>. No step needs Redshift.")
+ + p("<b>What removing Redshift costs (my analysis).</b> Every Power BI report that reads Redshift must be repointed and re-tested; SQL and stored procedures must be rewritten; row-level security must be rebuilt; the connector changes. Power BI itself is unaffected: its models, DAX and visuals stay. The staged hybrid defers that work: ML goes on the open tables now, and BI marts move one domain at a time only if a pilot proves a gain. Evidence of moves is on the <a href='" + BASE + "company-map/'>company map</a>.")
+ + p("<b>Conversational AI.</b> The best architecture depends on the question source: Databricks Genie over metric views for platform data, Power BI Copilot or a Fabric data agent for report questions. See <a href='" + BASE + "conversational-ui/'>Conversational UI</a> and <a href='" + BASE + "genie/'>why Genie is not winning broadly</a>."))}
 {sec("faq", "FAQ", "Questions people ask", C.faq(FAQ7))}"""
     return url, shell("ml-ai/", "", inner, ""), FAQ7
 
@@ -596,6 +614,16 @@ TITLES = {
     "ml-ai/": ("ML and AI readiness: Redshift vs AWS-native lakehouse vs Databricks", "Capability-by-capability comparison for data science, features, serving, vectors and agents, with honest weaknesses."),
     "evidence/": ("Who migrated, who runs Power BI on Databricks, and what benchmarks exist", "Named migrations, customers, benchmarks and practitioner lessons, each labelled as vendor, partner, analyst or independent."),
     "test-plan/": ("A cheap test plan for Power BI worst cases on three architectures", "Seven tests, a load script and a few dollars to see queueing, cold start, security and cost behaviour on Redshift, Athena and Databricks."),
+    "power-bi-basics/": ("How Power BI works: semantic model, storage modes, VertiPaq and capacity explained", "A from-zero explainer with one worked example: what a click does, the engine inside Power BI, Import, DirectQuery, Direct Lake and composite with numbers, semantic layers, performance objects and licences."),
+    "dashboard-demo/": ("A Power BI report opened up: fact, dimensions, KPIs and filters", "An interactive sales report with slicers and KPIs that shows the DAX, the SQL and the data scanned behind each visual in Import, DirectQuery, Direct Lake and composite modes."),
+    "direct-lake/": ("Direct Lake explained: how it works, limits, cost, and S3 Delta to OneLake to Power BI", "How Direct Lake reads Delta tables, why it is fast, the capacity guardrails and prices, security, limitations, and whether Databricks Delta on S3 through OneLake is a proven path."),
+    "all-paths/": ("All paths from raw S3 to Power BI: Redshift, S3 Tables, Databricks and OneLake compared", "Twelve paths end to end with data movement, who processes the query, where the semantic model and security live, concurrency by number of users, pros and cons with numbers."),
+    "concerns/": ("Functional and non-functional concerns for Redshift, S3 Tables and Databricks with Power BI", "A checklist of what each architecture can do and how well: modes, semantic layer, concurrency, cold start, scale, cost, security, operations, lock-in and migration effort."),
+    "paths-simulator/": ("Path simulator: data movement, processing and monthly cost for every Power BI route", "An in-browser model that shows gigabytes moved per hop and monthly cost for twelve routes from raw S3 to Power BI, including Direct Lake through OneLake."),
+    "cost-examples/": ("Sample cost estimations for Power BI on Redshift, S3 Tables, Databricks and OneLake", "Three sample estates and twelve paths each, with storage, compute, data leaving AWS and Fabric capacity broken out, from one stated model."),
+    "why-move/": ("Why companies leave Amazon Redshift, and why others stay", "Reasons stated in public ranked by frequency, with sources and their type, reasons to stay, and a symptom-to-cure table for a Power BI-heavy client."),
+    "genie/": ("Databricks AI/BI Genie: why is it not getting wider success?", "What the evidence says about Genie adoption and accuracy: a Microsoft test from 9.5% to 88.5%, Databricks' own curation guidance, cost, and the gaps in public data."),
+    "company-map/": ("Which company runs which architecture: Redshift, S3 Tables, Databricks and Direct Lake", "Named companies and their own published papers for each architecture, with what they reported, who wrote it and whether the page was opened."),
     "simulator/": ("Simulator: a Power BI morning rush on Redshift, Athena and Databricks", "An in-browser model of concurrency, latency and monthly cost for Import, DirectQuery and Direct Lake on each architecture."),
 }
 
@@ -621,6 +649,14 @@ def main():
     fns = {"": page_decision, "under-the-hood/": page_hood, "power-bi-limits/": page_limits, "semantic-and-security/": page_logic,
            "performance-and-cost/": page_perf, "worst-cases/": page_worst, "conversational-ui/": page_conv, "ml-ai/": page_ml,
            "test-plan/": page_test, "simulator/": page_sim}
+    import rvl_directlake as DL
+    import rvl_evidence2 as E2
+    import rvl_demo as DM
+    fns.update({"power-bi-basics/": lambda: DL.page_basics(sys.modules[__name__]), "direct-lake/": lambda: DL.page_dl(sys.modules[__name__]),
+                "all-paths/": lambda: DL.page_paths(sys.modules[__name__]), "concerns/": lambda: DL.page_concerns(sys.modules[__name__]),
+                "paths-simulator/": lambda: DL.page_pathsim(sys.modules[__name__]), "company-map/": lambda: E2.page_map(sys.modules[__name__]),
+                "why-move/": lambda: E2.page_why(sys.modules[__name__]), "genie/": lambda: E2.page_genie(sys.modules[__name__]),
+                "dashboard-demo/": lambda: DM.page_dashboard(sys.modules[__name__]), "cost-examples/": lambda: DM.page_costs(sys.modules[__name__])})
     try:
         import rvl_evidence as EV
         fns["evidence/"] = lambda: EV.page(sys.modules[__name__])
@@ -635,6 +671,8 @@ def main():
     sim = ROOT / BASE.strip("/") / "simulator"
     shutil.copy(ROOT / "_tools" / "rvl_sim" / "sim.js", sim / "sim.js")
     (ROOT / "_tools" / "rvl_sim" / "loadtest.py").write_text(LOADTEST)
+    for slug, js in (("paths-simulator", "paths.js"), ("dashboard-demo", "dashboard.js")):
+        shutil.copy(ROOT / "_tools" / "rvl_sim" / js, ROOT / BASE.strip("/") / slug / js)
 
 
 if __name__ == "__main__":

@@ -124,3 +124,75 @@ def d_hybrid():
     s += t(10, 230, "Catalog federation lets one engine read the other's tables", 12)
     s += t(10, 246, "without copying; governance is split between", 12) + t(10, 262, "Unity Catalog and Lake Formation.", 12)
     return svg(660, 305, "Lakehouse for ML and data engineering, warehouse engine for BI, one copy of the data", s)
+
+
+def d_pbi_anatomy():
+    """Report -> semantic model -> storage mode -> source: who computes at each step."""
+    s = ""
+    cols = [("1 Report", ["Visuals, slicers,", "pages"], "g", "draws pictures"),
+            ("2 Semantic model", ["Tables, relationships,", "DAX measures, roles"], "b", "the meaning and the rules"),
+            ("3 Storage mode", ["Import, DirectQuery", "or Direct Lake"], "y", "where numbers come from"),
+            ("4 Source", ["Warehouse, lakehouse,", "files in a lake"], "w", "where data really lives")]
+    for i, (h, ln, f, sub) in enumerate(cols):
+        x = 10 + i * 215
+        s += t(x, 16, h, 14) + bx(x, 26, 185, 64, ln, f, 14) + t(x, 108, sub, 12)
+        if i < 3:
+            s += ar(x + 185, 58, x + 215, 58)
+    s += t(10, 150, "A click sends a DAX query left to right; numbers come back right to left.", 13)
+    rows = [("Import", "numbers come from a compressed copy inside Power BI memory; the source is only touched at refresh", "g"),
+            ("DirectQuery", "each visual becomes a SQL query to the source on every click; the source does the work", "y"),
+            ("Direct Lake", "needed columns are loaded from lake files into Power BI memory on first use, then answered like Import", "b")]
+    for i, (n, d, f) in enumerate(rows):
+        y = 170 + i * 50
+        s += bx(10, y, 130, 38, [n], f, 14) + t(155, y + 24, d, 13)
+    return svg(880, 330, "How Power BI works: report, model, storage mode, source", s)
+
+
+def d_directlake():
+    s = ""
+    steps = [(["Your S3 bucket", "Delta + UniForm", "(Databricks writes)"], "y"),
+             (["OneLake shortcut", "read-only, S3 key,", "cache 1 to 28 days"], "w"),
+             (["Parquet columns", "+ Delta log"], "b"),
+             (["Transcoding", "load only the columns", "a query needs"], "b"),
+             (["Model memory", "VertiPaq columns,", "dictionary encoded"], "g"),
+             (["DAX query", "answered in memory"], "g")]
+    for i, (ln, f) in enumerate(steps):
+        x = 10 + i * 148
+        s += bx(x, 40, 130, 74, ln, f, 12.5)
+        if i < 5:
+            s += ar(x + 130, 77, x + 148, 77)
+    s += t(10, 24, "Data path (moves bytes)", 13)
+    s += t(10, 150, "AWS", 13) + t(160, 150, "crosses cloud here: egress is paid on every byte that is read", 12)
+    s += f'<line x1="158" y1="120" x2="158" y2="160" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>'
+    s += t(10, 200, "Framing (moves no data): the model reads the Delta log, notes which Parquet files are current, evicts only changed columns.", 13)
+    s += bx(10, 215, 250, 52, ["Cold: memory empty,", "every column loads from S3"], "r", 13)
+    s += bx(280, 215, 250, 52, ["Warm: columns resident,", "no bytes leave S3"], "g", 13)
+    s += bx(550, 215, 300, 52, ["Evicted: memory pressure or", "capacity pause, load again"], "y", 13)
+    return svg(880, 285, "How Direct Lake reads lake files into memory", s)
+
+
+def d_paths():
+    """Every path from raw S3 to Power BI; the dashed line is where data leaves AWS."""
+    s = ""
+    rows = [
+        ("A Redshift", [(["Raw S3"], "w"), (["Redshift gold", "tables"], "y"), (["Redshift", "engine"], "b")], ["Import", "DirectQuery", "Composite"]),
+        ("B S3 Tables", [(["Raw S3"], "w"), (["S3 Tables gold", "(Iceberg)"], "y"), (["Athena + gateway", "VM"], "b")], ["Import", "DirectQuery", "Direct Lake?"]),
+        ("C Databricks", [(["Raw S3"], "w"), (["Delta gold on S3", "+ UniForm"], "y"), (["Databricks SQL", "warehouse"], "b")], ["Import", "DirectQuery", "Composite"]),
+        ("D Databricks + OneLake", [(["Raw S3"], "w"), (["Delta gold on S3", "+ UniForm"], "y"), (["OneLake S3", "shortcut (Azure)"], "r")], ["Direct Lake", "Import via SQL", "DirectQuery via SQL"]),
+    ]
+    for i, (name, hops, modes) in enumerate(rows):
+        y = 28 + i * 96
+        s += t(10, y + 8, name, 14)
+        for j, (ln, f) in enumerate(hops):
+            x = 10 + j * 150
+            s += bx(x, y + 16, 125, 50, ln, f, 12.5)
+            s += ar(x + 125, y + 41, x + 150, y + 41)
+        for k, m in enumerate(modes):
+            x = 470 + k * 120
+            s += bx(x, y + 22, 108, 38, [m], "g", 12)
+        s += ar(460, y + 41, 470, y + 41)
+        s += ar(470 + 3 * 120 - 12, y + 41, 840, y + 41)
+        s += bx(842, y + 16, 90, 50, ["Power BI", "model"], "g", 12.5)
+    s += f'<line x1="285" y1="14" x2="285" y2="410" stroke="#111" stroke-width="1.3" stroke-dasharray="5 4"/>'
+    s += t(292, 408, "Row D: bytes leave AWS here, on every read", 12)
+    return svg(945, 420, "All paths from raw S3 to Power BI", s)
