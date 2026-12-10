@@ -37,39 +37,47 @@ CSS = B.CSS + """<style>
   .rvl .sim label { display:block; font-size:14px; margin:6px 0 2px; } .rvl .sim input[type=range] { width:100%; }
   .rvl .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px){ .rvl .grid2 { grid-template-columns:1fr; } }
   .rvl .btns button { border:1.5px solid var(--ink); border-radius:999px; background:#fff; padding:4px 14px; margin:2px 6px 2px 0; font-size:15px; cursor:pointer; }
+  .rvl .tabsg { border:1.5px solid var(--ink); border-radius:12px; padding:8px 10px; margin:16px 0; background:#fff; }
+  .rvl .tabsg .grp { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:3px 0; }
+  .rvl .tabsg .gl { font-weight:700; font-size:13.5px; min-width:150px; color:#333; }
+  .rvl .tabsg a { border:1px solid #999; border-radius:999px; padding:2px 11px; font-size:14px; color:var(--ink); text-decoration:none; background:#fff; }
+  .rvl .tabsg a.on { background:var(--butter-wash); border-color:var(--ink); font-weight:700; }
+  .rvl .tabsg .grp:not(.here) a { opacity:.8; }
+  @media (max-width:700px){ .rvl .tabsg .gl { min-width:100%; } }
+  .rvl .pn { display:flex; justify-content:space-between; gap:10px; border-top:1.5px solid var(--ink); margin-top:28px; padding-top:10px; font-size:15px; }
+  .rvl .path { counter-reset:st; list-style:none; padding:0; } .rvl .path li { border:1.5px solid var(--ink); border-radius:10px; padding:8px 12px; margin:8px 0; background:#fff; }
   .rvl .btns button:hover { background:var(--butter-wash); }
   .rvl .tag { display:inline-block; border:1.5px solid var(--ink); border-radius:999px; padding:0 9px; font-size:12.5px; background:#fff; }
 </style>"""
 
-PAGES = [
-    ("", "The decision"),
-    ("power-bi-basics/", "How Power BI works"),
-    ("dashboard-demo/", "Dashboard demo"),
-    ("under-the-hood/", "Under the hood"),
-    ("power-bi-limits/", "Power BI limits"),
-    ("direct-lake/", "Direct Lake"),
-    ("why-gaps/", "Why the gaps exist"),
-    ("import-and-metric-views/", "Import and metric views"),
-    ("semantic-and-security/", "Logic and security"),
-    ("performance-and-cost/", "Concurrency, performance, cost"),
-    ("all-paths/", "All paths"),
-    ("concerns/", "Every concern"),
-    ("paths-simulator/", "Path simulator"),
-    ("cost-examples/", "Sample costs"),
-    ("worst-cases/", "Worst cases"),
-    ("why-move/", "Why leave Redshift"),
-    ("conversational-ui/", "Conversational UI"),
-    ("genie/", "Genie"),
-    ("ml-ai/", "ML and AI"),
-    ("company-map/", "Company map"),
-    ("evidence/", "Who did what"),
-    ("test-plan/", "Cheap test plan"),
-    ("simulator/", "Rush simulator"),
+GROUPS = [
+    ("1 Start", [("", "The decision"), ("power-bi-basics/", "How Power BI works"), ("dashboard-demo/", "Dashboard demo")]),
+    ("2 How it works", [("under-the-hood/", "Under the hood"), ("power-bi-limits/", "Power BI limits"), ("direct-lake/", "Direct Lake"),
+                        ("why-gaps/", "Why the gaps exist"), ("import-and-metric-views/", "Import and metric views"), ("semantic-and-security/", "Logic and security")]),
+    ("3 Compare", [("all-paths/", "All paths"), ("performance-and-cost/", "Concurrency, performance, cost"), ("concerns/", "Every concern"),
+                   ("worst-cases/", "Worst cases"), ("cost-examples/", "Sample costs")]),
+    ("4 Beyond BI", [("why-move/", "Why leave Redshift"), ("ml-ai/", "ML and AI"), ("conversational-ui/", "Conversational UI"), ("genie/", "Genie")]),
+    ("5 Evidence and tools", [("company-map/", "Company map"), ("evidence/", "Who did what"), ("test-plan/", "Cheap test plan"),
+                              ("paths-simulator/", "Path simulator"), ("simulator/", "Rush simulator")]),
 ]
+PAGES = [x for _, items in GROUPS for x in items]
 
 
 def tabs(cur):
-    return '<div class="tabs3">' + "".join(f'<a class="{"on" if s == cur else ""}" href="{BASE}{s}">{E(n)}</a>' for s, n in PAGES) + "</div>"
+    rows = ""
+    for g, items in GROUPS:
+        on = any(sl == cur for sl, _ in items)
+        links = "".join(f'<a class="{"on" if sl == cur else ""}" href="{BASE}{sl}">{E(n)}</a>' for sl, n in items)
+        rows += f'<div class="grp{" here" if on else ""}"><span class="gl">{E(g)}</span>{links}</div>'
+    return f'<div class="tabsg">{rows}</div>'
+
+
+def prevnext(cur):
+    slugs = [sl for sl, _ in PAGES]
+    i = slugs.index(cur)
+    pv = f'<a href="{BASE}{PAGES[i-1][0]}">← {E(PAGES[i-1][1])}</a>' if i > 0 else "<span></span>"
+    nx = f'<a href="{BASE}{PAGES[i+1][0]}">{E(PAGES[i+1][1])} →</a>' if i + 1 < len(PAGES) else "<span></span>"
+    return f'<div class="pn">{pv}<span>Page {i+1} of {len(PAGES)}</span>{nx}</div>'
 
 
 def tb(head, rows, last_v=True, sev_cols=()):
@@ -93,7 +101,7 @@ def tb(head, rows, last_v=True, sev_cols=()):
 
 
 def shell(slug, lede_html, inner, eyebrow):
-    return f"""<div class="rvl"><div class="bi">{tabs(slug)}{inner}</div></div>"""
+    return f"""<div class="rvl"><div class="bi">{tabs(slug)}{inner}{prevnext(slug)}</div></div>"""
 
 
 CHECK_NOTE = ("<p><span class=\"tag\">Docs</span> = a vendor page read on 9 Dec 2026 · <span class=\"tag\">Secondary</span> = blog, community or analyst, not the vendor · "
@@ -138,14 +146,52 @@ FAQ0 = [
 ]
 
 
+STEP_DESC = [
+    "The answer and the basics: what Power BI does with a click, shown on a report you can use.",
+    "Why the limits exist: each storage mode traced hop by hop, Direct Lake, metric views, and where logic and security live.",
+    "The options side by side: every route from S3 to Power BI with cost, speed, concurrency and bad days.",
+    "What a lakehouse is really for: ML, AI, chat over data, and why teams leave Redshift.",
+    "Proof and try-it-yourself: who runs what, the sources, a cheap test plan and two simulators.",
+]
+ASK_ROWS = [
+    ("Should the client move off Redshift at all?", "The decision (this page), then Why leave Redshift", "Not for BI alone. Add a lakehouse for ML and AI; move BI one domain at a time after a pilot."),
+    ("How does Power BI actually answer a click?", "How Power BI works, Dashboard demo", "A DAX query is answered from memory (Import, Direct Lake) or turned into SQL (DirectQuery)."),
+    ("What are Import, DirectQuery and Direct Lake?", "How Power BI works, Under the hood", "Copy then answer from memory; ask the database every click; read lake files into memory."),
+    ("Is Direct Lake the answer on AWS?", "Direct Lake, Why the gaps exist", "Not proven on AWS. It needs a Fabric capacity and an S3 shortcut; pilot only."),
+    ("Why can Power BI not use Databricks metric views?", "Import and metric views, Why the gaps exist", "Power BI writes SUM(); metric views need MEASURE(). Keep DAX in Power BI and test both match."),
+    ("Where should business logic and security live?", "Logic and security", "Shared grain and KPIs in gold tables; report measures in DAX; a test keeps them equal."),
+    ("What will each route cost and how fast is it?", "All paths, Sample costs, Path simulator", "Import is cheapest and fastest per click; DirectQuery pays for awake warehouses; Direct Lake pays for capacity."),
+    ("What if 500 people open reports at 9 am?", "Concurrency, performance, cost; Rush simulator", "DirectQuery queues; Import and Direct Lake answer from memory."),
+    ("What can go badly wrong?", "Worst cases, Every concern", "Twelve bad days rated per architecture."),
+    ("Which is best for ML, AI and chat over data?", "ML and AI, Conversational UI, Genie", "Databricks leads for ML and AI; chat quality depends on a curated semantic layer."),
+    ("Who has done this before?", "Company map, Who did what", "Few named cases; most sources are vendor-written; labelled on each row."),
+    ("How do we test it cheaply?", "Cheap test plan", "Seven tests for a few dollars before any migration."),
+]
+GLOSSARY = [
+    ("Warehouse", "A database that stores data in its own format and answers SQL fast (here, Amazon Redshift)."),
+    ("Lakehouse", "Data kept as open files (Delta or Iceberg tables) in your own S3, readable by several engines."),
+    ("Semantic model", "Power BI's layer of tables, relationships, measures (DAX) and security that reports use."),
+    ("Metric view", "Databricks' version of a semantic layer: measure definitions in Unity Catalog, queried with MEASURE()."),
+    ("Import", "Power BI copies data into its own memory on a schedule; clicks are answered from the copy."),
+    ("DirectQuery", "Power BI sends SQL to the database on every click; nothing is copied."),
+    ("Direct Lake", "Power BI reads Delta files from OneLake straight into memory; needs Microsoft Fabric."),
+    ("OneLake and shortcut", "Fabric's storage. A shortcut is a pointer from OneLake to files elsewhere, such as S3."),
+    ("Fabric capacity (F SKU)", "The Microsoft compute you rent for Fabric and large Power BI; billed per hour whether used or not."),
+    ("Unity Catalog, UniForm", "Databricks' catalog and permissions; UniForm adds Iceberg metadata to Delta tables so other engines can read them."),
+]
+
+
 def page_decision():
     url = SITE + BASE
     inner = f"""<p class="crumbs"><a href="/">Home</a> › <a href="/concepts/semantic-layer/">BI and analytics</a> › Redshift vs lakehouse</p>
-<p class="eyebrow" style="margin-top:22px">BI and analytics · free guide · {len(PAGES)} pages</p>
+<p class="eyebrow" style="margin-top:22px">BI and analytics · free guide · {len(PAGES)} pages in five steps</p>
 <h1>Redshift or a lakehouse, with Power BI on top?</h1>
 <p class="lede">A company loads raw files into S3, then into Amazon Redshift, and has many Power BI reports. It now wants a lakehouse so it is ready for ML and AI. Power BI has real limits on a lakehouse, so is moving the right call? This guide compares three architectures (plus a hybrid) on how they work inside, what limits they hit, worst cases, cost, security, conversational UI and AI readiness. Dated 9 December 2026, from vendor documentation; limits change often.</p>
 <div class="box"><b>The short answer (my analysis).</b> Do not treat this as Redshift versus Databricks for Power BI. Power BI works on all of them, and its semantic models stay in Power BI whichever you choose. Decide two things separately: <b>where data and ML live</b> (the case for a lakehouse) and <b>what serves Power BI</b> (the case for leaving things alone). For a Power BI-heavy client the safest path is staged: add a lakehouse for ML and AI first, leave the BI estate on Redshift, and move BI marts one domain at a time only when a pilot on the heaviest reports proves a gain.</div>
-<ul class="toc"><li><a href="#three">The three architectures</a></li><li><a href="#facts">Five facts that decide it</a></li><li><a href="#verdict">Verdicts</a></li><li><a href="#questions">Eight questions that decide</a></li><li><a href="#pages">The other pages</a></li><li><a href="#faq">Questions people ask</a></li></ul>
+{sec("start", "Start here", "How to read this guide (23 pages, five steps)", p("You do not need every page. Read step 1, then jump to the question you have, using the table below.") + '<ol class="path">' + "".join(f'<li><b>{E(g)}.</b> {d} ' + " · ".join(f'<a href="{BASE}{sl}">{E(n)}</a>' for sl, n in items) + "</li>" for (g, items), d in zip(GROUPS, STEP_DESC)) + "</ol>")}
+{sec("ask", "Find your answer", "Which page answers my question?", tb(["If your question is…", "Read", "One-line answer"], ASK_ROWS, last_v=False))}
+{sec("words", "Glossary", "The ten words used everywhere", tb(["Word", "Plain meaning"], GLOSSARY, last_v=False))}
+<ul class="toc"><li><a href="#three">The three architectures</a></li><li><a href="#facts">Five facts that decide it</a></li><li><a href="#verdict">Verdicts</a></li><li><a href="#questions">Eight questions that decide</a></li><li><a href="#faq">Questions people ask</a></li></ul>
 {sec("three", "The picture", "Same Power BI, three different back ends", fig(D.d_three(), "Everything left of the Power BI model changes between the options. The model, the DAX and the reports do not have to.")
  + p("<b>Plain words.</b> A <b>warehouse</b> keeps data in its own tuned storage and answers SQL fast. A <b>lakehouse</b> keeps data as open files (Parquet in Delta or Iceberg tables) in your own S3 and lets several engines read them, so SQL, ML and AI work on one copy. <b>Power BI</b> is the reporting tool; its <b>semantic model</b> holds the relationships, measures and security that reports use."))}
 {sec("facts", "What matters most", "Five facts that decide it", ul([
@@ -157,16 +203,6 @@ def page_decision():
  + CHECK_NOTE)}
 {sec("verdict", "Verdicts", "What each option really is", tb(["Option", "What it is", "Honest trade-off", "Verdict"], ARCH_ROWS))}
 {sec("questions", "How to decide", "Eight questions that decide it (my analysis)", tb(["Question", "Why it matters", "Points to"], QUESTIONS, last_v=True))}
-{sec("pages", "Read on", "The other pages", ul([
-f'<a href="{BASE}power-bi-basics/">How Power BI works</a> and the <a href="{BASE}dashboard-demo/">dashboard demo</a>: start here if Power BI internals are new; one worked example (a 2-billion-row fact and four dimensions), a report you can click, and the DAX and SQL behind each visual.',
-f'<a href="{BASE}under-the-hood/">Under the hood</a>: what happens between a click and a number in each option, so the limits make sense.',
-f'<a href="{BASE}power-bi-limits/">Power BI limits</a> and <a href="{BASE}direct-lake/">Direct Lake</a>: metric views, sign-on, DirectQuery limits, and how Direct Lake works, costs and fails, including S3 Delta to OneLake.',
-f'<a href="{BASE}semantic-and-security/">Logic and security in two places</a>: what happens when meaning and rules live in both Power BI and the platform.',
-f'<a href="{BASE}performance-and-cost/">Concurrency, performance and cost</a>, then <a href="{BASE}all-paths/">all twelve paths end to end</a>, <a href="{BASE}concerns/">every functional and non-functional concern</a>, the <a href="{BASE}paths-simulator/">path simulator</a> and <a href="{BASE}cost-examples/">sample cost estimations</a>.',
-f'<a href="{BASE}worst-cases/">Worst cases</a>: twelve bad days compared across the three options.',
-f'<a href="{BASE}why-move/">Why teams leave Redshift</a>, <a href="{BASE}conversational-ui/">conversational UI</a>, <a href="{BASE}genie/">Genie</a> and <a href="{BASE}ml-ai/">ML and AI</a>: who wins and why.',
-f'<a href="{BASE}company-map/">Which company runs which architecture</a> and <a href="{BASE}evidence/">who did what</a>: companies, benchmarks and papers, with who wrote each source.',
-f'<a href="{BASE}test-plan/">Cheap test plan</a> and the <a href="{BASE}simulator/">rush simulator</a>: see the limits for a few dollars.']))}
 {sec("faq", "FAQ", "Questions people ask", C.faq(FAQ0))}"""
     return url, shell("", "", inner, ""), FAQ0
 
