@@ -49,6 +49,7 @@ PAGES = [
     ("power-bi-limits/", "Power BI limits"),
     ("direct-lake/", "Direct Lake"),
     ("why-gaps/", "Why the gaps exist"),
+    ("import-and-metric-views/", "Import and metric views"),
     ("semantic-and-security/", "Logic and security"),
     ("performance-and-cost/", "Concurrency, performance, cost"),
     ("all-paths/", "All paths"),
@@ -619,6 +620,7 @@ TITLES = {
     "dashboard-demo/": ("A Power BI report opened up: fact, dimensions, KPIs and filters", "An interactive sales report with slicers and KPIs that shows the DAX, the SQL and the data scanned behind each visual in Import, DirectQuery, Direct Lake and composite modes."),
     "direct-lake/": ("Direct Lake explained: how it works, limits, cost, and S3 Delta to OneLake to Power BI", "How Direct Lake reads Delta tables, why it is fast, the capacity guardrails and prices, security, limitations, and whether Databricks Delta on S3 through OneLake is a proven path."),
     "why-gaps/": ("Why Direct Lake over S3 differs from native OneLake, and why Power BI cannot use metric views", "Why Direct Lake is fast but not magic, how S3 shortcuts differ from data stored in OneLake, and why Databricks metric views cannot be queried by Power BI, with evidence labels and what to do."),
+    "import-and-metric-views/": ("Power BI Import on Databricks with and without a metric view, the SQL, workarounds and dbt", "Hop by hop Import from Unity Catalog Delta, why a metric view fails with Power BI-generated SQL, four workarounds with examples, whether dbt works, production evidence, cost and performance."),
     "all-paths/": ("All paths from raw S3 to Power BI: Redshift, S3 Tables, Databricks and OneLake compared", "Twelve paths end to end with data movement, who processes the query, where the semantic model and security live, concurrency by number of users, pros and cons with numbers."),
     "concerns/": ("Functional and non-functional concerns for Redshift, S3 Tables and Databricks with Power BI", "A checklist of what each architecture can do and how well: modes, semantic layer, concurrency, cold start, scale, cost, security, operations, lock-in and migration effort."),
     "paths-simulator/": ("Path simulator: data movement, processing and monthly cost for every Power BI route", "An in-browser model that shows gigabytes moved per hop and monthly cost for twelve routes from raw S3 to Power BI, including Direct Lake through OneLake."),
@@ -655,11 +657,12 @@ def main():
     import rvl_evidence2 as E2
     import rvl_demo as DM
     import rvl_gaps as GP
+    import rvl_import as IM
     fns.update({"power-bi-basics/": lambda: DL.page_basics(sys.modules[__name__]), "direct-lake/": lambda: DL.page_dl(sys.modules[__name__]),
                 "all-paths/": lambda: DL.page_paths(sys.modules[__name__]), "concerns/": lambda: DL.page_concerns(sys.modules[__name__]),
                 "paths-simulator/": lambda: DL.page_pathsim(sys.modules[__name__]), "company-map/": lambda: E2.page_map(sys.modules[__name__]),
                 "why-move/": lambda: E2.page_why(sys.modules[__name__]), "genie/": lambda: E2.page_genie(sys.modules[__name__]),
-                "why-gaps/": lambda: GP.page(sys.modules[__name__]), "dashboard-demo/": lambda: DM.page_dashboard(sys.modules[__name__]), "cost-examples/": lambda: DM.page_costs(sys.modules[__name__])})
+                "import-and-metric-views/": lambda: IM.page(sys.modules[__name__]), "why-gaps/": lambda: GP.page(sys.modules[__name__]), "dashboard-demo/": lambda: DM.page_dashboard(sys.modules[__name__]), "cost-examples/": lambda: DM.page_costs(sys.modules[__name__])})
     try:
         import rvl_evidence as EV
         fns["evidence/"] = lambda: EV.page(sys.modules[__name__])
