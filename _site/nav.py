@@ -10,7 +10,7 @@ small script sit inside the header block on purpose: anything that copies the he
 Layout: a left panel on every page, grouped by purpose
 (Concepts · On your cloud · Your role · How we work · Causes and deep tech · About; see SECTIONS), fixed and scrolling on its own on wide
 screens, opened from a Menu button below 900px. The page's own link is marked and its group
-opened. The top bar keeps the name, Certifications, Blog, Find my path and For leaders.
+opened. The top bar keeps the name, Training roadmap, Certifications, Blog, Find my path and For leaders.
 """
 import re
 from pathlib import Path
@@ -430,10 +430,11 @@ SECTIONS = [
         ], "cap"),
     ]),
     ("Your role", [
-        ("Training modules", "/learn/modules/", [
-            ("All modules", "/learn/modules/"),
+        ("Training roadmap", "/learn/modules/", [
+            ("The whole roadmap", "/learn/modules/"),
             ("Newcomer: Data engineering from zero", "/learn/modules/from-zero/"),
             ("Mid-level: From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
+            ("Mid-level: Spark performance, measured", "/learn/modules/spark-performance/"),
         ]),
         ("Find your path", "/paths/", []),
         *ROLES,
@@ -607,7 +608,7 @@ def header():
     return ("<header>\n  <div class=\"wrap\">\n    " + CSS + "\n"
             "    <nav class=\"topbar\" aria-label=\"Site\"><button class=\"menubtn\" id=\"menubtn\" aria-label=\"Open menu\">☰ Menu</button>"
             "<a class=\"brand\" href=\"/\">Clean Data Engineering</a>"
-            "<button class=\"sxbtn\" type=\"button\" aria-label=\"Search the site\">🔍 Search<kbd>/</kbd></button><a class=\"lnk\" href=\"/certifications/\">Certifications</a><a class=\"lnk\" href=\"/writing/\">Blog</a><a class=\"act\" href=\"/paths/\">Find my path</a>"
+            "<button class=\"sxbtn\" type=\"button\" aria-label=\"Search the site\">🔍 Search<kbd>/</kbd></button><a class=\"lnk\" href=\"/learn/modules/\">Training roadmap</a><a class=\"lnk\" href=\"/certifications/\">Certifications</a><a class=\"lnk\" href=\"/writing/\">Blog</a><a class=\"act\" href=\"/paths/\">Find my path</a>"
             "<a class=\"act dark\" href=\"/leaders/\">For leaders</a></nav>\n"
             "    " + panel() + "<div class=\"scrim\" id=\"scrim\"></div>\n    " + JS + "\n  </div>\n</header>")
 

@@ -343,3 +343,4 @@ ROUTE = [("lesson", "the-journey"), ("lesson", "load-exactly-once"), ("lab", "01
 ROUTE_BLURB = ("Six short lessons, four practicals that run free on Databricks or Google Colab, four simulations, two incidents "
                "to solve, a quiz and a capstone.")
 CAPSTONE_MINS = 90
+LABS_TITLE = "Four labs, one pipeline"

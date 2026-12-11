@@ -21,7 +21,7 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 E, SITE = wb.E, wb.SITE
 
-MODULE_FILES = ["from_zero", "sources_to_gold"]          # hub order: newcomer first
+MODULE_FILES = ["from_zero", "sources_to_gold", "spark_performance"]          # hub order: newcomer first
 
 
 def load(name):
@@ -164,7 +164,7 @@ def route():
 
 
 def crumbs(*parts):
-    trail = '<a href="/">Home</a> › <a href="/learn/modules/">Training modules</a>'
+    trail = '<a href="/">Home</a> › <a href="/learn/modules/">Training roadmap</a>'
     if parts:
         trail += f' › <a href="{BASE}">{E(M.TITLE)}</a>'
     for p in parts:
@@ -218,6 +218,7 @@ def overview():
 {DRAWINGS[getattr(M, 'OVERVIEW_DRAWING', 'journey')]()}
 <div class="box" style="--w:var(--butter-wash)"><h3>Who it's for</h3><p>{wb.inline(M.FOR_WHOM)}</p></div>
 <h2>You'll be able to</h2><ul>{outs}</ul>
+{roadmap_box()}
 <h2>Your route</h2>
 <p>{E(M.ROUTE_BLURB)} {M.HOURS[0].upper() + M.HOURS[1:]} in total. Do it in order, or jump to what you need.</p>
 <p class="progress" id="progress"></p>
@@ -254,7 +255,7 @@ def labs_notebook():
 <button class="btn" data-done-btn="{nb}">Mark as done</button></div></div>"""
     body = crumbs("Practicals") + f"""
 <p class="eyebrow" style="margin-top:22px">Practicals</p>
-<h1>Four labs, one pipeline</h1>
+<h1>{E(getattr(M, "LABS_TITLE", "Four labs, one pipeline"))}</h1>
 {badges("Practical")}
 <p class="lede">Each lab is a notebook with a small, messy dataset and <b>check cells that print PASSED or TRY AGAIN</b>, so you know when you've got it right. Labs build on each other, but each one can start cold: if an earlier lab's tables are missing, it rebuilds them.</p>
 {cards}
@@ -264,8 +265,8 @@ def labs_notebook():
 <li>Open a notebook in <code>labs/</code>, attach <b>serverless</b> compute, and choose <b>Run all</b>.</li></ol>
 <p>Tables go to <code>workspace.cde_labs</code> and files to the volume <code>/Volumes/workspace/cde_labs/files</code>. Free Edition is for learning, has usage limits and runs serverless only, which is all these labs need.</p>
 <h2>Run on Google Colab</h2>
-<p>Click <b>Open in Colab</b>. The first cell installs Spark 3.5 and Delta 3.2, which takes about a minute. Lab 1 uses Spark's file stream there instead of Auto Loader, which only runs on Databricks. The idea and the checks are the same.</p>
-{pager("01_land_to_bronze", done_id=False)}"""
+<p>Click <b>Open in Colab</b>. The first cell installs Spark 3.5 and Delta 3.2, which takes about a minute. {getattr(M, "COLAB_NOTE", "Lab 1 uses Spark's file stream there instead of Auto Loader, which only runs on Databricks. The idea and the checks are the same.")}</p>
+{pager(M.LABS[0][0], done_id=False)}"""
     return write(BASE + "labs/", f"Practicals · {M.TITLE}", "Four free notebooks: bronze, silver, gold and table maintenance, on Databricks Free Edition or Colab.", body)
 
 
@@ -397,25 +398,81 @@ def capstone():
     return write(BASE + "capstone/", f"Capstone · {M.TITLE}", M.CAPSTONE_TITLE, body)
 
 
+R = load("roadmap")
+
+
+def roadmap_order():
+    """Live modules in roadmap order: [(level_name, module)]."""
+    by = {m.SLUG: m for m in MODULES}
+    return [(lv["name"], by[it["slug"]]) for lv in R.LEVELS for it in lv["modules"] if it.get("slug") in by]
+
+
+def roadmap_box():
+    """On a module overview: where it sits on the roadmap, and what comes before and after."""
+    order = roadmap_order()
+    slugs = [m.SLUG for _, m in order]
+    i = slugs.index(M.SLUG)
+    prev = f'<a href="/learn/modules/{order[i-1][1].SLUG}/">← {E(order[i-1][1].TITLE)}</a>' if i > 0 else ""
+    nxt = f'<a href="/learn/modules/{order[i+1][1].SLUG}/">{E(order[i+1][1].TITLE)} →</a>' if i < len(order) - 1 else ""
+    return (f'<div class="box" style="--w:var(--peri-wash)"><h3>On the roadmap</h3><p>{M.LEVEL} · live module {i+1} of {len(order)}. '
+            f'<a href="/learn/modules/">See the whole roadmap</a>.</p><p style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'
+            f'<span>{prev}</span><span>{nxt}</span></p></div>')
+
+
 def hub():
-    cards = ""
-    for mod in MODULES:
-        use(mod)
-        wash = {"Newcomer": "var(--mint-wash)", "Mid-level": "var(--rose-wash)"}.get(mod.LEVEL, "var(--peri-wash)")
-        where = "in your browser" if mod.LAB_STYLE == "browser" else "on Databricks Free Edition or Colab"
-        cards += f"""<div class="box" style="--w:{wash}"><h3><a href="{BASE}">{E(mod.TITLE)}</a></h3>
-{badges("Module")}<p style="margin-top:8px">{E(mod.SUMMARY)}</p>
-<p style="font-size:14.5px;color:var(--muted)">{len(mod.LESSONS)} lessons · {len(mod.LABS)} practicals {where} · {len(mod.SIMULATIONS)} simulations · {len(mod.SCENARIOS)} scenarios · quiz · capstone · {mod.HOURS}</p>
-<p><a class="btn dark" href="{BASE}">Open the module</a></p></div>"""
+    by = {m.SLUG: m for m in MODULES}
+    levels = ""
+    for n, lv in enumerate(R.LEVELS, 1):
+        cards = ""
+        for it in lv["modules"]:
+            mod = by.get(it.get("slug"))
+            if mod:
+                use(mod)
+                total = len(route())
+                where = "in your browser" if mod.LAB_STYLE == "browser" else "on Databricks Free Edition or Colab"
+                cards += (f'<li class="mod live"><div><a class="mt" href="{BASE}">{E(mod.TITLE)}</a> <span class="badge" style="background:var(--mint)">live</span>'
+                          f'<p>{E(mod.SUMMARY)}</p><p class="meta">{len(mod.LESSONS)} lessons · {len(mod.LABS)} practicals {where} · quiz · capstone · {mod.HOURS}</p></div>'
+                          f'<div class="side"><span class="prog" data-prog="{mod.SLUG}" data-total="{total}"></span><a class="btn dark" href="{BASE}">Open</a></div></li>')
+            else:
+                cards += (f'<li class="mod plan"><div><span class="mt">{E(it["title"])}</span> <span class="badge">planned</span>'
+                          f'<p>{E(it["what"])}</p></div></li>')
+        skip = "".join(f"<li>{E(x)}</li>" for x in lv["skip_if"])
+        arrow = '<div class="down">↓</div>' if n < len(R.LEVELS) else ""
+        levels += f"""<section class="level" style="--w:{lv['wash']}" id="{lv['name'].lower().replace('-', '')}">
+<p class="eyebrow">Level {n}</p><h2>{E(lv['name'])}</h2>
+<p class="cando"><b>When you finish:</b> {E(lv['can_do'])}</p>
+<details class="skip"><summary>Can you skip this level?</summary><p>Skip ahead if all three are true:</p><ul>{skip}</ul></details>
+<ol class="mods">{cards}</ol></section>{arrow}"""
+    along = "".join(f'<li><a href="{h}">{E(t)}</a>: {E(d)}</li>' for t, h, d in R.ALONGSIDE)
+    css = """<style>
+  .level { border:1.5px solid var(--ink); border-radius:var(--wob); padding:16px 22px; background:var(--w); margin:18px 0 0; }
+  .level h2 { margin:0 0 6px; } .level .eyebrow { margin:0; } .cando { font-size:16.5px; }
+  .skip summary { cursor:pointer; color:var(--muted); font-size:15px; } .skip ul { margin:4px 0 8px; }
+  .mods { list-style:none; padding:0; margin:12px 0 0; counter-reset:m; }
+  .mod { display:flex; gap:16px; justify-content:space-between; align-items:center; background:#fff; border:1.5px solid var(--ink); border-radius:12px; padding:12px 16px; margin:10px 0; }
+  .mod.plan { border-style:dashed; background:rgba(255,255,255,.6); }
+  .mod .mt { font-family:var(--hand); font-size:24px; color:var(--ink); } .mod p { margin:4px 0 0; font-size:15px; color:var(--ink-soft); }
+  .mod .meta { font-size:13.5px; color:var(--faint); } .mod .side { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none; }
+  .prog { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .down { text-align:center; font-size:30px; line-height:1; margin:8px 0 -6px; color:var(--ink); }
+  @media (max-width:640px) { .mod { flex-direction:column; align-items:flex-start; } .mod .side { align-items:flex-start; } }
+</style>"""
+    js = """<script>
+document.querySelectorAll("[data-prog]").forEach(function(el){
+  var s = {}; try { s = JSON.parse(localStorage.getItem("cde-module-" + el.dataset.prog)) || {}; } catch(e) {}
+  var n = Object.keys(s).length, t = +el.dataset.total;
+  el.textContent = n ? (n >= t ? "Complete ✓" : n + " of " + t + " done") : "Not started";
+});
+</script>"""
     body = crumbs() + f"""
 <p class="eyebrow" style="margin-top:22px">Learn by doing · free</p>
-<h1>Training modules</h1>
-<p class="lede">Each module is a complete short course: lessons, practicals with checks, simulations, situations to solve, a quiz and a capstone. No sign-up; your progress stays in your browser. Start at your level.</p>
-{cards}
-<h2>Coming next</h2>
-<ul><li><b>Mid-level:</b> Spark performance, measured</li>
-<li><b>Senior:</b> Designing and costing a data platform</li></ul>"""
-    return write("/learn/modules/", "Training modules", "Free training modules: lessons, practicals in your browser or on Databricks and Colab, simulations, scenarios and quizzes.", body)
+<h1>The training roadmap</h1>
+<p class="lede">{E(R.INTRO)}</p>
+<p><a href="#newcomer">Newcomer</a> → <a href="#midlevel">Mid-level</a> → <a href="#senior">Senior</a></p>
+{levels}
+<h2>Alongside every level</h2><ul>{along}</ul>
+<p style="font-size:14px;color:var(--faint)">No sign-up. Your progress is kept only in this browser.</p>{js}"""
+    return write("/learn/modules/", "The training roadmap", "One free route from newcomer to senior data engineer: modules with lessons, practicals, simulations, scenarios and quizzes.", body, css)
 
 
 if __name__ == "__main__":
