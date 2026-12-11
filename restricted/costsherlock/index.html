@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Restricted</title>
+<style>body{background:#fff;color:#1c2128;font:16px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}
+form{width:min(360px,90vw)}input,button{font:inherit;width:100%;box-sizing:border-box;padding:10px;margin-top:10px;border:1px solid #c9ced4;border-radius:8px}
+button{background:#1c4f82;color:#fff;cursor:pointer}#m{color:#c0392b;min-height:1.5em}</style></head><body>
+<form id="f"><h1>Restricted</h1><p>Enter the access code you were given.</p>
+<input id="c" type="password" autocomplete="off" autocapitalize="characters" aria-label="Access code" required>
+<button>Open</button><p id="m" role="status"></p></form>
+<script>
+// Two scrambled files sit next to this page. Each code opens exactly one of them; a wrong code opens neither.
+async function open1(name, code) {
+  var res = await fetch(name, { cache: "no-store" });
+  if (!res.ok) throw new Error("fetch");
+  var b = new Uint8Array(await res.arrayBuffer()), s = crypto.subtle;
+  var base = await s.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  var key = await s.deriveKey({ name: "PBKDF2", salt: b.slice(0, 16), iterations: 600000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new TextDecoder().decode(await s.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, key, b.slice(28)));
+}
+document.getElementById("f").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var m = document.getElementById("m"); m.textContent = "Opening…";
+  var code = document.getElementById("c").value.trim().toUpperCase();
+  try {
+    var page = await Promise.any([open1("a.enc", code), open1("b.enc", code)]);
+    document.open(); document.write(page); document.close();
+  } catch (err) { m.textContent = "That code did not open the page."; }
+});
+</script></body></html>
