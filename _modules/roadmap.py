@@ -16,7 +16,7 @@ LEVELS = [
                  "You can explain bronze, silver and gold to a friend"],
      "modules": [
          {"slug": "from-zero"},
-         {"title": "Python for data work", "what": "Python, pandas and DuckDB in the browser: read files, clean them and write tests. The bridge to Spark."},
+         {"slug": "python-for-data"},
      ]},
     {"name": "Mid-level", "wash": "var(--rose-wash)",
      "can_do": "You can build pipelines that survive retries, bad data and growth, and make slow Spark jobs fast, on a real platform.",

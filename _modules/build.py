@@ -21,7 +21,7 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 E, SITE = wb.E, wb.SITE
 
-MODULE_FILES = ["from_zero", "sources_to_gold", "spark_performance"]          # hub order: newcomer first
+MODULE_FILES = ["from_zero", "python_for_data", "sources_to_gold", "spark_performance"]          # hub order: newcomer first
 
 
 def load(name):
@@ -251,23 +251,24 @@ def labs_notebook():
         gh = f"{M.LABS_REPO}/blob/main/labs/{nb}.ipynb"
         cards += f"""<div class="box" id="{nb}"><h3>Lab {i}: {E(title)}</h3>
 <p class="badges" style="margin:0 0 6px"><span class="badge">{mins} min</span></p><p>{E(what)}</p>
-<div class="runs"><a class="btn dark" href="{colab}">Open in Colab</a><a class="btn" href="#databricks">Run on Databricks Free Edition</a><a class="btn" href="{gh}">View on GitHub</a>
+<div class="runs"><a class="btn dark" href="{colab}">Open in Colab</a><a class="btn" href="#{"run" if hasattr(M, "LAB_RUN_HTML") else "databricks"}">{"How to run it" if hasattr(M, "LAB_RUN_HTML") else "Run on Databricks Free Edition"}</a><a class="btn" href="{gh}">View on GitHub</a>
 <button class="btn" data-done-btn="{nb}">Mark as done</button></div></div>"""
-    body = crumbs("Practicals") + f"""
-<p class="eyebrow" style="margin-top:22px">Practicals</p>
-<h1>{E(getattr(M, "LABS_TITLE", "Four labs, one pipeline"))}</h1>
-{badges("Practical")}
-<p class="lede">Each lab is a notebook with a small, messy dataset and <b>check cells that print PASSED or TRY AGAIN</b>, so you know when you've got it right. Labs build on each other, but each one can start cold: if an earlier lab's tables are missing, it rebuilds them.</p>
-{cards}
-<h2 id="databricks">Run on Databricks Free Edition</h2>
+    run_html = getattr(M, "LAB_RUN_HTML", None) or f"""<h2 id="databricks">Run on Databricks Free Edition</h2>
 <ol><li>Sign up free at <a href="https://www.databricks.com/learn/free-edition">databricks.com/learn/free-edition</a>.</li>
 <li>In your workspace: <b>Workspace → Create → Git folder</b>, then paste <code>{M.LABS_REPO}</code>.</li>
 <li>Open a notebook in <code>labs/</code>, attach <b>serverless</b> compute, and choose <b>Run all</b>.</li></ol>
 <p>Tables go to <code>workspace.cde_labs</code> and files to the volume <code>/Volumes/workspace/cde_labs/files</code>. Free Edition is for learning, has usage limits and runs serverless only, which is all these labs need.</p>
 <h2>Run on Google Colab</h2>
-<p>Click <b>Open in Colab</b>. The first cell installs Spark 3.5 and Delta 3.2, which takes about a minute. {getattr(M, "COLAB_NOTE", "Lab 1 uses Spark's file stream there instead of Auto Loader, which only runs on Databricks. The idea and the checks are the same.")}</p>
+<p>Click <b>Open in Colab</b>. The first cell installs Spark 3.5 and Delta 3.2, which takes about a minute. {getattr(M, "COLAB_NOTE", "Lab 1 uses Spark's file stream there instead of Auto Loader, which only runs on Databricks. The idea and the checks are the same.")}</p>"""
+    body = crumbs("Practicals") + f"""
+<p class="eyebrow" style="margin-top:22px">Practicals</p>
+<h1>{E(getattr(M, "LABS_TITLE", "Four labs, one pipeline"))}</h1>
+{badges("Practical")}
+<p class="lede">{getattr(M, "LABS_LEDE", "Each lab is a notebook with a small, messy dataset and <b>check cells that print PASSED or TRY AGAIN</b>, so you know when you've got it right. Labs build on each other, but each one can start cold: if an earlier lab's tables are missing, it rebuilds them.")}</p>
+{cards}
+{run_html}
 {pager(M.LABS[0][0], done_id=False)}"""
-    return write(BASE + "labs/", f"Practicals · {M.TITLE}", "Four free notebooks: bronze, silver, gold and table maintenance, on Databricks Free Edition or Colab.", body)
+    return write(BASE + "labs/", f"Practicals · {M.TITLE}", getattr(M, "LABS_DESC", "Four free notebooks: bronze, silver, gold and table maintenance, on Databricks Free Edition or Colab."), body)
 
 
 LAB_CSS = """<style>
