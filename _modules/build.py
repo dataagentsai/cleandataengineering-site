@@ -21,7 +21,7 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 E, SITE = wb.E, wb.SITE
 
-MODULE_FILES = ["from_zero", "python_for_data", "sources_to_gold", "spark_performance", "platform_design_cost"]          # hub order: newcomer first
+MODULE_FILES = ["data_systems_evolved", "from_zero", "python_for_data", "sources_to_gold", "spark_performance", "platform_design_cost"]          # hub order: newcomer first
 
 
 def load(name):
@@ -125,8 +125,69 @@ def drawing_journey():
                      "The journey you build in this module. Lab 4 keeps every table healthy.")
 
 
+def drawing_oltp_olap():
+    k = wb.kit
+    if k is None:
+        return ""
+    b, a, t = k.box, k.arrow, k.text
+    d = b(10, 30, 270, 150, "OLTP", ["runs the business", "one order at a time", "answers in milliseconds", "tills, bookings, payments"], "bxm")
+    d += b(720, 30, 270, 150, "OLAP", ["asks about the past", "millions of rows at once", "totals, trends, comparisons", "reports, dashboards"], "bxs")
+    d += a(284, 105, 716, 105)
+    d += t(500, 82, "copy it out, clean it, keep the history", "sm", "middle")
+    d += t(145, 205, "many small reads and writes", "sm", "middle")
+    d += t(855, 205, "few big reads, almost no writes", "sm", "middle")
+    return wb.figure(1000, 225, d, "Two boxes: OLTP on the left runs the business with many small reads and writes; OLAP on the right answers questions over history with a few big reads. An arrow shows data copied from one to the other.",
+                     "Two different jobs. Data is born in OLTP and answers are built in OLAP.")
+
+
+def drawing_evolution():
+    k = wb.kit
+    if k is None:
+        return ""
+    b, a, t = k.box, k.arrow, k.text
+    eras = [("Data warehouse", "1990s", ["clean, modelled,", "trusted reports"], ["rigid, costly,", "tables only"], "bxm"),
+            ("Big data lake", "2000s to 2010s", ["cheap files for", "anything at all"], ["no guarantees,", "the swamp"], "bx"),
+            ("Cloud warehouse", "2010s", ["storage and compute", "scale apart"], ["own format, weak", "for ML and streams"], "bx"),
+            ("Lakehouse", "2019 onward", ["open tables with", "warehouse reliability"], ["newer skills,", "cost discipline"], "bxs")]
+    d = ""
+    for i, (n, yr, solved, left, cls) in enumerate(eras):
+        x = 6 + i * 250
+        d += t(x + 100, 24, yr, "sm", "middle")
+        d += b(x, 36, 200, 92, n, solved, cls)
+        d += t(x + 100, 160, "left behind:", "sm", "middle")
+        d += t(x + 100, 182, left[0], "sm", "middle")
+        d += t(x + 100, 202, left[1], "sm", "middle")
+        if i < 3:
+            d += a(x + 204, 82, x + 246, 82)
+    return wb.figure(1000, 220, d, "Four boxes in a row, with their era: data warehouse in the 1990s, big data lake in the 2000s and 2010s, cloud warehouse in the 2010s and lakehouse from 2019. Under each is the problem it left behind.",
+                     "Each step solved the last step's biggest problem, and left one of its own.")
+
+
+def drawing_lakehouse_flow():
+    k = wb.kit
+    if k is None:
+        return ""
+    b, a, t = k.box, k.arrow, k.text
+    steps = [("Sources", ["shop till, apps,", "files, events"], "bxm"), ("Ingest + land", ["bring it in,", "park it safely"], "bx"),
+             ("Bronze", ["raw, exactly", "as received"], "bx"), ("Silver", ["clean, typed,", "one row each"], "bx"),
+             ("Gold", ["ready for a", "business question"], "bxs"), ("Serving", ["dashboards,", "reports, ML"], "solid")]
+    d = ""
+    for i, (n, s, c) in enumerate(steps):
+        x = 6 + i * 166
+        d += b(x, 40, 146, 100, n, s, c)
+        if i < 5:
+            d += a(x + 148, 90, x + 164, 90)
+    d += t(500, 24, "one lakehouse, six steps. We follow one coffee-shop order along the whole line.", "sm", "middle")
+    d += t(500, 180, "files and tables sit on cheap storage in open formats; compute is switched on only when work runs", "sm", "middle")
+    return wb.figure(1000, 200, d, "Six boxes in a row: sources, ingest and land, bronze, silver, gold and serving, with arrows from left to right.",
+                     "The lakehouse end to end. Module 2 takes each step in turn.")
+
+
 DRAWINGS = dict(wb.DRAWINGS)
 DRAWINGS["journey"] = drawing_journey
+DRAWINGS["oltp-olap"] = drawing_oltp_olap
+DRAWINGS["evolution"] = drawing_evolution
+DRAWINGS["lakehouse-flow"] = drawing_lakehouse_flow
 
 
 
@@ -146,8 +207,8 @@ def route():
     L = {slug: (title, mins) for slug, title, mins, _ in M.LESSONS}
     labs = lab_list()
     lab = {n: (t, m, i) for i, (n, t, m, _) in enumerate(labs, 1)}
-    fixed = {"simulations": ("Simulation", "Watch it run, then break it", "simulations/", 30),
-             "scenarios": ("Scenario", "Two situations to solve", "scenarios/", 30),
+    fixed = {"simulations": ("Simulation", getattr(M, "SIM_TITLE", "Watch it run, then break it"), "simulations/", 30),
+             "scenarios": ("Scenario", getattr(M, "SCEN_TITLE", "Two situations to solve"), "scenarios/", 30),
              "quiz": ("Quiz", "Ten questions", "quiz/", 15),
              "capstone": ("Capstone", M.CAPSTONE_TITLE, "capstone/", getattr(M, "CAPSTONE_MINS", 60))}
     seq = []
@@ -338,16 +399,18 @@ def labs_browser():
 
 
 def labs():
+    if M.LAB_STYLE == "none":
+        return []
     return labs_browser() if M.LAB_STYLE == "browser" else [labs_notebook()]
 
 
 def simulations():
     items = "".join(f'<div class="box"><h3><a href="{h}">{E(t)}</a></h3><p><b>Try this:</b> {E(task)}</p></div>' for h, t, task in M.SIMULATIONS)
     body = crumbs("Simulations") + f"""
-<p class="eyebrow" style="margin-top:22px">Simulations</p>
-<h1>Watch it run, then break it</h1>
+<p class="eyebrow" style="margin-top:22px">{getattr(M, "SIM_EYEBROW", "Simulations")}</p>
+<h1>{E(getattr(M, "SIM_TITLE", "Watch it run, then break it"))}</h1>
 {badges("Simulation", 30)}
-<p class="lede">These simulators replay <b>real recorded runs</b> of Spark and Delta, step by step, so you can watch what happens inside without paying for a cluster. Each has one task for this module.</p>
+<p class="lede">{getattr(M, "SIM_LEDE", "These simulators replay <b>real recorded runs</b> of Spark and Delta, step by step, so you can watch what happens inside without paying for a cluster. Each has one task for this module.")}</p>
 {items}
 {pager("simulations")}"""
     return write(BASE + "simulations/", f"Simulations · {M.TITLE}", "Recorded runs to watch and break, with a task each.", body)
@@ -362,9 +425,9 @@ def scenarios():
 <details><summary class="btn">Show a strong answer</summary><div style="margin-top:10px">{wb.markdown(answer, {})}</div></details></section>"""
     body = crumbs("Scenarios") + f"""
 <p class="eyebrow" style="margin-top:22px">Scenarios</p>
-<h1>Two situations to solve</h1>
+<h1>{E(getattr(M, "SCEN_TITLE", "Two situations to solve"))}</h1>
 {badges("Scenario", 30)}
-<p class="lede">Real teams meet these every month. Use what you learned in the labs to reason through them.</p>
+<p class="lede">{getattr(M, "SCEN_LEDE", "Real teams meet these every month. Use what you learned in the labs to reason through them.")}</p>
 {s}
 {pager("scenarios")}"""
     return write(BASE + "scenarios/", f"Scenarios · {M.TITLE}", "Two real-world situations to reason through, with strong answers.", body)
@@ -420,6 +483,10 @@ def roadmap_box():
             f'<span>{prev}</span><span>{nxt}</span></p></div>')
 
 
+def practicals(mod, where):
+    return "" if mod.LAB_STYLE == "none" else f"{len(mod.LABS)} practicals {where} · "
+
+
 def hub():
     by = {m.SLUG: m for m in MODULES}
     levels = ""
@@ -432,7 +499,7 @@ def hub():
                 total = len(route())
                 where = "in your browser" if mod.LAB_STYLE == "browser" else getattr(mod, "LAB_WHERE", "on Databricks Free Edition or Colab")
                 cards += (f'<li class="mod live"><div><a class="mt" href="{BASE}">{E(mod.TITLE)}</a> <span class="badge" style="background:var(--mint)">live</span>'
-                          f'<p>{E(mod.SUMMARY)}</p><p class="meta">{len(mod.LESSONS)} lessons · {len(mod.LABS)} practicals {where} · quiz · capstone · {mod.HOURS}</p></div>'
+                          f'<p>{E(mod.SUMMARY)}</p><p class="meta">{len(mod.LESSONS)} lessons · {practicals(mod, where)}quiz · capstone · {mod.HOURS}</p></div>'
                           f'<div class="side"><span class="prog" data-prog="{mod.SLUG}" data-total="{total}"></span><a class="btn dark" href="{BASE}">Open</a></div></li>')
             else:
                 cards += (f'<li class="mod plan"><div><span class="mt">{E(it["title"])}</span> <span class="badge">planned</span>'

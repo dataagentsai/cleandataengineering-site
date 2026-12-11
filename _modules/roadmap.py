@@ -15,8 +15,11 @@ LEVELS = [
                  "You can name five kinds of messy data and how to handle each",
                  "You can explain bronze, silver and gold to a friend"],
      "modules": [
+         {"slug": "how-data-systems-evolved"},
+         {"title": "The lakehouse end to end", "what": "Follow one coffee-shop order through sources, ingest and landing, bronze, silver, gold and serving, one step at a time."},
          {"slug": "from-zero"},
          {"slug": "python-for-data"},
+         {"title": "PySpark first steps", "what": "The same coffee-shop pipeline as Spark DataFrames: read, select, filter, group, join and write. The bridge to the mid-level modules."},
      ]},
     {"name": "Mid-level", "wash": "var(--rose-wash)",
      "can_do": "You can build pipelines that survive retries, bad data and growth, and make slow Spark jobs fast, on a real platform.",

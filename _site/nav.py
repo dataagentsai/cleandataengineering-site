@@ -432,6 +432,7 @@ SECTIONS = [
     ("Your role", [
         ("Training roadmap", "/learn/modules/", [
             ("The whole roadmap", "/learn/modules/"),
+            ("Newcomer: How data systems evolved", "/learn/modules/how-data-systems-evolved/"),
             ("Newcomer: Data engineering from zero", "/learn/modules/from-zero/"),
             ("Newcomer: Python for data work", "/learn/modules/python-for-data/"),
             ("Mid-level: From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
