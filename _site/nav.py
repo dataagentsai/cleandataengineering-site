@@ -436,6 +436,7 @@ SECTIONS = [
             ("Newcomer: Python for data work", "/learn/modules/python-for-data/"),
             ("Mid-level: From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
             ("Mid-level: Spark performance, measured", "/learn/modules/spark-performance/"),
+            ("Senior: Design and cost a data platform", "/learn/modules/platform-design-cost/"),
         ]),
         ("Find your path", "/paths/", []),
         *ROLES,

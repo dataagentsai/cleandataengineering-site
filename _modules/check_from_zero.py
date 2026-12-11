@@ -1,6 +1,7 @@
 """Check every browser-lab task in from_zero.py with DuckDB in Python, before the browser ever sees it.
 
-    python3 _modules/check_from_zero.py        (needs: pip install duckdb)
+    python3 _modules/check_from_zero.py [module_file]       (needs: pip install duckdb)
+    e.g. python3 _modules/check_from_zero.py platform_design_cost
 
 For each lab: run its setup on the real CSVs, then each task's solution. "after" tasks must give their fixed
 expected answer; "ordered" tasks must not depend on ties; every solution must return rows.
@@ -12,10 +13,11 @@ from pathlib import Path
 import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "learn" / "modules" / "data" / "coffee"
-sp = importlib.util.spec_from_file_location("fz", ROOT / "_modules" / "from_zero.py")
+mod = sys.argv[1] if len(sys.argv) > 1 else "from_zero"
+sp = importlib.util.spec_from_file_location("fz", ROOT / "_modules" / f"{mod}.py")
 M = importlib.util.module_from_spec(sp)
 sp.loader.exec_module(M)
+DATA = ROOT / "learn" / "modules" / "data" / getattr(M, "DATA_DIR", "coffee")
 
 bad = 0
 for lab in M.LABS:

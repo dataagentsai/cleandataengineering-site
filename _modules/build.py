@@ -21,7 +21,7 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 E, SITE = wb.E, wb.SITE
 
-MODULE_FILES = ["from_zero", "python_for_data", "sources_to_gold", "spark_performance"]          # hub order: newcomer first
+MODULE_FILES = ["from_zero", "python_for_data", "sources_to_gold", "spark_performance", "platform_design_cost"]          # hub order: newcomer first
 
 
 def load(name):
@@ -304,7 +304,7 @@ def labs_browser():
     labs = M.LABS
     for i, lab in enumerate(labs, 1):
         tables = ", ".join(w.split()[2] for w in lab["setup"].split(";") if w.strip())
-        cfg = {"data": "/learn/modules/data/coffee/", "files": M.FILES, "setup": lab["setup"], "lab": lab["id"], "tables": tables,
+        cfg = {"data": f"/learn/modules/data/{getattr(M, 'DATA_DIR', 'coffee')}/", "files": M.FILES, "setup": lab["setup"], "lab": lab["id"], "tables": tables,
                "tasks": [{k: t[k] for k in ("id", "mode", "solution", "hint", "expect", "check") if k in t} for t in lab["tasks"]]}
         boxes = "".join(task_box(n, t) for n, t in enumerate(lab["tasks"], 1))
         scratch = ('<div class="task" data-task="scratch"><h3>Your own queries</h3><p>Try anything here. The tables stay loaded until you close the tab.</p>'
@@ -329,9 +329,9 @@ def labs_browser():
 <div class="runs"><a class="btn dark" href="{BASE}labs/{l['id']}/">Open the lab</a></div></div>""" for i, l in enumerate(labs, 1))
     body = crumbs("Practicals") + f"""
 <p class="eyebrow" style="margin-top:22px">Practicals · in your browser</p>
-<h1>Four labs, no install</h1>
+<h1>{E(getattr(M, "LABS_TITLE", "Four labs, no install"))}</h1>
 {badges("Practical")}
-<p class="lede">A real SQL database starts inside your browser tab, loads the coffee shop's data, and checks each answer for you: <b>PASSED</b> or <b>TRY AGAIN</b> with a hint. No sign-up, nothing to install. It works in a recent Chrome, Edge, Firefox or Safari.</p>
+<p class="lede">A real SQL database starts inside your browser tab, loads {getattr(M, "LABS_DATA", "the coffee shop's data")}, and checks each answer for you: <b>PASSED</b> or <b>TRY AGAIN</b> with a hint. No sign-up, nothing to install. It works in a recent Chrome, Edge, Firefox or Safari.</p>
 {cards}"""
     out.append(write(BASE + "labs/", f"Practicals · {M.TITLE}", "Four free SQL labs that run in your browser.", body))
     return out
@@ -430,7 +430,7 @@ def hub():
             if mod:
                 use(mod)
                 total = len(route())
-                where = "in your browser" if mod.LAB_STYLE == "browser" else "on Databricks Free Edition or Colab"
+                where = "in your browser" if mod.LAB_STYLE == "browser" else getattr(mod, "LAB_WHERE", "on Databricks Free Edition or Colab")
                 cards += (f'<li class="mod live"><div><a class="mt" href="{BASE}">{E(mod.TITLE)}</a> <span class="badge" style="background:var(--mint)">live</span>'
                           f'<p>{E(mod.SUMMARY)}</p><p class="meta">{len(mod.LESSONS)} lessons · {len(mod.LABS)} practicals {where} · quiz · capstone · {mod.HOURS}</p></div>'
                           f'<div class="side"><span class="prog" data-prog="{mod.SLUG}" data-total="{total}"></span><a class="btn dark" href="{BASE}">Open</a></div></li>')

@@ -24,6 +24,7 @@ OVERVIEW_DRAWING = "quarantine"
 ROUTE_BLURB = ("Five short lessons, four practicals in notebooks (free, no install on Colab), a simulation, two situations to "
                "reason through, a quiz and a capstone.")
 LAB_STYLE = "notebook"
+LAB_WHERE = "on Colab, Databricks or your laptop"
 LABS_TITLE = "Four labs: from a file to a tested pipeline"
 LABS_LEDE = ("Each lab is a notebook with the coffee shop's messy orders. Some cells are left for you to fill in, and "
              "<b>check cells print PASSED or TRY AGAIN</b> with a hint, so you know when you've got it right. Do them in order: each builds on the last.")

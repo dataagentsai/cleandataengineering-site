@@ -35,7 +35,7 @@ LEVELS = [
                  "You can estimate a platform's monthly bill before it exists",
                  "You've led a data project from discovery to sign-off"],
      "modules": [
-         {"title": "Design and cost a data platform", "what": "From requirements to architecture, with a cost model you can defend. Uses the Redshift-vs-lakehouse and compute-cost material."},
+         {"slug": "platform-design-cost"},
          {"title": "Quality and governance at scale", "what": "Data contracts, ownership, lineage, access and audits that hold up when there are hundreds of tables."},
          {"title": "Leading a data project", "what": "Discovery, estimates, reviews and sign-offs: the technical anchor's playbook, practised on scenarios."},
      ]},
