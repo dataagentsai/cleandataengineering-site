@@ -32,6 +32,7 @@ CSS = """
   .ap-badge { display:inline-block; font-size:12.5px; font-weight:700; padding:1px 10px; border:1.5px solid var(--ink); border-radius:14px; white-space:normal; line-height:1.3; }
   .ap-patterns table { font-size:13.5px; }
   .ap-patterns th, .ap-patterns td { padding:8px 7px; }
+  .ap-patterns td.ap-loop { background:var(--peri-wash); min-width:170px; }
   .ap-yes { background:var(--mint-wash); } .ap-maybe { background:var(--butter-wash); } .ap-no { background:var(--rose-wash); }
   .ap-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin:14px 0; }
   .ap-box { border:var(--line); border-radius:var(--wob); padding:16px 20px; background:#fff; }
@@ -48,39 +49,50 @@ CSS = """
 # id, slug (None = no page yet), name, how it is built and who runs it, who owns the loop, how it reaches the model,
 # where the model runs, Foundry safety checks that apply, evidence (yes = documented, maybe = possible / check, pre = preview)
 PATTERNS = [
-    (1, "managed-prompt-agent", "Managed prompt agent", "Configure it in Foundry. Foundry runs it.", "Foundry", "Direct to Foundry", "Serverless in Foundry",
-     "Agent guardrail and model guardrail", "yes", "Documented"),
-    (2, "open-model-prompt-agent", "Prompt agent on an open-source model", "Configure it in Foundry. Foundry runs it.", "Foundry", "As a connected model", "Managed compute",
+    (1, "managed-prompt-agent", "Managed prompt agent", "Configure it in Foundry. Foundry runs it.", "Microsoft", "Direct to Foundry", "Serverless in Foundry",
+     "Agent guardrail (preview) and model guardrail", "yes", "Documented"),
+    (2, "open-model-prompt-agent", "Prompt agent on an open-source model", "Configure it in Foundry. Foundry runs it.", "Microsoft", "As a connected model", "Managed compute",
      "None from Foundry. Your own checks", "yes", "Documented (connected model)"),
-    (3, None, "Prompt agent behind your gateway", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "A Foundry deployment behind the gateway",
-     "None from Foundry. Gateway policy instead", "yes", "Documented"),
-    (4, None, "Prompt agent on an outside model", "Configure it in Foundry. Foundry runs it.", "Foundry", "Through your gateway (connected model)", "Another provider",
+    (3, "gateway-prompt-agent", "Prompt agent behind your gateway", "Configure it in Foundry. Foundry runs it.", "Microsoft", "Through your gateway (connected model)", "A Foundry deployment behind the gateway",
+     "No agent guardrail. Gateway policy, and the deployment's own model guardrail", "yes", "Documented"),
+    (4, "outside-model-prompt-agent", "Prompt agent on an outside model", "Configure it in Foundry. Foundry runs it.", "Microsoft", "Through your gateway (connected model)", "Another provider",
      "None from Foundry. Gateway policy or your own checks", "yes", "Documented (bring your own model)"),
-    (5, None, "Hosted code agent", "Your code, hosted by Foundry", "You", "Direct to Foundry", "Serverless in Foundry",
-     "Agent guardrail and model guardrail", "yes", "Documented"),
-    (6, None, "Hosted code agent on an open-source model", "Your code, hosted by Foundry", "You", "Direct to Foundry", "Managed compute",
-     "Agent guardrail only", "maybe", "Possible"),
-    (7, None, "Hosted code agent behind a gateway", "Your code, hosted by Foundry", "You", "Through a gateway", "Serverless in Foundry",
-     "Agent guardrail, model guardrail, gateway policy", "maybe", "Possible: your code calls the gateway"),
-    (8, None, "Hosted code agent on an outside model", "Your code, hosted by Foundry", "You", "Through a gateway", "Another provider",
-     "Agent guardrail and gateway policy", "maybe", "Possible"),
-    (9, None, "Own agent calling Foundry", "Your code, hosted by you", "You", "Direct to Foundry", "Serverless in Foundry",
+    (5, "hosted-code-agent", "Hosted code agent", "Your code, hosted by Foundry", "You, or your framework", "Direct to Foundry", "Serverless in Foundry",
+     "Agent guardrail (preview) and model guardrail", "yes", "Documented"),
+    (6, "hosted-agent-open-model", "Hosted code agent on an open-source model", "Your code, hosted by Foundry", "You, or your framework", "Direct to Foundry", "Managed compute",
+     "Agent guardrail (preview) only", "maybe", "Possible"),
+    (7, "hosted-agent-gateway", "Hosted code agent behind a gateway", "Your code, hosted by Foundry", "You, or your framework", "Through a gateway", "Serverless in Foundry",
+     "Agent guardrail (preview), model guardrail, gateway policy", "maybe", "Possible: your code calls the gateway"),
+    (8, "hosted-agent-outside-model", "Hosted code agent on an outside model", "Your code, hosted by Foundry", "You, or your framework", "Through a gateway", "Another provider",
+     "Agent guardrail (preview) and gateway policy", "maybe", "Possible"),
+    (9, "own-agent-calling-foundry", "Own agent calling Foundry", "Your code, hosted by you", "You, or your framework", "Direct to Foundry", "Serverless in Foundry",
      "Model guardrail only, plus your own checks", "yes", "Documented (Responses API)"),
-    (10, None, "Own agent on an open-source model in Foundry", "Your code, hosted by you", "You", "Direct to Foundry", "Managed compute",
+    (10, "own-agent-open-model", "Own agent on an open-source model in Foundry", "Your code, hosted by you", "You, or your framework", "Direct to Foundry", "Managed compute",
      "None built-in. Your own checks", "yes", "Documented"),
-    (11, None, "Governed own agent, Foundry models", "Your code, hosted by you", "You", "Through a gateway", "Serverless in Foundry",
+    (11, "governed-own-agent", "Governed own agent, Foundry models", "Your code, hosted by you", "You, or your framework", "Through a gateway", "Serverless in Foundry",
      "Model guardrail, gateway policy, your own checks", "yes", "Documented pattern. Production target for our claims agent"),
-    (12, None, "Governed own agent, outside model", "Your code, hosted by you", "You", "Through a gateway", "Another provider",
+    (12, "governed-own-agent-outside-model", "Governed own agent, outside model", "Your code, hosted by you", "You, or your framework", "Through a gateway", "Another provider",
      "Gateway policy and your own checks only", "yes", "Documented pattern. Our free-tier dev setup"),
-    (13, None, "Governed own agent, managed compute", "Your code, hosted by you", "You", "Through a gateway", "Managed compute",
+    (13, "governed-own-agent-managed-compute", "Governed own agent, managed compute", "Your code, hosted by you", "You, or your framework", "Through a gateway", "Managed compute",
      "None built-in. Gateway policy and your own checks", "maybe", "Possible"),
-    (14, None, "Own agent on your own GPUs", "Your code, hosted by you", "You", "Through a gateway", "A model you host (for example vLLM on AKS)",
+    (14, "own-agent-own-gpus", "Own agent on your own GPUs", "Your code, hosted by you", "You, or your framework", "Through a gateway", "A model you host (for example vLLM on AKS)",
      "Gateway policy and your own checks only", "maybe", "Open-source option"),
-    (15, None, "Own agent, direct to a provider", "Your code, hosted by you", "You", "Direct to the provider", "Another provider",
+    (15, "own-agent-direct-provider", "Own agent, direct to a provider", "Your code, hosted by you", "You, or your framework", "Direct to the provider", "Another provider",
      "Your own checks only", "yes", "Local development"),
-    (16, None, "Agent with the model on Azure Local", "Any of the above", "Either", "Depends on your setup", "Your Azure Local clusters (preview)",
-     "Set when you deploy", "pre", "Preview"),
+    (16, "azure-local-agent", "Agent with the model on Azure Local", "Your code, or a local agent service (preview)", "You, or Microsoft on your cluster", "To the model endpoint on your cluster", "Your Azure Local clusters (preview)",
+     "Foundry Local guardrails (preview), plus your own checks", "pre", "Preview"),
 ]
+
+# who writes the agent loop: the short answer is in PATTERNS, this is the one-line detail shown under it
+_PROMPT_LOOP = "Foundry Agent Service runs it. You write only the instructions and choose the tools."
+_HOSTED_LOOP = ("Your code in the container runs it, usually through a framework such as Microsoft Agent Framework or LangGraph. "
+                "Foundry only hosts the container.")
+_OWN_LOOP = "Your code runs it where you host it, by hand or through a framework such as Microsoft Agent Framework or LangGraph."
+LOOP = {1: _PROMPT_LOOP, 2: _PROMPT_LOOP, 3: _PROMPT_LOOP, 4: _PROMPT_LOOP, 5: _HOSTED_LOOP, 6: _HOSTED_LOOP, 7: _HOSTED_LOOP,
+        8: _HOSTED_LOOP,
+        9: "Your code runs it, in your own process. Only Foundry's built-in tools, such as web search, run inside a single model call.",
+        10: _OWN_LOOP, 11: _OWN_LOOP, 12: _OWN_LOOP, 13: _OWN_LOOP, 14: _OWN_LOOP, 15: _OWN_LOOP,
+        16: "Your own code, or the Agent Service in Agents and Tools with Foundry Local (preview), which Microsoft ships and you run on your cluster."}
 
 CHOICES = [
     ("1 · How the agent is built and who runs it",
@@ -275,13 +287,14 @@ def table_patterns():
     rows = []
     for n, slug, name, built, loop, reach, model, safety, kind, status in PATTERNS:
         cls = ' class="first"' if n == 1 else ""
-        if slug:
+        if slug in PAGES:
             link = f'<a href="{BASE}{slug}/">{e(name)}</a><small><a href="{BASE}{slug}/">Read the details</a></small>'
         else:
             link = f'{e(name)}<small class="ap-fine">Page coming</small>'
-        rows.append(f'<tr{cls}><td><b>{n}</b></td><td><b>{link}</b></td><td>{e(built)}<small>Loop: {e(loop)}</small></td>'
+        rows.append(f'<tr{cls}><td><b>{n}</b></td><td><b>{link}</b></td><td>{e(built)}</td>'
+                    f'<td class="ap-loop"><b>{e(loop)}</b><small>{e(LOOP[n])}</small></td>'
                     f'<td>{e(reach)}</td><td>{e(model)}<small>Pay: {e(PAY[n])}</small></td><td>{e(safety)}</td><td>{pill(kind, status)}</td></tr>')
-    head = ("<tr><th>#</th><th>Pattern</th><th>Built and run by</th><th>Model call</th>"
+    head = ("<tr><th>#</th><th>Pattern</th><th>Built and run by</th><th>Who writes the loop</th><th>Model call</th>"
             "<th>Model runs, and who you pay</th><th>Foundry safety checks</th><th>Evidence</th></tr>")
     return f'<div class="ap-table ap-patterns"><table><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
 
@@ -378,6 +391,7 @@ def main_page():
 
 <section><p class="eyebrow">All the patterns</p><h2>The sixteen patterns</h2>
 <p>Out of 48 raw combinations, five rules leave sixteen that make sense. A prompt agent can reach a gateway only as a connected model. A connected model works with prompt agents only. A prompt agent also reaches a managed compute model as a connected model, even though that model is inside Foundry. Direct to Foundry reaches only models in Foundry. A model outside Foundry needs a gateway, a connected model, or a direct call from code you run. Azure Local is preview.</p>
+<div class="ap-note"><p><b>What "the loop" is, and why it matters who writes it.</b> Every agent runs the same cycle. Some code sends the conversation to the model, reads the tool calls the model asks for, runs those tools, sends the results back, and decides when to stop. That code is the agent loop. Whoever writes it decides what can happen between two steps. If Microsoft runs it (patterns 1 to 4), you get the least to build, but you cannot add your own rules, approval waits, step limits or cost limits between tool calls, and you can only hook in where Foundry offers a hook, such as its guardrails and tracing. If your code runs it, by hand or through a framework such as Microsoft Agent Framework or LangGraph (patterns 5 to 15), you can add any check, wait or limit you need, and you can move the agent to another host more easily. The price is that you build, test and debug that code yourself. When something goes wrong, the owner of the loop is who you debug: Foundry's traces, or your own code. The column below gives the answer for each pattern.</p></div>
 {table_patterns()}
 <p class="ap-fine">Evidence: <b>Documented</b> means Microsoft's docs describe it. <b>Possible</b> means nothing prevents it, but the docs do not spell it out. <b>Preview</b> means the feature is in preview.</p>
 <p class="ap-fine">Not every place offers every model. <b>Claude is one exception on safety checks:</b> Foundry applies no built-in content filtering to Claude deployments, so where this table says "model guardrail", add your own content safety check for Claude.</p>
@@ -409,7 +423,12 @@ def main_page():
 <li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li>
 <li><a href="/projects/claims-fnol-azure/">The claims first-notice-of-loss agent on Azure</a></li>
 <li><a href="/certifications/azure-ai-engineer/Big-Picture/">AI-103 prep: the big picture</a></li></ul>
-<p class="ap-fine">Checked against Microsoft Learn on 6 and 7 December 2026:
+<p class="ap-fine">Checked against Microsoft Learn on 6 and 7 December 2026, and again on 11 December 2026 for the loop column and safety checks:
+<a href="https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-guardrails">Hosted agent content safety</a>,
+<a href="https://learn.microsoft.com/azure/foundry/agents/quickstarts/responses-api">Build agents using the Responses API</a>,
+<a href="https://learn.microsoft.com/azure/ai-gateway/overview">What is AI Gateway?</a>,
+<a href="https://learn.microsoft.com/azure/azure-sovereign-clouds/private/foundry-local/overview">Foundry Local on Azure Local</a>,
+<a href="https://learn.microsoft.com/azure/azure-arc/agents-tools-foundry-local/overview">Agents and Tools with Foundry Local</a>,
 <a href="https://learn.microsoft.com/azure/foundry/agents/overview">Agents in Foundry</a>,
 <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents">Hosted agents</a>,
 <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents">Prompt agents</a>,
@@ -431,7 +450,7 @@ def pattern1_page():
         ("How you develop it", "You configure it. You write instructions, pick a model and attach tools in the Foundry portal, an SDK, REST or azd. No agent code.", "Foundry Agent Service"),
         ("Programming language", "None for the agent. Your app and any tool servers use any language the SDK supports. Python is the usual choice.", "not applicable"),
         ("SDK or not", "Yes: the azure-ai-projects SDK with azure-identity. REST and azd also work.", "Foundry SDK"),
-        ("Who owns the loop", "Foundry. You cannot add steps between tool calls.", "Foundry Agent Service"),
+        ("Who writes the loop", "Microsoft. Foundry Agent Service runs it, and you write only the instructions and choose the tools. You cannot add steps between tool calls.", "Foundry Agent Service"),
         ("Where the agent runs", "Inside Foundry. Foundry scales it and keeps conversations, versions and identity.", "Foundry Agent Service"),
         ("Where the model runs", "Serverless in Foundry. Global Standard to start. Data Zone if data must stay in a region group.", "Foundry Models"),
         ("How the agent reaches the model", "Directly, inside Foundry. You choose the model by name. No gateway.", "Foundry"),
@@ -446,7 +465,7 @@ def pattern1_page():
     dtab = "".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in decisions)
 
     guard = [
-        ("Harmful content and prompt attacks on the input", "G1: guardrail on the agent, user input", "Build, then Guardrails, then create one and assign it to the agent. Guided set-up (preview) also works."),
+        ("Harmful content and prompt attacks on the input", "G1: guardrail on the agent, user input", "Build, then Guardrails, then create one and assign it to the agent. Guided set-up (preview) also works. Agent guardrails as a whole are still preview."),
         ("What the agent sends to a tool, and what comes back", "G2 and G3 (preview)", "Same guardrail. They work only for tools that support moderation: Foundry IQ, Azure Functions, OpenAPI, SharePoint, Fabric, Bing and browser automation. MCP is not on that list."),
         ("The final answer", "G4: output", "Same guardrail."),
         ("Content going into and out of the model", "M: guardrail on the model deployment", "Assigned to the deployment. The default, Microsoft.DefaultV2, is already there. An agent's own guardrail replaces it for that agent."),
@@ -767,7 +786,7 @@ def pattern2_page():
         ("Where the model runs", "On GPUs that Foundry manages: A100, H100, H200 or MI300X. Global, or Data Zone for the US or EU.", "Foundry managed compute"),
         ("How the agent reaches the model", "As a connected model. You add the deployment as a connection, and the agent names it as connection-name/model-name.", "Foundry connections"),
         ("What the model must offer", "A chat completions interface. For an agent with tools it must also call tools well, so test that first.", "Deployment template"),
-        ("Who owns the loop", "Foundry. You cannot add steps between tool calls.", "Foundry Agent Service"),
+        ("Who writes the loop", "Microsoft. Foundry Agent Service runs it, as in pattern 1. You cannot add steps between tool calls.", "Foundry Agent Service"),
         ("Which tools work", "Function calling, code interpreter, file search, web search, Azure AI Search, MCP, OpenAPI, Azure Functions, browser automation and agent-to-agent.", "Foundry tools"),
         ("Safety checks", "None from Foundry. You add your own.", "Azure AI Content Safety, called by you"),
         ("What you pay", "GPU hours for as long as the deployment runs, plus tools, your app and logs. No charge per token for this model.", "Azure meters"),
