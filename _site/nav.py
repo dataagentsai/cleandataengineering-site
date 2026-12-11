@@ -430,6 +430,11 @@ SECTIONS = [
         ], "cap"),
     ]),
     ("Your role", [
+        ("Training modules", "/learn/modules/", [
+            ("All modules", "/learn/modules/"),
+            ("From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
+            ("Practicals (free notebooks)", "/learn/modules/sources-to-gold/labs/"),
+        ]),
         ("Find your path", "/paths/", []),
         *ROLES,
         ("Worried about AI?", "/mindset/", []),
