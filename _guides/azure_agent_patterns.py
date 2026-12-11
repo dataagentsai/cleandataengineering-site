@@ -381,7 +381,7 @@ def main_page():
 
 <div class="ap-note"><p><b>How to use this page.</b> Read the three choices. Find your agent's shape in the examples table. It names the pattern to go for. Then open that pattern's page for when to use it, when not to, and its limits.</p>
 <p>Choosing how to reach Claude? See <a href="#claude">the four routes compared on cost and security</a>.</p>
-<p>Patterns 1 and 2 have full pages so far. The rest are listed, and their pages will follow in order.</p></div>
+<p>Every pattern has its own page. Patterns 1 and 2 go deepest, with full cost models.</p></div>
 
 <section><p class="eyebrow">The map</p><h2>Everything on one picture</h2>
 <figure class="ap-fig">{mindmap_svg()}<figcaption>Six branches. Pick one option from each of the first three to get a pattern. The last three are what you add around it. <b>Green outline = the path of pattern 1</b>, the simplest pattern.</figcaption></figure></section>
@@ -416,8 +416,7 @@ def main_page():
 {claude_section()}
 
 <section><p class="eyebrow">Related pages</p><h2>Read next</h2>
-<ul><li><a href="{BASE}managed-prompt-agent/">Pattern 1: Managed prompt agent</a></li>
-<li><a href="{BASE}open-model-prompt-agent/">Pattern 2: Prompt agent on an open-source model</a></li>
+<ul>{"".join(f'<li><a href="{BASE}{p[1]}/">Pattern {p[0]}: {e(p[2])}</a></li>' for p in PATTERNS)}
 <li><a href="/learn/ai-gateways/">AI gateways: which one to use</a></li>
 <li><a href="/learn/agent-guardrails/">Agent guardrails</a></li>
 <li><a href="/learn/agent-frameworks/">Agent frameworks: when to use which</a></li>
@@ -920,7 +919,107 @@ This page is based on the documentation, not on a deployment of our own. At leas
     return title, desc, body
 
 
+# ---------------------------------------------------------------- patterns 3 to 16: one renderer, content in azure_agent_patterns_pages.py
+import azure_agent_patterns_pages as AP  # noqa: E402  (data only, lives next to this file)
+
+
+def svg_flow(boxes, loop_box, label):
+    """Boxes left to right with two-way arrows. The box where the loop runs gets a green outline and a tag."""
+    n, W, gap = len(boxes), 920, 46
+    bw = (W - 30 - gap * (n - 1)) / n
+    mid = "ahf"  # one marker per page, so a fixed id is safe
+    s = (f'<svg viewBox="0 0 {W} 230" role="img" aria-label="{E(label)}">'
+         f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
+         '<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>'
+         '<g font-family="DM Sans, Arial, sans-serif" fill="#1F1F1F">')
+    for i, (title, lines, fill) in enumerate(boxes):
+        x = 15 + i * (bw + gap)
+        hot = i == loop_box
+        stroke, sw = ("#2E7D4F", 3) if hot else ("#1F1F1F", 1.5)
+        s += f'<rect x="{x:.0f}" y="30" width="{bw:.0f}" height="140" rx="12" fill="var({fill})" stroke="{stroke}" stroke-width="{sw}"/>'
+        s += f'<text x="{x + 14:.0f}" y="58" font-weight="700" font-size="15">{E(title)}</text>'
+        for k, ln in enumerate(lines):
+            s += f'<text x="{x + 14:.0f}" y="{82 + k * 20}" font-size="13.5" fill="#3D3D3D">{E(ln)}</text>'
+        if hot:
+            s += tag(x + 8, 182, bw - 16, "The loop runs here")
+        if i < n - 1:
+            x2 = x + bw
+            s += (f'<line x1="{x2 + 4:.0f}" y1="88" x2="{x2 + gap - 4:.0f}" y2="88" stroke="#555" stroke-width="1.8" marker-end="url(#{mid})"/>'
+                  f'<line x1="{x2 + gap - 4:.0f}" y1="118" x2="{x2 + 4:.0f}" y2="118" stroke="#555" stroke-width="1.8" marker-end="url(#{mid})"/>')
+    return s + '</g></svg>'
+
+
+def boxes_html(items):
+    return "<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
+
+
+def scenario(kind, data):
+    head, text, bullets, verdict = data
+    lis = "".join(f"<li>{e(b)}</li>" for b in bullets)
+    return (f'<div class="ap-box ap-{kind}"><h3>{e(head)}</h3><p>{e(text)}</p><ul>{lis}</ul>'
+            f'<p><b>Verdict:</b> {verdict}</p></div>')
+
+
+def make_page(slug):
+    d = AP.PAGES[slug]
+    n = d["n"]
+    row = next(p for p in PATTERNS if p[0] == n)
+    stl = "".join(f"<li>{e(x)}</li>" for x in d["steps"])
+    src = ",\n".join(f'<a href="{AP.L[k][1]}">{e(AP.L[k][0])}</a>' for k in d["sources"])
+    caveat = f'<div class="ap-note"><p><b>Check before you build.</b> {e(d["caveat"])} Test it in your own subscription first.</p></div>' if d.get("caveat") else ""
+    cost = "".join(f"<li>{e(x)}</li>" for x in d["cost"])
+    body = f"""<main class="wrap">
+<div class="hero"><p class="eyebrow">AI Engineering · <a href="{BASE}">agent patterns on Azure</a> · pattern {n}</p><h1>{e(d["title"])}</h1>
+<p class="thesis">{d["thesis"]}</p></div>
+
+<div class="ap-note"><p><b>In short.</b> {e(d["short"])}</p>
+<p><b>Who writes the loop:</b> {e(row[4])}. <b>Evidence:</b> {e(row[9])}.</p></div>
+{caveat}
+<section><p class="eyebrow">The picture</p><h2>How it fits together</h2>
+<figure class="ap-fig">{svg_flow(d["boxes"], d["loop_box"], d["title"] + ": " + d["short"])}<figcaption>Arrows show requests and replies. The green outline marks where the agent loop runs.</figcaption></figure></section>
+
+<section><p class="eyebrow">The agent loop</p><h2>Who writes the loop</h2>
+<p>The loop is the code that calls the model, reads the tool calls it asks for, runs those tools, sends the results back, and decides when to stop. {e(d["loop"])}</p></section>
+
+<section><p class="eyebrow">The decisions</p><h2>Every question, answered for this pattern</h2>
+{table(["Question", "Answer", "Azure service"], d["decisions"])}</section>
+
+<section><p class="eyebrow">How you build it</p><h2>The steps</h2><ol class="ap-steps">{stl}</ol></section>
+
+<section><p class="eyebrow">When to use it, and when not</p><h2>Use it. Avoid it.</h2>
+<div class="ap-cols">
+<div class="ap-box ap-use"><h3>Use it when</h3>{boxes_html(d["use"])}</div>
+<div class="ap-box ap-avoid"><h3>Avoid it when</h3>{boxes_html(d["avoid"])}</div></div></section>
+
+<section><p class="eyebrow">Limitations</p><h2>What this pattern cannot do</h2>
+{table(["Limit", "What it means"], d["limits"])}</section>
+
+<section><p class="eyebrow">Safety checks</p><h2>Where the checks sit</h2>
+{table(["Need", "Where it sits", "How to do it"], d["guard"])}
+<p class="ap-fine">{e(d["guard_note"])}</p></section>
+
+<section><p class="eyebrow">Two scenarios</p><h2>One that fits, one that does not</h2>
+<div class="ap-cols">{scenario("use", d["fits"])}{scenario("avoid", d["notfit"])}</div></section>
+
+<section id="cost"><p class="eyebrow">Cost</p><h2>What you pay for</h2>
+<div class="ap-box"><ul>{cost}</ul></div>
+<p class="ap-fine">Prices are from the public Azure retail price list where stated, and change. Engineering time is not included.</p></section>
+
+<section><p class="eyebrow">When it is the wrong choice</p><h2>Where to go instead</h2>
+{table(["If this is true", "Go to"], d["nxt"])}
+<p><a href="{BASE}">See all sixteen patterns</a>.</p></section>
+
+<section><p class="eyebrow">Sources</p>
+<p class="ap-fine">Checked against Microsoft Learn on 11 December 2026:
+{src}.
+Features marked preview may change. Where a row says design advice, it is our advice, not a Microsoft statement. Product names belong to their owners.</p></section>
+</main>
+"""
+    return d["title"], d["desc"], body
+
+
 PAGES = {"managed-prompt-agent": pattern1_page, "open-model-prompt-agent": pattern2_page}
+PAGES.update({slug: (lambda s=slug: make_page(s)) for slug in AP.PAGES})
 
 
 # ---------------------------------------------------------------- writing
