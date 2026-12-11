@@ -6,6 +6,10 @@ A module follows one template (agreed 11 Dec 2026): overview, short lessons, pra
 github.com/dataagentsai/cde-labs that run on Databricks Free Edition or Colab), simulations (the site's
 recorded simulators, with a task each), scenarios, a quiz and a capstone. Progress ticks live only in the
 learner's browser (localStorage); nothing is collected. Content lives in one file per module.
+
+Browser labs (LAB_STYLE "browser") run SQL in the page with DuckDB-WASM (_modules/sqlplay.js, copied to
+/learn/modules/sqlplay.js). Check their answers first with: python3 _modules/check_from_zero.py
+Then open any lab with ?selftest in Chrome: the page runs every solution and prints SELFTEST OK or FAILED.
 """
 import importlib.util
 import re
@@ -17,9 +21,24 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 E, SITE = wb.E, wb.SITE
 
-spec2 = importlib.util.spec_from_file_location("stg", ROOT / "_modules" / "sources_to_gold.py")
-M = importlib.util.module_from_spec(spec2)
-spec2.loader.exec_module(M)
+MODULE_FILES = ["from_zero", "sources_to_gold"]          # hub order: newcomer first
+
+
+def load(name):
+    sp = importlib.util.spec_from_file_location(name, ROOT / "_modules" / f"{name}.py")
+    mod = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(mod)
+    return mod
+
+
+MODULES = [load(n) for n in MODULE_FILES]
+M = MODULES[0]        # the module being built; set by use()
+BASE = ""
+
+
+def use(mod):
+    global M, BASE
+    M, BASE = mod, f"/learn/modules/{mod.SLUG}/"
 
 CSS = """<style>
   .crumbs { font-size:13.5px; color:var(--faint); margin:28px 0 0; } .crumbs a { color:var(--muted); }
@@ -109,24 +128,38 @@ def drawing_journey():
 DRAWINGS = dict(wb.DRAWINGS)
 DRAWINGS["journey"] = drawing_journey
 
-BASE = f"/learn/modules/{M.SLUG}/"
+
+
+def lab_href(lab_id):
+    return BASE + "labs/" + (lab_id + "/" if M.LAB_STYLE == "browser" else "#" + lab_id)
+
+
+def lab_list():
+    """(id, title, minutes, what) for either lab style."""
+    if M.LAB_STYLE == "browser":
+        return [(l["id"], l["title"], l["mins"], l["what"]) for l in M.LABS]
+    return list(M.LABS)
 
 
 def route():
     """The order a learner follows: (id, kind, title, href, minutes)."""
     L = {slug: (title, mins) for slug, title, mins, _ in M.LESSONS}
-    lab = {n: (t, m) for n, t, m, _ in M.LABS}
+    labs = lab_list()
+    lab = {n: (t, m, i) for i, (n, t, m, _) in enumerate(labs, 1)}
+    fixed = {"simulations": ("Simulation", "Watch it run, then break it", "simulations/", 30),
+             "scenarios": ("Scenario", "Two situations to solve", "scenarios/", 30),
+             "quiz": ("Quiz", "Ten questions", "quiz/", 15),
+             "capstone": ("Capstone", M.CAPSTONE_TITLE, "capstone/", getattr(M, "CAPSTONE_MINS", 60))}
     seq = []
-    def les(s): seq.append((s, "Lesson", L[s][0], BASE + s + "/", L[s][1]))
-    def lb(i, n): seq.append((n, "Practical", f"Lab {i}: {lab[n][0]}", BASE + "labs/#" + n, lab[n][1]))
-    les("the-journey"); les("load-exactly-once"); lb(1, "01_land_to_bronze")
-    les("trustworthy-silver"); lb(2, "02_bronze_to_silver")
-    les("gold-for-questions"); lb(3, "03_silver_to_gold")
-    les("healthy-tables"); les("what-it-costs"); lb(4, "04_maintenance_and_cost")
-    seq += [("simulations", "Simulation", "Watch it run, then break it", BASE + "simulations/", 30),
-            ("scenarios", "Scenario", "Two incidents to solve", BASE + "scenarios/", 30),
-            ("quiz", "Quiz", "Ten questions", BASE + "quiz/", 15),
-            ("capstone", "Capstone", "Day 3: a new column and a price change", BASE + "capstone/", 90)]
+    for step in M.ROUTE:
+        if step[0] == "lesson":
+            seq.append((step[1], "Lesson", L[step[1]][0], BASE + step[1] + "/", L[step[1]][1]))
+        elif step[0] == "lab":
+            t, m, i = lab[step[1]]
+            seq.append((step[1], "Practical", f"Lab {i}: {t}", lab_href(step[1]), m))
+        else:
+            k, t, path, m = fixed[step[0]]
+            seq.append((step[0], k, t, BASE + path, m))
     return seq
 
 
@@ -154,9 +187,9 @@ def pager(item_id, done_id=None):
     return f'<div class="pager"><span>{prev}</span>{btn}<span>{nxt}</span></div>'
 
 
-def write(rel, title, desc, body):
+def write(rel, title, desc, body, extra_css=""):
     url = SITE + rel
-    html = wb.page(title, desc, url, body, CSS + wb.kit_css())
+    html = wb.page(title, desc, url, body, CSS + extra_css + wb.kit_css())
     html = html.replace("<body>", f'<body data-module="{M.SLUG}">', 1).replace("</body>", JS + "</body>", 1)
     out = ROOT / rel.strip("/") / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -182,11 +215,11 @@ def overview():
 <h1>{E(M.TITLE)}</h1>
 {badges("Module")}
 <p class="lede">{E(M.SUMMARY)}</p>
-{DRAWINGS['journey']()}
+{DRAWINGS[getattr(M, 'OVERVIEW_DRAWING', 'journey')]()}
 <div class="box" style="--w:var(--butter-wash)"><h3>Who it's for</h3><p>{wb.inline(M.FOR_WHOM)}</p></div>
 <h2>You'll be able to</h2><ul>{outs}</ul>
 <h2>Your route</h2>
-<p>Six short lessons, four practicals that run free on Databricks or Google Colab, four simulations, two incidents to solve, a quiz and a capstone. {M.HOURS[0].upper() + M.HOURS[1:]} in total. Do it in order, or jump to what you need.</p>
+<p>{E(M.ROUTE_BLURB)} {M.HOURS[0].upper() + M.HOURS[1:]} in total. Do it in order, or jump to what you need.</p>
 <p class="progress" id="progress"></p>
 <p><a class="btn dark" id="continue" href="{seq[0][3]}">Start the module</a></p>
 <ol class="route">{rows}</ol>
@@ -210,7 +243,7 @@ def lessons():
     return out
 
 
-def labs():
+def labs_notebook():
     cards = ""
     for i, (nb, title, mins, what) in enumerate(M.LABS, 1):
         colab = f"https://colab.research.google.com/github/dataagentsai/cde-labs/blob/main/labs/{nb}.ipynb"
@@ -236,6 +269,76 @@ def labs():
     return write(BASE + "labs/", f"Practicals · {M.TITLE}", "Four free notebooks: bronze, silver, gold and table maintenance, on Databricks Free Edition or Colab.", body)
 
 
+LAB_CSS = """<style>
+  .db-status { font-size:14.5px; padding:8px 12px; border-radius:8px; background:var(--butter-wash); border:1.5px solid var(--ink); margin:14px 0; }
+  .db-status.ok { background:var(--mint-wash); } .db-status.err { background:var(--rose-wash); }
+  .task { border:1.5px solid var(--ink); border-radius:var(--wob); padding:14px 18px; margin:18px 0; background:#fff; }
+  .task h3 { font-family:var(--hand); font-weight:400; font-size:23px; margin:0 0 4px; }
+  .task textarea { width:100%; box-sizing:border-box; min-height:110px; font:14px/1.5 var(--mono); border:1.5px solid var(--ink); border-radius:8px; padding:10px; background:var(--surface-2,#faf9f6); resize:vertical; }
+  .tbtns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  .tbtns details { font-size:14px; } .tbtns summary { cursor:pointer; color:var(--muted); }
+  .tbtns pre { white-space:pre-wrap; font:13px var(--mono); background:var(--surface-2,#faf9f6); padding:8px; border-radius:6px; }
+  .out table { border-collapse:collapse; font-size:13.5px; } .out th, .out td { border-bottom:1px solid var(--rule); padding:4px 10px; text-align:left; }
+  .out .tw { overflow-x:auto; max-height:360px; } .muted { color:var(--faint); font-size:13.5px; } .err { color:#9b2c2c; }
+  .verdict { font-size:15px; margin-top:6px; } .pass { font-weight:700; background:var(--mint); padding:1px 8px; border-radius:6px; }
+  .again { font-weight:700; background:var(--rose-wash); padding:1px 8px; border-radius:6px; }
+  #selftest { white-space:pre; font:12px var(--mono); }
+</style>"""
+
+
+def task_box(n, t):
+    sol = E(t["solution"].replace(" FROM ", "\nFROM ").replace(" WHERE ", "\nWHERE ").replace(" GROUP BY ", "\nGROUP BY ").replace(" ORDER BY ", "\nORDER BY "))
+    return (f'<div class="task" data-task="{t["id"]}"><h3>Task {n}</h3><p>{wb.inline(t["ask"])}</p>'
+            f'<textarea spellcheck="false" aria-label="SQL for task {n}">{E(t["starter"])}</textarea>'
+            f'<div class="tbtns"><button class="btn dark run">Run</button><button class="btn check">Check</button>'
+            f'<details><summary>Hint</summary>{wb.inline(t["hint"])}</details>'
+            f'<details><summary>Show solution</summary><pre>{sol}</pre></details></div>'
+            f'<div class="out"></div><div class="verdict"></div></div>')
+
+
+def labs_browser():
+    import json
+    out = []
+    labs = M.LABS
+    for i, lab in enumerate(labs, 1):
+        tables = ", ".join(w.split()[2] for w in lab["setup"].split(";") if w.strip())
+        cfg = {"data": "/learn/modules/data/coffee/", "files": M.FILES, "setup": lab["setup"], "lab": lab["id"], "tables": tables,
+               "tasks": [{k: t[k] for k in ("id", "mode", "solution", "hint", "expect", "check") if k in t} for t in lab["tasks"]]}
+        boxes = "".join(task_box(n, t) for n, t in enumerate(lab["tasks"], 1))
+        scratch = ('<div class="task" data-task="scratch"><h3>Your own queries</h3><p>Try anything here. The tables stay loaded until you close the tab.</p>'
+                   '<textarea spellcheck="false" aria-label="Your own SQL">SELECT * FROM ' + E(tables.split(", ")[-1]) + ' LIMIT 10</textarea>'
+                   '<div class="tbtns"><button class="btn dark run">Run</button></div><div class="out"></div><div class="verdict"></div></div>')
+        body = crumbs("Practicals", f"Lab {i}") + f"""
+<p class="eyebrow" style="margin-top:22px">Lab {i} of {len(labs)} · runs in your browser</p>
+<h1>{E(lab["title"])}</h1>
+{badges("Practical", lab["mins"])}
+<p class="lede">{wb.inline(lab["intro"])}</p>
+<p class="db-status" id="db-status">Loading…</p>
+{boxes}{scratch}
+<p style="font-size:14px;color:var(--faint)">The database runs inside this tab (DuckDB, compiled to WebAssembly). Nothing you type is sent anywhere. Your PASSED ticks are saved only in this browser.</p>
+<pre id="selftest"></pre>
+{pager(lab["id"], done_id=False)}
+<script type="application/json" id="lab-config">{json.dumps(cfg).replace("</", "<\\/")}</script>
+<script type="module" src="/learn/modules/sqlplay.js"></script>"""
+        out.append(write(BASE + f"labs/{lab['id']}/", f"Lab {i}: {lab['title']} · {M.TITLE}",
+                         f"A free in-browser SQL lab: {lab['what']}", body, LAB_CSS))
+    cards = "".join(f"""<div class="box"><h3>Lab {i}: <a href="{BASE}labs/{l['id']}/">{E(l['title'])}</a></h3>
+<p class="badges" style="margin:0 0 6px"><span class="badge">{l['mins']} min</span><span class="badge">{len(l['tasks'])} tasks</span></p><p>{E(l['what'])}</p>
+<div class="runs"><a class="btn dark" href="{BASE}labs/{l['id']}/">Open the lab</a></div></div>""" for i, l in enumerate(labs, 1))
+    body = crumbs("Practicals") + f"""
+<p class="eyebrow" style="margin-top:22px">Practicals · in your browser</p>
+<h1>Four labs, no install</h1>
+{badges("Practical")}
+<p class="lede">A real SQL database starts inside your browser tab, loads the coffee shop's data, and checks each answer for you: <b>PASSED</b> or <b>TRY AGAIN</b> with a hint. No sign-up, nothing to install. It works in a recent Chrome, Edge, Firefox or Safari.</p>
+{cards}"""
+    out.append(write(BASE + "labs/", f"Practicals · {M.TITLE}", "Four free SQL labs that run in your browser.", body))
+    return out
+
+
+def labs():
+    return labs_browser() if M.LAB_STYLE == "browser" else [labs_notebook()]
+
+
 def simulations():
     items = "".join(f'<div class="box"><h3><a href="{h}">{E(t)}</a></h3><p><b>Try this:</b> {E(task)}</p></div>' for h, t, task in M.SIMULATIONS)
     body = crumbs("Simulations") + f"""
@@ -245,7 +348,7 @@ def simulations():
 <p class="lede">These simulators replay <b>real recorded runs</b> of Spark and Delta, step by step, so you can watch what happens inside without paying for a cluster. Each has one task for this module.</p>
 {items}
 {pager("simulations")}"""
-    return write(BASE + "simulations/", f"Simulations · {M.TITLE}", "Recorded Spark and Delta runs to watch and break, with a task each.", body)
+    return write(BASE + "simulations/", f"Simulations · {M.TITLE}", "Recorded runs to watch and break, with a task each.", body)
 
 
 def scenarios():
@@ -257,12 +360,12 @@ def scenarios():
 <details><summary class="btn">Show a strong answer</summary><div style="margin-top:10px">{wb.markdown(answer, {})}</div></details></section>"""
     body = crumbs("Scenarios") + f"""
 <p class="eyebrow" style="margin-top:22px">Scenarios</p>
-<h1>Two incidents to solve</h1>
+<h1>Two situations to solve</h1>
 {badges("Scenario", 30)}
-<p class="lede">Real teams meet these every month. Use what you built in the labs to reason through them.</p>
+<p class="lede">Real teams meet these every month. Use what you learned in the labs to reason through them.</p>
 {s}
 {pager("scenarios")}"""
-    return write(BASE + "scenarios/", f"Scenarios · {M.TITLE}", "Two production incidents to solve: doubled revenue and a slowing MERGE.", body)
+    return write(BASE + "scenarios/", f"Scenarios · {M.TITLE}", "Two real-world situations to reason through, with strong answers.", body)
 
 
 def quiz():
@@ -279,39 +382,48 @@ def quiz():
 <p><button class="btn dark" onclick="cdeQuiz()">Check my answers</button></p>
 <p class="score" id="score"></p>
 {pager("quiz", done_id=False)}"""
-    return write(BASE + "quiz/", f"Quiz · {M.TITLE}", "Ten questions on ingestion, silver, gold, Delta maintenance and cost.", body)
+    return write(BASE + "quiz/", f"Quiz · {M.TITLE}", f"Ten questions to check {M.TITLE}.", body)
 
 
 def capstone():
     body = crumbs("Capstone") + f"""
 <article>
 <p class="eyebrow" style="margin-top:22px">Capstone</p>
-<h1>Day 3: a new column and a price change</h1>
+<h1>{E(M.CAPSTONE_TITLE)}</h1>
 {badges("Capstone", 90)}
 {wb.markdown(M.CAPSTONE.strip(), {})}
 {pager("capstone")}
 </article>"""
-    return write(BASE + "capstone/", f"Capstone · {M.TITLE}", "Extend the pipeline with schema evolution and SCD type 2 prices.", body)
+    return write(BASE + "capstone/", f"Capstone · {M.TITLE}", M.CAPSTONE_TITLE, body)
 
 
 def hub():
-    seq = route()
+    cards = ""
+    for mod in MODULES:
+        use(mod)
+        wash = {"Newcomer": "var(--mint-wash)", "Mid-level": "var(--rose-wash)"}.get(mod.LEVEL, "var(--peri-wash)")
+        where = "in your browser" if mod.LAB_STYLE == "browser" else "on Databricks Free Edition or Colab"
+        cards += f"""<div class="box" style="--w:{wash}"><h3><a href="{BASE}">{E(mod.TITLE)}</a></h3>
+{badges("Module")}<p style="margin-top:8px">{E(mod.SUMMARY)}</p>
+<p style="font-size:14.5px;color:var(--muted)">{len(mod.LESSONS)} lessons · {len(mod.LABS)} practicals {where} · {len(mod.SIMULATIONS)} simulations · {len(mod.SCENARIOS)} scenarios · quiz · capstone · {mod.HOURS}</p>
+<p><a class="btn dark" href="{BASE}">Open the module</a></p></div>"""
     body = crumbs() + f"""
 <p class="eyebrow" style="margin-top:22px">Learn by doing · free</p>
 <h1>Training modules</h1>
-<p class="lede">Each module is a complete short course: lessons, practicals you run free on Databricks or Google Colab, simulations, incidents to solve, a quiz and a capstone. No sign-up; your progress stays in your browser.</p>
-<div class="box" style="--w:var(--rose-wash)"><h3><a href="{BASE}">{E(M.TITLE)}</a></h3>
-{badges("Module")}<p style="margin-top:8px">{E(M.SUMMARY)}</p>
-<p style="font-size:14.5px;color:var(--muted)">{len(M.LESSONS)} lessons · {len(M.LABS)} practicals · {len(M.SIMULATIONS)} simulations · {len(M.SCENARIOS)} scenarios · quiz · capstone · {M.HOURS}</p>
-<p><a class="btn dark" href="{BASE}">Open the module</a></p></div>
+<p class="lede">Each module is a complete short course: lessons, practicals with checks, simulations, situations to solve, a quiz and a capstone. No sign-up; your progress stays in your browser. Start at your level.</p>
+{cards}
 <h2>Coming next</h2>
-<ul><li><b>Newcomer:</b> Data engineering from zero, with labs that run in your browser and need no sign-up</li>
-<li><b>Mid-level:</b> Spark performance, measured</li>
+<ul><li><b>Mid-level:</b> Spark performance, measured</li>
 <li><b>Senior:</b> Designing and costing a data platform</li></ul>"""
-    return write("/learn/modules/", "Training modules", "Free training modules with lessons, practicals on Databricks or Colab, simulations, scenarios and quizzes.", body)
+    return write("/learn/modules/", "Training modules", "Free training modules: lessons, practicals in your browser or on Databricks and Colab, simulations, scenarios and quizzes.", body)
 
 
 if __name__ == "__main__":
-    pages = [hub(), overview(), *lessons(), labs(), simulations(), scenarios(), quiz(), capstone()]
+    import shutil
+    shutil.copy(ROOT / "_modules" / "sqlplay.js", ROOT / "learn" / "modules" / "sqlplay.js")
+    pages = [hub()]
+    for mod in MODULES:
+        use(mod)
+        pages += [overview(), *lessons(), *labs(), simulations(), scenarios(), quiz(), capstone()]
     for p in pages:
         print("wrote", p)

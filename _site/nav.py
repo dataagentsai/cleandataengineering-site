@@ -432,8 +432,8 @@ SECTIONS = [
     ("Your role", [
         ("Training modules", "/learn/modules/", [
             ("All modules", "/learn/modules/"),
-            ("From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
-            ("Practicals (free notebooks)", "/learn/modules/sources-to-gold/labs/"),
+            ("Newcomer: Data engineering from zero", "/learn/modules/from-zero/"),
+            ("Mid-level: From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
         ]),
         ("Find your path", "/paths/", []),
         *ROLES,

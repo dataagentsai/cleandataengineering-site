@@ -332,3 +332,14 @@ Extend the pipeline you built in the labs with a **third day** of data that brin
 
 **Help:** [SCD2 with AUTO CDC vs PySpark](/learn/scd2-auto-cdc-vs-pyspark/) · [Gold data modelling](/learn/gold-data-modelling/). Share your notebook as a pull request to [cde-labs](https://github.com/dataagentsai/cde-labs) under `capstones/` if you'd like a review.
 """
+
+LAB_STYLE = "notebook"
+CAPSTONE_TITLE = "Day 3: a new column and a price change"
+ROUTE = [("lesson", "the-journey"), ("lesson", "load-exactly-once"), ("lab", "01_land_to_bronze"),
+         ("lesson", "trustworthy-silver"), ("lab", "02_bronze_to_silver"),
+         ("lesson", "gold-for-questions"), ("lab", "03_silver_to_gold"),
+         ("lesson", "healthy-tables"), ("lesson", "what-it-costs"), ("lab", "04_maintenance_and_cost"),
+         ("simulations",), ("scenarios",), ("quiz",), ("capstone",)]
+ROUTE_BLURB = ("Six short lessons, four practicals that run free on Databricks or Google Colab, four simulations, two incidents "
+               "to solve, a quiz and a capstone.")
+CAPSTONE_MINS = 90
