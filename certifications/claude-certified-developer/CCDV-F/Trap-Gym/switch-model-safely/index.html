@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure Before You Switch Models</title>
+<meta name="description" content="Developer Foundations trap gym: pick the smallest model tier that clears the quality bar, and prove it with a regression run on a golden set before you switch. A simulator and three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  #sim-log table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  #sim-log td { border-top: 1.5px solid var(--line); padding: 8px 6px; vertical-align: top; }
+  #sim-log td:first-child { width: 28%; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-developer/CCDV-F/Trap-Gym/switch-model-safely/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">Developer – Foundations start here</a> · <a href="../">Trap gym</a> · Measure before you switch models</div>
+  <h1>Measure before you switch models</h1>
+  <p class="lede">A cheaper model tier, or a newer version, is tempting. It may be fine. The trap is switching without proof. Run the same fixed cases on the old and the new setup first, and compare the result against limits you wrote down.</p>
+  <p><span class="chip peri">D5 Model Selection and Optimization</span><span class="chip">Exam guide 5.2</span><span class="chip">About 12 minutes</span></p>
+
+  <div class="box peri"><div><b>At a glance:</b> Choose the smallest tier that clears the quality bar and the limits on speed and budget, and show the evidence. A release can change behavior, so run a regression evaluation on a fixed set of cases before switching, and plan the change.</div></div>
+
+  <h2>Start here: the new referee</h2>
+  <p>A local league pays its referee a lot. A cheaper referee offers to do the same job. The league could just hire the cheaper one and see what happens.</p>
+  <div class="grid2">
+    <div class="box rose"><b>Hire and hope.</b> Nobody notices a problem until a bad call costs a match. Then the whole league has already moved over.</div>
+    <div class="box mint"><b>Test first.</b> Both referees watch the same 300 recorded games. The league checks how often each agrees with the experts. The cheaper one starts with a few matches and the old one stays on call.</div>
+  </div>
+  <p>Models work the same way. A <b>model tier</b> is a size and price level of Claude: larger tiers are usually slower and cost more. A <b>golden set</b> is a fixed list of cases with known good answers. A <b>regression</b> is a case the old setup handled well that the new one now gets wrong. A <b>regression evaluation</b> runs the same golden set on both and lists those cases. A <b>binding constraint</b> is the limit that decides the choice, such as a budget, a reply time or a minimum quality.</p>
+  <p>A good average can hide regressions. A new version may fix twenty cases and break ten. The average goes up, and ten users still get a worse answer.</p>
+
+  <svg viewBox="0 0 640 230" role="img" aria-label="Safe switch: a golden set is run on the old setup and the new setup. The results are compared with a written bar. If the new setup clears it, it goes to a small share of traffic first, then everyone. If not, keep the old setup and fix the problem." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M170,55 L214,80"/><path d="M170,125 L214,100"/><path d="M346,90 L384,90"/><path d="M510,70 L540,50"/><path d="M510,110 L540,150"/>
+    </g>
+    <rect x="20" y="30" width="150" height="50" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="95" y="60" text-anchor="middle" font-size="13" font-weight="600">Old setup</text>
+    <rect x="20" y="100" width="150" height="50" rx="12" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="95" y="130" text-anchor="middle" font-size="13" font-weight="600">New candidate</text>
+    <rect x="216" y="62" width="130" height="56" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="281" y="86" text-anchor="middle" font-size="13" font-weight="600">Same golden set</text>
+    <text x="281" y="104" text-anchor="middle" font-size="11">on both</text>
+    <rect x="386" y="62" width="124" height="56" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="448" y="86" text-anchor="middle" font-size="13" font-weight="600">Written bar</text>
+    <text x="448" y="104" text-anchor="middle" font-size="11">met or not?</text>
+    <rect x="542" y="22" width="86" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="585" y="46" text-anchor="middle" font-size="12" font-weight="600">Met</text>
+    <text x="585" y="63" text-anchor="middle" font-size="10">staged rollout</text>
+    <rect x="542" y="134" width="86" height="56" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="585" y="158" text-anchor="middle" font-size="12" font-weight="600">Not met</text>
+    <text x="585" y="175" text-anchor="middle" font-size="10">keep old, fix</text>
+    <text x="320" y="214" text-anchor="middle" font-size="12">Evidence first, then a plan for the change.</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> what evidence shows the new setup clears our limits?
+    <ul style="margin:.4em 0 0">
+      <li><b>Nothing yet</b>: run the same fixed cases on old and new, and look at the regressions, not only the average.</li>
+      <li><b>No written limit</b>: state the binding constraint first (budget, reply time, minimum quality), so the numbers can decide.</li>
+      <li><b>It passes</b>: plan the change. Send a small share first and keep the old setup ready.</li>
+      <li><b>It fails</b>: keep the old setup, fix the problem, and run the same cases again.</li>
+    </ul>
+  </div>
+
+  <h2>Try it: switch with and without proof</h2>
+  <p>Pick a candidate, then turn the three habits on or off. The log shows quality, cost, speed, and the regressions found or missed.</p>
+  <div class="box">
+    <b>1. The candidate</b>
+    <div id="sim-s"></div>
+    <b>2. Habits</b>
+    <div id="sim-t"></div>
+    <div style="font-size:.92rem;margin-top:10px"><b>Log</b></div>
+    <div id="sim-log"></div>
+    <div id="sim-verdict" class="box"></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">All numbers, limits and case counts are made up for illustration. They are not measurements and not prices. The simulator uses no random numbers, so the same choices always give the same log.</p>
+  </div>
+  <p>Things to try: <b>smaller tier</b> with everything off, then turn on the <b>golden set</b>, then the <b>constraint</b>, then <b>staged rollout</b>. Then <b>newer version</b> with the golden set and constraint on: the average rises, yet the switch is held.</p>
+
+  <h2>The wrong options, by trap name</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it's wrong</th></tr>
+    <tr><td><b>Only usually works</b></td><td>“Switch now and watch the pass rate for a week”</td><td>A steady pass rate can hide wrong answers that cancel out. The quality limit was never tested.</td></tr>
+    <tr><td><b>Wrong home</b></td><td>Move a step that users wait on into a batch to save cost</td><td>A batch result arrives later. The cost falls, but the step stops serving the person waiting.</td></tr>
+    <tr><td><b>Overbuilt</b></td><td>Replace the model step with keyword rules, or move to the smallest tier on judgement</td><td>It skips the test. Nothing shows the replacement matches current quality.</td></tr>
+    <tr><td><b>Treating the symptom</b></td><td>Cache the prompt or cap the reply length and stay on the large tier</td><td>It trims one part of the cost. The large tier still sets the delay and most of the price.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>A cheaper tier or a newer version is a candidate, not a decision. State the limits, run the same fixed cases on old and new, then switch in stages.</b>
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide D5, 5.2 Model Tier Selection and Release Planning: choose the tier by testing it against the task's stated constraints, and plan releases with a regression evaluation.</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["d1p-s2-05","d1p-s5-07","d1p-s6-02"]);
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the stop reason, then act</title>
+<meta name="description" content="CCDV-F trap gym: a streaming chat handler must end on message_stop and act on the stop reason. A simulator lets you change the ending event, whether the reason is read, and how tool results go back, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+  .step { border-left: 3px solid var(--peri); padding: 4px 0 4px 12px; margin: 12px 0; opacity: .15; transition: opacity .25s; }
+  .step.in { opacity: 1; }
+  .step.bad { border-left-color: #c0507a; }
+  .step.good { border-left-color: #3a9a6a; }
+  .step pre { margin: 4px 0 6px; white-space: pre-wrap; word-break: break-word; }
+  .step .lbl { font-size: .82rem; color: var(--muted); margin-top: 4px; }
+  .sees { border: 1.5px solid var(--line); border-radius: 12px; background: var(--grey-w); padding: 10px 14px; margin: 6px 0 10px; }
+  #sim-code { margin: 6px 0 0; }
+  td code { overflow-wrap: anywhere; }
+  @media (max-width: 560px) {
+    table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+    table.stack tr:first-child { display: none; }
+    table.stack tr { border: 1.5px solid var(--line); border-radius: 12px; margin: 10px 0; padding: 4px 0; }
+    table.stack td { border: 0; padding: 3px 12px; }
+    table.stack td::before { content: attr(data-h); display: block; font-size: .78rem; color: var(--muted); }
+  }
+  .glance { font-size: 1.08rem; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-developer/CCDV-F/Trap-Gym/stop-reason-handling/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">Developer – Foundations start here</a> · <a href="../">Trap gym</a> · Read the stop reason, then act</div>
+  <h1>Read the stop reason, then act</h1>
+  <p class="lede">A reply from Claude can end for different reasons. It may be finished, it may want a tool run, it may have hit the output limit, or it may have paused. The trap is a handler that treats the first sign of an ending as the end and never asks why the reply stopped. The wrong options all fix something nearby: a bigger limit, a retry, a different request style. The right fix is to handle the right event and act on the stop reason.</p>
+  <p><span class="chip peri">D2 Applications and Integration</span><span class="chip">Exam guide: Messages API Mechanics</span><span class="chip">About 12 minutes</span></p>
+
+  <div class="box peri glance"><b>At a glance:</b> end the response on <code>message_stop</code>, read the stop reason from <code>message_delta</code>, and act on it. Send all tool results for one turn back together in one user message, each with its matching <code>tool_use_id</code>.</div>
+
+  <h2>Start here: the post office window</h2>
+  <p>Imagine a clerk who hands you a parcel. Sometimes the parcel is whole. Sometimes the clerk says “the rest is still coming”. Sometimes the clerk says “this box was too small, so I could only pack part of it”. A good customer listens for that note before walking away. A careless customer takes the first thing handed over and leaves, and the family finds out later that the parcel was half empty.</p>
+  <p>A streaming handler is that customer. <b>Streaming</b> means the answer arrives in small pieces, called events, while Claude is still writing. A reply is made of one or more <b>content blocks</b>, such as a text block or a tool request. Each block has its own <code>content_block_stop</code> event, which closes that one block only. The whole reply ends with <code>message_stop</code>. The note that says <i>why</i> it ended, the <b>stop reason</b>, arrives in an event called <code>message_delta</code> just before that.</p>
+
+  <svg viewBox="0 0 640 270" role="img" aria-label="The event order of a streamed reply. message_start, then one or more content blocks each closed by content_block_stop, then message_delta carrying the stop reason, then message_stop. The first content_block_stop is only the end of one block. message_delta carries the stop reason, and message_stop is the real end." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M118,60 L134,60"/>
+      <path d="M250,60 L266,60"/>
+      <path d="M382,60 L398,60"/>
+      <path d="M514,60 L530,60"/>
+    </g>
+    <rect x="6" y="30" width="112" height="60" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="62" y="57" text-anchor="middle" font-size="12" font-weight="600">message_start</text>
+    <text x="62" y="75" text-anchor="middle" font-size="11">reply begins</text>
+    <rect id="box-block" x="134" y="30" width="116" height="60" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="192" y="52" text-anchor="middle" font-size="12" font-weight="600">content_block_stop</text>
+    <text x="192" y="69" text-anchor="middle" font-size="11">closes ONE block</text>
+    <text x="192" y="83" text-anchor="middle" font-size="11">more may follow</text>
+    <rect x="266" y="30" width="116" height="60" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="324" y="52" text-anchor="middle" font-size="12" font-weight="600">more blocks</text>
+    <text x="324" y="69" text-anchor="middle" font-size="11">text, tool request,</text>
+    <text x="324" y="83" text-anchor="middle" font-size="11">each with its own stop</text>
+    <rect id="box-reason" x="398" y="30" width="116" height="60" rx="12" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="456" y="52" text-anchor="middle" font-size="12" font-weight="600">message_delta</text>
+    <text x="456" y="69" text-anchor="middle" font-size="11">carries the</text>
+    <text x="456" y="83" text-anchor="middle" font-size="11">stop reason</text>
+    <rect id="box-msg" x="530" y="30" width="104" height="60" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="582" y="57" text-anchor="middle" font-size="12" font-weight="600">message_stop</text>
+    <text x="582" y="75" text-anchor="middle" font-size="11">the real end</text>
+
+    <text x="320" y="130" text-anchor="middle" font-size="13" font-weight="600">What each stop reason asks your code to do</text>
+    <rect x="6" y="144" width="150" height="76" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="81" y="166" text-anchor="middle" font-size="13" font-weight="600">end_turn</text>
+    <text x="81" y="186" text-anchor="middle" font-size="11">finished: show it</text>
+    <text x="81" y="202" text-anchor="middle" font-size="11">as the answer</text>
+    <rect x="166" y="144" width="150" height="76" rx="12" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="241" y="166" text-anchor="middle" font-size="13" font-weight="600">tool_use</text>
+    <text x="241" y="186" text-anchor="middle" font-size="11">run the tools, send all</text>
+    <text x="241" y="202" text-anchor="middle" font-size="11">results in one message</text>
+    <rect x="326" y="144" width="150" height="76" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="401" y="166" text-anchor="middle" font-size="13" font-weight="600">max_tokens</text>
+    <text x="401" y="186" text-anchor="middle" font-size="11">cut off: flag it, do</text>
+    <text x="401" y="202" text-anchor="middle" font-size="11">not show as complete</text>
+    <rect x="486" y="144" width="148" height="76" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="560" y="166" text-anchor="middle" font-size="13" font-weight="600">pause_turn</text>
+    <text x="560" y="186" text-anchor="middle" font-size="11">paused: send the chat</text>
+    <text x="560" y="202" text-anchor="middle" font-size="11">back so Claude resumes</text>
+    <text x="320" y="252" text-anchor="middle" font-size="12" fill="#5b6070">The simulator thickens the event your handler ends on, and the stop reason box when it reads it.</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> when does the handler decide the response is over, and does it look at <i>why</i> it ended?
+    <ul style="margin:.4em 0 0">
+      <li><b>Ends on <code>message_stop</code> and reads the stop reason</b>: right. It knows if the reply is finished, wants a tool, was cut off or paused.</li>
+      <li><b>Ends on the first <code>content_block_stop</code></b>: wrong. That only closes one block. Later blocks are lost.</li>
+      <li><b>Never reads the stop reason</b>: wrong. A cut-off answer looks the same as a finished one.</li>
+      <li><b>Sends tool results one per message</b>: wrong. The API rejects it. All results for a turn go together.</li>
+    </ul>
+  </div>
+
+  <h3>Words in the question that tell you which side you're on</h3>
+  <div class="grid2">
+    <div class="box mint side"><h3>Points to handling events and the stop reason</h3><ul><li>“ends mid-sentence with no error shown”</li><li>“never reads the stop reason”</li><li>“stop_reason is pause_turn”</li><li>“two tool_use blocks”</li></ul></div>
+    <div class="box rose side"><h3>Points to the trap options</h3><ul><li>“increase the maximum output tokens”</li><li>“switch to non-streaming”</li><li>“retry with backoff”</li><li>“send the second result later”</li></ul></div>
+  </div>
+
+  <h2>Words to know</h2>
+  <ul>
+    <li><b>Streaming</b>: the reply arrives as a series of small events instead of one payload.</li>
+    <li><b>Content block</b>: one part of a reply, such as a piece of text or a tool request. A reply can hold several.</li>
+    <li><b>Stop reason</b>: the label saying why Claude stopped. It arrives in <code>message_delta</code>.</li>
+    <li><b><code>tool_use</code> id</b>: the tag on a tool request. The matching <code>tool_result</code> must carry the same id in its <code>tool_use_id</code> field.</li>
+    <li><b>Output limit</b>: the maximum length you allow for a reply. A reply that reaches it has the stop reason <code>max_tokens</code>.</li>
+  </ul>
+
+  <h2>Try it: change the handler, replay the stream</h2>
+  <p>A customer asks a support chat: <b>“Where is my order 4471?”</b> The replies, tool results and dates are made up for the example. You pick <b>what Claude's reply is</b> and then three things about the handler. The same choices always play the same run.</p>
+  <div class="box">
+    <b>1. What Claude's reply is</b>
+    <div id="sim-reply"></div>
+    <p id="sim-rnote" style="color:var(--muted);font-size:.95rem;margin:4px 0 10px"></p>
+    <b>2. Which event ends the response</b>
+    <div id="sim-end"></div>
+    <b>3. Does the handler read the stop reason?</b>
+    <div id="sim-read"></div>
+    <b>4. How tool results go back</b>
+    <div id="sim-res"></div>
+    <div id="sim-log" aria-live="polite"></div>
+    <b>What the customer sees</b>
+    <div id="sim-sees" class="sees"></div>
+    <div id="sim-verdict" class="box"></div>
+    <b>The handler you picked, as simple pseudocode</b>
+    <pre id="sim-code"></pre>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">This is illustrative, not measured. It is pseudocode, not a real SDK call. <code>show</code>, <code>run_tools</code> and <code>flag_cut_off</code> stand for your own small helpers.</p>
+  </div>
+  <p>Things to try: <b>Finished answer + first <code>content_block_stop</code></b>, where half the answer is shown as complete. Then <b>Cut off at the limit + never reads</b>. Then <b>Wants a tool + reads + separate messages</b> to see the rejected request. Last, switch every control to the right setting and watch the same replies come out correct.</p>
+
+  <h2>The traps</h2>
+  <div class="tablewrap"><table class="stack">
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td data-h="Trap"><b>Only usually works</b></td><td data-h="What the wrong option looks like">Increase the maximum output tokens so long answers are less likely to be cut off</td><td data-h="Why it loses">It makes truncation rarer but does not detect it. A cut-off answer is still shown as complete when it happens.</td></tr>
+    <tr><td data-h="Trap"><b>Overbuilt</b></td><td data-h="What the wrong option looks like">Switch to a non-streaming request so everything arrives in one payload</td><td data-h="Why it loses">It hides the defect and costs the streaming experience. The handler would still not read the stop reason.</td></tr>
+    <tr><td data-h="Trap"><b>Treating the symptom</b></td><td data-h="What the wrong option looks like">Retry with backoff whenever an answer is shorter than expected</td><td data-h="Why it loses">A stop condition is not a temporary failure. The reply stopped for a reason, and a retry throws that reason away.</td></tr>
+    <tr><td data-h="Trap"><b>Wrong home</b></td><td data-h="What the wrong option looks like">Let Claude ask for only one tool per reply, or send the second result with a later message</td><td data-h="Why it loses">It changes what Claude asks or when results go back. The real fault is how results are packed: all results for one turn belong in one user message.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>Read the stop reason, then act on it. End the response on <code>message_stop</code>, not the first block stop. Return all tool results for a turn together in one user message.</b>
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide, Messages API Mechanics (D2): <code>content_block_stop</code> closes a single content block, not the message. <code>message_stop</code> is the terminal event, and the stop reason arrives in <code>message_delta</code>. A response that stopped at the output limit is flagged, not shown as complete. Tool results go back in one user message with matching <code>tool_use_id</code> values. Guide sample 1 uses this exact defect.</p>
+  </div>
+  <p><a href="../index.html">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["d1p-s5-01","d1p-s5-04","d1p-s1-04"]);
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judge and Evals</title>
+<meta name="description" content="CCDVF trap gym: trust an LLM judge only after you check it against human labels and a golden set. A simulator runs 40 outputs through eight judge setups, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  .tg { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+  .lbl { font-size: .9rem; font-weight: 600; margin: 12px 0 0; }
+  #sim-log { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  #sim-log div { padding: 2px 0; overflow-wrap: anywhere; }
+  #sim-log .bad { color: #b0245c; font-weight: 600; }
+  #sim-log .good { color: #1f7a4d; font-weight: 600; }
+  #sim-dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 8px 0; max-width: 460px; }
+  #sim-dots i { height: 16px; border-radius: 4px; border: 1px solid var(--line); background: var(--mint-w); }
+  #sim-dots i.fp { background: #d46a92; }
+  #sim-dots i.ff { background: var(--butter-w, #f6e7b4); }
+  #sim-dots i.unk { background: #e6e6ea; }
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+  dl.words dt { font-weight: 600; margin-top: .5em; }
+  dl.words dd { margin: .1em 0 0 1em; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-developer/CCDV-F/Trap-Gym/judge-and-evals/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">Developer – Foundations start here</a> · <a href="../">Trap gym</a> · Judge and evals</div>
+  <h1>Trust the judge only after you check it</h1>
+  <p class="lede">A team uses one Claude call to score the outputs of another. The scores look good, so the team stops reading outputs. But nobody ever checked whether the scoring call agrees with people. The tempting fixes change the prompt, average more runs, or swap in a bigger model. The exam's answer measures the judge first.</p>
+  <p><span class="chip peri">D4 Eval, Testing, and Debugging</span><span class="chip">Exam guide v1.1: Evaluation Design, Failure-Mode Diagnosis</span><span class="chip">About 15 minutes</span></p>
+
+  <div class="box peri"><b>At a glance:</b> compare the judge with human labels before you trust its scores. Keep a golden set so you can re-run the same check after every change. When they disagree, read the cases to find the pattern, then fix that cause.</div>
+
+  <h2>Start here: a marking teacher</h2>
+  <p>Picture a teacher who marks a stack of exam papers very quickly.</p>
+  <div class="grid2">
+    <div class="box rose"><b>Trust her marks as they are.</b> Nearly every paper gets a pass. It feels efficient. But no one has ever compared her marks with an examiner's, so nobody knows if a pass means anything. If marks look too high, you could lower every mark by ten percent. That changes the numbers, and it still passes the wrong papers.</div>
+    <div class="box mint"><b>Check her against an examiner first.</b> Take a set of papers the examiner already marked. Compare. Where they differ, look at those papers. Maybe she ignores one section of the marking guide. Fix the guide, mark again, and compare again. Keep that same set of papers for the next check.</div>
+  </div>
+  <p>An LLM judge is the quick teacher. Here are the terms in this page.</p>
+  <dl class="words">
+    <dt>LLM-as-judge</dt><dd>A model that reads an output and gives it a score or a pass or fail.</dd>
+    <dt>Human labels</dt><dd>Grades that people gave to the same outputs. They are the reference the judge is checked against.</dd>
+    <dt>Calibrate</dt><dd>Compare the judge's grades with the human labels, find where they differ, adjust the judge's instructions, and measure again until they agree well enough.</dd>
+    <dt>Golden set</dt><dd>A fixed group of cases with known good results. You run it again after every change so you can see whether things got better or worse.</dd>
+    <dt>Agreement</dt><dd>How often the judge gives the same grade as the humans.</dd>
+    <dt>False pass</dt><dd>An output that humans say is bad but the judge passes. These are the costly errors, because bad work gets through.</dd>
+    <dt>Trace</dt><dd>The recorded steps of a run. Reading traces and disagreeing cases shows the failure mode, which is the specific way things go wrong.</dd>
+  </dl>
+
+  <svg viewBox="0 0 640 270" role="img" aria-label="Forty outputs go to the judge, which gives grades. The grades are compared with human labels. The comparison is run on a golden set. The judge's instructions are adjusted where they disagree, then the comparison is run again. An optional fourth input, the name of the model that wrote each answer, goes to the judge." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M150,55 L200,55"/>
+      <path d="M350,55 L400,55"/>
+      <path d="M275,90 L275,140"/>
+      <path d="M470,90 L470,140"/>
+      <path d="M150,175 L200,175"/>
+      <path d="M350,175 L400,175"/>
+    </g>
+    <rect x="20" y="25" width="130" height="60" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="85" y="52" text-anchor="middle" font-size="14" font-weight="600">40 outputs</text>
+    <text x="85" y="70" text-anchor="middle" font-size="12">to be scored</text>
+    <rect x="200" y="25" width="150" height="60" rx="12" fill="#a3b5df" stroke="#23262f" stroke-width="1.5"/>
+    <text x="275" y="52" text-anchor="middle" font-size="14" font-weight="600">The judge</text>
+    <text x="275" y="70" text-anchor="middle" font-size="12">grades each one</text>
+    <rect x="400" y="25" width="220" height="60" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="510" y="52" text-anchor="middle" font-size="13" font-weight="600">Name of the model</text>
+    <text x="510" y="70" text-anchor="middle" font-size="12">that wrote the answer</text>
+    <rect id="box-blind" x="400" y="25" width="220" height="60" rx="12" fill="none" stroke="#23262f" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <rect id="box-calib" x="200" y="140" width="150" height="70" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="275" y="168" text-anchor="middle" font-size="14" font-weight="600">Calibrate</text>
+    <text x="275" y="186" text-anchor="middle" font-size="12">compare with human</text>
+    <text x="275" y="200" text-anchor="middle" font-size="12">labels, fix, repeat</text>
+    <rect x="20" y="145" width="130" height="60" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="85" y="172" text-anchor="middle" font-size="14" font-weight="600">Human labels</text>
+    <text x="85" y="190" text-anchor="middle" font-size="12">the reference</text>
+    <rect id="box-golden" x="400" y="140" width="220" height="70" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="510" y="168" text-anchor="middle" font-size="14" font-weight="600">Golden set</text>
+    <text x="510" y="186" text-anchor="middle" font-size="12">same cases, re-run after</text>
+    <text x="510" y="200" text-anchor="middle" font-size="12">every change</text>
+    <text x="320" y="245" text-anchor="middle" font-size="12">Dashed box: the author's name is shown to the judge. Bold boxes: the checks that are switched on.</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> has anyone measured this judge against human labels?
+    <ul style="margin:.4em 0 0">
+      <li><b>No</b>: do that first. Compare its grades with the labels and read the cases where they differ.</li>
+      <li><b>Yes, but the check can't be repeated</b>: keep a golden set so each prompt change can be measured the same way.</li>
+      <li><b>The judge disagrees with people in a pattern</b>: that pattern is the failure mode. Fix the rubric or instructions for it, then measure again. Do not just move a threshold.</li>
+      <li><b>The judge is told who wrote each answer</b>: hide that. The judge should grade the answer, not the author.</li>
+    </ul>
+  </div>
+
+  <h3>Words in the question that tell you which side you're on</h3>
+  <div class="grid2">
+    <div class="box rose side"><h3>Treating the symptom</h3><ul><li>“rewrite the judge prompt to sound stricter”</li><li>“raise the pass threshold until the rate matches”</li><li>“average several runs”, “switch to a larger model”</li></ul></div>
+    <div class="box mint side"><h3>Measuring first</h3><ul><li>“compare the judge with the human labels”</li><li>“the disagreements share one pattern”</li><li>“nobody has compared the judge with the hand labels”</li></ul></div>
+  </div>
+
+  <h2>Try it: run the evaluation</h2>
+  <p>An evaluation run scores 40 outputs. People marked 12 of them as bad, so 28 are good. Switch the three settings and watch the log. The squares show the 40 outputs: green is a correct grade, pink is a false pass, yellow is a good output the judge failed, and grey means nobody can tell.</p>
+  <div class="box">
+    <p class="lbl">1. Golden set (a fixed set of cases you re-run)</p>
+    <div class="tg" id="sim-g"></div>
+    <p class="lbl">2. Judge calibrated against human labels</p>
+    <div class="tg" id="sim-c"></div>
+    <p class="lbl">3. Judge sees which model wrote the answer</p>
+    <div class="tg" id="sim-m"></div>
+    <div class="tg"><button class="btn" id="sim-replay" type="button">Replay the run</button></div>
+    <div id="sim-dots" aria-label="The 40 outputs and whether the judge graded each one correctly"></div>
+    <div id="sim-log" aria-live="polite"></div>
+    <p id="sim-tally"></p>
+    <div id="sim-verdict" class="box"></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">The numbers are made up and fixed, so the same settings always give the same log. They are illustrative, not measured. The exam guide's point is that an LLM-as-judge is built and calibrated against human-labeled data, tested with golden sets, and that a failure is diagnosed from its cause and not its symptom.</p>
+  </div>
+  <p>Things to try: leave all three off. Then turn on only the golden set, and see that it shows how poor the judge is without fixing it. Then add calibration. Last, turn on <b>the judge sees which model wrote the answer</b> with everything else on.</p>
+
+  <h2>The four traps</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td><b>Only usually works</b></td><td>“Rewrite the judge prompt to sound stricter and rerun the scores”</td><td>The scores may move, but with no labels there is no way to know the judge now agrees with people.</td></tr>
+    <tr><td><b>Wrong home</b></td><td>“Average five judge runs” or “replace the judge with exact-match scoring against one reference”</td><td>Averaging only cuts noise, and a judge that is too generous stays too generous. Exact match measures the wrong thing, because many good outputs differ from any one reference.</td></tr>
+    <tr><td><b>Overbuilt</b></td><td>“Add a second judge from the same model and use the higher score”</td><td>It adds a judge and a rule, and still nobody checked whether either agrees with people.</td></tr>
+    <tr><td><b>Treating the symptom</b></td><td>“Raise the pass threshold until the pass rate drops to match the humans” or “switch to a larger model”</td><td>The overall rate can match while the judge still passes the wrong outputs. A larger judge is a guess until it is measured against labels.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>Calibrate the judge against human labels, keep a golden set, and fix the cause you find in the cases.</b>
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide v1.1, Evaluation Design: “including LLM-as-judge harnesses calibrated against human-labeled data, golden sets, regression tests, and behavioral checks, and selecting defensible metrics.” Failure-Mode Diagnosis: “selecting a recovery that addresses the cause rather than the symptom.”</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["d1p-s4-04","d1p-s6-03","d1p-s3-09"]);
+</script>
+</body>
+</html>

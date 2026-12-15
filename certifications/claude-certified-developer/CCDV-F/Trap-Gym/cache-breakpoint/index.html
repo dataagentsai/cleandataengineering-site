@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Put the cache breakpoint after what stays the same</title>
+<meta name="description" content="CCDV-F trap gym: prompt caching reuses an exact prefix, so stable content goes first and the breakpoint goes after it. A simulator shows cache reads, full-price tokens and cost for each breakpoint position, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  .meter { position: relative; height: 26px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--grey-w); overflow: hidden; margin: 14px 0 4px; }
+  #cb-bar { height: 100%; width: 0; background: var(--mint); transition: width .2s linear; }
+  #cb-bar.hot { background: #f0b429; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  .stats .box { margin: 0; padding: 10px 14px; }
+  .stats b { display: block; font-size: 1.25rem; }
+  .stats span { font-size: .85rem; color: var(--muted); }
+  #cb-prompt { font-size: .92rem; color: var(--muted); }
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-developer/CCDV-F/Trap-Gym/cache-breakpoint/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">Developer – Foundations start here</a> · <a href="../">Trap gym</a> · Put the cache breakpoint after what stays the same</div>
+  <h1>Put the cache breakpoint after what stays the same</h1>
+  <p class="lede">A service sends the same long instructions with every request, and the bill is mostly input tokens. The team turns on prompt caching and sees almost no savings. The tempting fixes are a longer cache lifetime or a shorter prompt. The exam wants you to look at where the breakpoint sits and in what order the prompt is built.</p>
+  <p><span class="chip peri">D5 Model Selection and Optimization</span><span class="chip">Exam guide: Cost Diagnosis and Optimization</span><span class="chip">About 10 minutes</span></p>
+
+  <div class="box peri"><div><b>At a glance:</b> Prompt caching reuses an exact prefix, matched from the start of the prompt. Put the content that never changes first, content that changes slowly next, and the question last. Place the breakpoint after the stable part, not after the question.</div></div>
+
+  <h2>Start here: the pre-printed welcome packet</h2>
+  <p>A language school gives every new student a welcome packet. The first pages are the same for everyone: the rules, the timetable, the map. The last page has the student's own name and class.</p>
+  <div class="grid2">
+    <div class="box mint"><b>Same pages first.</b> The school prints a big stack of the shared pages once. For each student, it only adds the last page. Nearly all the work is reused.</div>
+    <div class="box rose"><b>Name on page one.</b> If page one says "Welcome, Priya", every packet differs from the very first page. The stack of shared pages is useless, because no two packets start the same. The school prints everything again each time.</div>
+  </div>
+  <p>Prompt caching works like the stack of pre-printed pages. <b>Prompt caching</b> lets Claude's service reuse work it already did on the start of a prompt, and bills that part at a lower rate. It only helps when the start of the new request is exactly the same as the start of an earlier one. If something changes early, everything after it is a new packet.</p>
+  <p>There is a second mistake. Imagine the school marks the stack as "ready" only after the student's name page. Then the stack being saved is one that includes the name, and no other student will ever match it. That is what a breakpoint after the question does.</p>
+
+  <svg viewBox="0 0 640 270" role="img" aria-label="A prompt drawn as three blocks from left to right: tools and system prompt that never change, the customer document that changes a few times a day, and the question that is new every time. A good breakpoint sits after the first block. A bad breakpoint sits after the question, where the saved prefix would include the changing question." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <text x="320" y="22" text-anchor="middle" font-size="15" font-weight="600">One request, read from the start</text>
+    <rect x="10" y="40" width="270" height="76" rx="14" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="145" y="72" text-anchor="middle" font-size="13" font-weight="600">Tools and system prompt</text>
+    <text x="145" y="92" text-anchor="middle" font-size="12">never changes</text>
+    <rect x="288" y="40" width="210" height="76" rx="14" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="393" y="72" text-anchor="middle" font-size="13" font-weight="600">Customer document</text>
+    <text x="393" y="92" text-anchor="middle" font-size="12">changes a few times a day</text>
+    <rect x="506" y="40" width="124" height="76" rx="14" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="568" y="72" text-anchor="middle" font-size="13" font-weight="600">Question</text>
+    <text x="568" y="92" text-anchor="middle" font-size="12">new every time</text>
+    <line x1="284" y1="30" x2="284" y2="130" stroke="#23262f" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="284" y="150" text-anchor="middle" font-size="12" font-weight="600">breakpoint here: reused by everyone</text>
+    <line x1="502" y1="30" x2="502" y2="130" stroke="#23262f" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="502" y="168" text-anchor="middle" font-size="12" font-weight="600">second breakpoint: reused by</text>
+    <text x="502" y="183" text-anchor="middle" font-size="12" font-weight="600">one customer's questions</text>
+    <line x1="634" y1="30" x2="634" y2="130" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="630" y="214" text-anchor="end" font-size="12" font-weight="600" fill="#b3261e">breakpoint after the question: the saved prefix</text>
+    <text x="630" y="229" text-anchor="end" font-size="12" font-weight="600" fill="#b3261e">includes the question, so it never matches again</text>
+    <text x="320" y="258" text-anchor="middle" font-size="13">One changing piece early breaks the match for everything after it.</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> what is the first thing in the prompt that changes between requests, and where is the breakpoint relative to it?
+    <ul style="margin:.4em 0 0">
+      <li><b>Writes on nearly every request and almost no reads</b>: something near the start changes each time, or the breakpoint sits after a changing part. Move the changing piece later, or move the breakpoint earlier.</li>
+      <li><b>Content that changes at different speeds</b>: put the slowest-changing content first, and use one breakpoint after each stable layer.</li>
+      <li><b>A time stamp or request number at the top</b>: it breaks reuse for everything after it. Move it below the breakpoint.</li>
+      <li><b>Prefix already matches, cost is still high</b>: caching may not be the problem. Work nobody is waiting on can use batch processing instead.</li>
+      <li><b>A longer lifetime, a shorter prompt, a smaller model</b>: these leave the cause in place. They are the tempting answers.</li>
+    </ul>
+  </div>
+
+  <h3>Words in this page</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Word</th><th>Plain meaning</th></tr>
+    <tr><td><b>Input tokens</b></td><td>The pieces of text you send to Claude with each request. Longer prompts mean more input tokens to pay for.</td></tr>
+    <tr><td><b>Prefix</b></td><td>The start of the prompt, from the first character up to a chosen point. Caching only matches a prefix, never a piece from the middle.</td></tr>
+    <tr><td><b>Cache breakpoint</b></td><td>A marker you place in the prompt. Everything before it is saved as one prefix that later requests can reuse.</td></tr>
+    <tr><td><b>Cache write</b></td><td>The first time a prefix is saved. It is a miss: nothing could be reused yet.</td></tr>
+    <tr><td><b>Cache read</b></td><td>A later request whose start matches a saved prefix exactly. That part is reused and billed at a lower rate.</td></tr>
+    <tr><td><b>Tool definitions and system prompt</b></td><td>The fixed instructions and the list of tools that go with every request. Usually the most stable part.</td></tr>
+  </table></div>
+
+  <h2>Try it: move the breakpoint</h2>
+  <p>A document-review service sends six requests. Each has the same tools and system prompt (6,000 tokens), a per-customer policy document (4,000 tokens), and a short question (200 tokens). Pick an order and a breakpoint, then watch the log fill.</p>
+  <div class="box">
+    <b>1. The order of the prompt</b>
+    <div id="cb-order"></div>
+    <b>2. Where the breakpoint sits</b>
+    <div id="cb-bp"></div>
+    <p id="cb-prompt"></p>
+    <button type="button" class="btn go" id="cb-run">Run again</button>
+    <div class="stats">
+      <div class="box mint"><b id="cb-reads">0</b><span>tokens read from cache</span></div>
+      <div class="box butter"><b id="cb-writes">0</b><span>tokens written to cache</span></div>
+      <div class="box rose"><b id="cb-full">0</b><span>tokens billed at full price</span></div>
+      <div class="box peri"><b id="cb-cost">0</b><span>cost units, against no caching</span></div>
+    </div>
+    <div class="meter" aria-label="Cost so far compared with no caching"><div id="cb-bar"></div></div>
+    <div class="tablewrap"><table id="cb-log"></table></div>
+    <div id="cb-verdict" class="box" style="visibility:hidden"></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">Token sizes and rates are illustrative, chosen to show the shape. They are not measurements or real prices. In the simulator a cache write costs a little more than normal input and a cache read costs far less. The six requests are the same on every run, so the same choices always give the same result. The exam guide's point is that matching is exact and from the start, so the breakpoint belongs after the content that stays the same.</p>
+  </div>
+  <p>Things to try: <b>Stable first</b> with the breakpoint <b>after the question</b>, and see zero reads. Then <b>after the stable part</b>, and then <b>two breakpoints</b>. Finally switch to <b>Question first</b> and try every breakpoint: nothing is reused.</p>
+
+  <h2>The wrong options, by trap name</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td><b>Only usually works</b></td><td>A single breakpoint after the document, or only after the system prompt</td><td>It does reuse something. But the document, or the shared start for new customers, is still billed in full or rewritten. The best answer layers breakpoints by how fast each part changes.</td></tr>
+    <tr><td><b>Wrong home</b></td><td>"Switch to a smaller model tier" to lower the per-token rate</td><td>It changes the model's behavior and quality. The waste is in how the prompt is cached, not in the model choice.</td></tr>
+    <tr><td><b>Overbuilt</b></td><td>"Build your own store for repeated prompts" or "split the service in two"</td><td>The platform already reuses an exact prefix. Reordering the prompt and moving the breakpoint is a smaller change that does the job.</td></tr>
+    <tr><td><b>Treating the symptom</b></td><td>"Extend the cache lifetime", or "shorten the prompt so fewer tokens are sent"</td><td>A longer lifetime cannot help entries that no later request ever matches. Trimming the prompt saves a little and may change what the model does. Neither fixes the cause.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>Cache matches an exact prefix from the start. Stable content first, changing content last, and the breakpoint after what stays the same. One breakpoint after the question gives almost no reads.</b>
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide, D5 Cost Diagnosis and Optimization, and the official sample question 2: prompt caching matches on an exact prefix up to a breakpoint. A breakpoint after the user's question makes every request's prefix unique, so nothing is reused. Layering breakpoints by how often the content changes lets the static prefix be reused across every customer and the document prefix across each customer's questions, with no change to what the model sees.</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["d1p-s2-04","d1p-s6-01","d1p-s2-01"]);
+</script>
+</body>
+</html>

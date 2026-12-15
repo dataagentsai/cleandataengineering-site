@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix the Tool Description</title>
+<meta name="description" content="CCDV-F trap gym: when the model calls a tool with the wrong argument, fix the tool and parameter description before adding retries, prompt lines or a bigger model. A simulator replays an order-support agent, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  #sim-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 12px 0; max-width: 520px; }
+  #sim-grid i { aspect-ratio: 1; border-radius: 3px; background: #eceef2; }
+  #sim-grid i.ok { background: #a8dcc3; } #sim-grid i.ask { background: #6fc29b; } #sim-grid i.leak { background: #f0c869; } #sim-grid i.miss { background: #d46a92; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin: 0 4px 0 10px; }
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+  #sim-def { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; background: #fff; border: 1.5px solid var(--line); margin: 6px 0 0; }
+  #sim-log { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  #sim-log .ln { margin: 3px 0; word-break: break-word; }
+  #sim-log .ln b { display: inline-block; min-width: 4.8em; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; }
+  #sim-log .error b { color: #b0245f; } #sim-log .call b { color: #3b4f8c; } #sim-log .note { color: var(--muted); font-style: italic; }
+  #sim-all { margin-top: 10px; }
+  #sim-all tr.cur td { background: var(--butter-w); }
+  .bar { display: inline-block; width: 90px; height: 10px; border: 1.5px solid var(--line); border-radius: 6px; vertical-align: -1px; overflow: hidden; background: #fff; }
+  .bar span { display: block; height: 100%; background: var(--mint); }
+  .lbl { font-size: .9rem; font-weight: 600; margin: 10px 0 0; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-developer/CCDV-F/Trap-Gym/tool-description/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">Developer – Foundations start here</a> · <a href="../">Trap gym</a> · Fix the tool description</div>
+  <h1>Fix the tool description before the model</h1>
+  <p class="lede">The model calls a tool with the wrong argument. For example, it passes a customer's name where the tool needs an order id. The tempting answers add retries, more prompt lines or a bigger model. The exam's answer is smaller. The model decides how to call a tool by reading its description, so make the description say what the argument is.</p>
+  <p><span class="chip peri">D8 Tools and MCP</span><span class="chip">Exam guide: Tool Design and Response Shaping</span><span class="chip">Official sample 3</span><span class="chip">About 15 minutes</span></p>
+
+  <div class="box peri"><div><b>At a glance:</b> If the model passes the wrong thing to a tool, rewrite the tool description and the parameter description first. Say what the argument looks like and how to get it. Then shape the tool's response so the model gets only what it needs.</div></div>
+
+  <h2>Start here: the form with one unlabelled box</h2>
+  <p>You work at a help desk. A form has one box, and the label above it says only “Look up”. A customer says, “My name is Priya Shah. Where is my order?” You type “Priya Shah” into the box. The system replies “Not found”, so you tell her the order does not exist.</p>
+  <div class="grid2">
+    <div class="box rose"><b>Vague label.</b> “Look up” does not say the box wants an order id. You guessed. You could hire someone to tell you to try again, or put a note on the wall, but the label is still wrong.</div>
+    <div class="box mint"><b>Clear label.</b> “Order id, like A-48213. It is in the confirmation email. Not a name.” Now you ask Priya for the id, and the lookup works on the first try.</div>
+  </div>
+  <p>The model is in the same position. A <b>tool description</b> is the text that tells the model what a tool does. A <b>parameter description</b> is the text that tells it what one input should contain. If both are thin, the model guesses. Fixing the text costs one edit. The other fixes treat the symptom and leave the cause.</p>
+
+  <svg viewBox="0 0 640 300" role="img" aria-label="Where each fix acts. The system prompt and the tool description both go to the model. The model calls the tool with an argument. The tool returns a result to the model. A description fix acts on the tool description. A prompt reminder acts on the system prompt. Response shaping acts on the result the tool returns." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <rect id="box-prompt" x="20" y="14" width="270" height="56" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="155" y="38" text-anchor="middle" font-size="14" font-weight="600">System prompt</text>
+    <text x="155" y="57" text-anchor="middle" font-size="12">general rules, far from the tool</text>
+    <rect id="box-desc" x="350" y="14" width="270" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="485" y="38" text-anchor="middle" font-size="14" font-weight="600">Tool and parameter description</text>
+    <text x="485" y="57" text-anchor="middle" font-size="12">what order_id is and where it comes from</text>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M155,70 L155,114"/><path d="M485,70 L485,100 L300,100 L300,114"/>
+      <path d="M225,146 L346,146"/><path d="M470,146 L520,146 L520,190"/><path d="M470,190 L470,182 L225,182 L225,170"/>
+    </g>
+    <rect x="20" y="116" width="270" height="56" rx="12" fill="#a3b5df" stroke="#23262f" stroke-width="1.5"/>
+    <text x="155" y="140" text-anchor="middle" font-size="15" font-weight="600">The model</text>
+    <text x="155" y="159" text-anchor="middle" font-size="12">chooses the argument</text>
+    <rect x="350" y="116" width="270" height="56" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="485" y="140" text-anchor="middle" font-size="14" font-weight="600">get_order_status(order_id)</text>
+    <text x="485" y="159" text-anchor="middle" font-size="12">the tool runs</text>
+    <rect id="box-result" x="350" y="194" width="270" height="56" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="485" y="218" text-anchor="middle" font-size="14" font-weight="600">Tool result</text>
+    <text x="485" y="237" text-anchor="middle" font-size="12">raw record, or only the fields needed</text>
+    <text x="320" y="282" text-anchor="middle" font-size="12">The thick outline in the simulator shows which box your setting changes.</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> does the tool tell the model what its argument is and where to get it?
+    <ul style="margin:.4em 0 0">
+      <li><b>No</b> (“Looks up an order.”): <b>rewrite the tool and parameter descriptions</b> with the format, an example, and what to do when the value is missing. This is the first step.</li>
+      <li><b>Yes, and the model still sees too much</b> (a record of about 200 fields): <b>shape the response</b> in the tool so it returns only the fields the model needs.</li>
+      <li><b>A failure comes back as an empty result</b>: return a clear error result that says what went wrong and what to try next.</li>
+      <li><b>The tool charges money or changes something</b>: that is a different problem. Put an approval step in the application, not in a prompt.</li>
+    </ul>
+  </div>
+
+  <h3>Words in the question that tell you which side you're on</h3>
+  <div class="grid2">
+    <div class="box mint side"><h3>Fix the description or the response</h3><ul><li>“the description reads ‘Looks up an order’”</li><li>“calls with a name instead of the id”</li><li>“most reliably”, “best”, “first step”</li><li>“full record”, “about 200 fields”, “slow replies”</li></ul></div>
+    <div class="box rose side"><h3>Something else is the cause</h3><ul><li>“runs as soon as it is requested” and has side effects: approval in the app</li><li>the model never calls a tool it needs: <code>tool_choice</code></li><li>the output is cut off: a limit, not a description</li></ul></div>
+  </div>
+
+  <h3>Words used on this page</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Word</th><th>Plain meaning</th></tr>
+    <tr><td><b>Tool call</b></td><td>The model asks the application to run a tool, and supplies the arguments.</td></tr>
+    <tr><td><b>Argument</b></td><td>The value the model supplies for one input of the tool, such as the order id.</td></tr>
+    <tr><td><b>Tool description</b></td><td>Text that tells the model what the tool does and when to use it.</td></tr>
+    <tr><td><b>Parameter description</b></td><td>Text that tells the model what one input should contain, with its format.</td></tr>
+    <tr><td><b>Error result</b></td><td>A tool answer that says the call failed. A clear one says why and what to try next.</td></tr>
+    <tr><td><b>Response shaping</b></td><td>Making the tool return only the fields the model needs.</td></tr>
+    <tr><td><b>System prompt</b></td><td>The standing instructions the model reads before every conversation.</td></tr>
+  </table></div>
+
+  <h2>Try it: replay the request 100 times</h2>
+  <p>Pick what the customer says, then pick the three settings. The simulator replays the request 100 times and shows one example log. The log lists the tool call, the error if there is one, and what the agent says to the customer.</p>
+  <div class="box">
+    <b>1. The customer request</b>
+    <div id="sim-q"></div>
+    <b>2. Tool and parameter description</b>
+    <div id="sim-d"></div>
+    <b>3. Prompt reminder</b>
+    <div id="sim-r"></div>
+    <b>4. Response shape</b>
+    <div id="sim-s"></div>
+    <p class="lbl">What the model reads</p>
+    <pre id="sim-def"></pre>
+    <div id="sim-grid" aria-label="100 replays of the request"></div>
+    <div class="legend" style="font-size:.85rem"><i style="background:#a8dcc3;margin-left:0"></i>good answer<i style="background:#6fc29b"></i>asked for the id<i style="background:#f0c869"></i>quoted an internal field<i style="background:#d46a92"></i>wrong argument, error</div>
+    <p id="sim-tally"></p>
+    <p id="sim-effort" style="font-size:.92rem;color:var(--muted)"></p>
+    <p class="lbl">Example log</p>
+    <div id="sim-log"></div>
+    <div id="sim-verdict" class="box" style="margin-top:10px"></div>
+    <p class="lbl">All eight settings for this request</p>
+    <div class="tablewrap"><table id="sim-all"></table></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">The rates are illustrative, chosen to show the shape. They are not measurements. The guide's point is that the description is what the model reads when it decides how to call a tool, so the fix belongs there.</p>
+  </div>
+  <p>Things to try: <b>“Customer gives a name” with no description</b>, then turn the reminder on and watch it help only a little. Then switch to the clear description. Last, keep the clear description and flip the response between raw and trimmed.</p>
+
+  <h2>The wrong options, by trap name</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td><b>Only usually works</b></td><td>A system prompt line such as “always use identifiers, not names”</td><td>It helps on many replays and still misses on some. It sits far from the tool, so it is weaker than guidance attached to the tool itself.</td></tr>
+    <tr><td><b>Wrong home</b></td><td>Forcing the tool call with <code>tool_choice</code></td><td>It makes sure a tool is called. It does not change the argument the model supplies. A forced call with a name still fails.</td></tr>
+    <tr><td><b>Overbuilt</b></td><td>A second lookup tool that searches by name, or a bigger model</td><td>More surface to build and keep, and a name search can return the wrong customer's order. The cause is the thin description.</td></tr>
+    <tr><td><b>Treating the symptom</b></td><td>A retry loop, or telling the model to apologise when a lookup fails</td><td>The model retries the same wrong argument, or apologises for an order that exists. The wrong call still happens.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>Wrong argument? Fix the tool description before the model. Then shape the response.</b> Say what the argument is, what it looks like, and how to get it. Return only the fields the model needs, and return a clear error when a call fails. Use the application, not a prompt, to guard a tool that has side effects.
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide, D8 Tool Design and Response Shaping: shape tool results to be minimal and actionable, and signal failures with a clear error result. Official sample 3: “The tool description and schema are what the model reads when deciding how to call a tool, so the fix belongs there.” The best revision states that order_id is the alphanumeric order identifier, not a name, with an example, asks for it when missing, and returns a structured error naming the expected format.</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["d1p-s1-08","d1p-s5-09","d1p-s5-10"]);
+</script>
+</body>
+</html>
