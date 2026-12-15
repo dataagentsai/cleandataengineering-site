@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check Small Before You Scale</title>
+<meta name="description" content="CCA-F trap gym: refine the prompt on a small sample before a big batch, and check confidence scores against labelled data and by document type. A simulator runs 10,000 invoices through the choices, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+  .stat { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; font-size: .92rem; }
+  .stat .big { font-size: 1.35rem; font-weight: 600; display: block; line-height: 1.3; }
+  .stat .sub { color: var(--muted); font-size: .85rem; }
+  table.g { font-size: .85rem; background: #fff; }
+  table.g th, table.g td { padding: 5px 8px; }
+  table.g td span { font-weight: 400; color: var(--muted); }
+  table.g td.g { background: var(--mint-w); } table.g td.y { background: var(--butter-w); } table.g td.r { background: #f6d5e3; }
+  #sim-log { margin: 8px 0; padding-left: 1.2em; font-size: .9rem; }
+  #sim-log li { margin: 3px 0; }
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCA-F/Trap-Gym/sample-first/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-F start here</a> · <a href="../">Trap gym</a> · Check small before you scale</div>
+  <h1>Check small before you scale</h1>
+  <p class="lede">Once you know a big overnight job belongs in a batch, a second trap waits. The tempting answers submit everything and fix the failures afterwards, trust Claude's stated confidence as it is, or send everything to people. Each one is a real practice in the wrong place. The exam's answer is to test the prompt on a small sample first, then check the confidence scores against labelled data and by document type.</p>
+  <p><span class="chip peri">D4 Prompt Engineering &amp; Structured Output</span><span class="chip">Exam guide 4.5, 4.6, 5.5</span><span class="chip">About 15 minutes</span></p>
+
+  <div class="box peri"><b>At a glance:</b> refine the prompt on a sample before a large batch, so fewer items fail and less is resubmitted; and when Claude reports confidence with each finding, calibrate it on labelled data and sample the confident group by document type.</div>
+
+  <p>This page follows two earlier traps. <a href="../batch-or-now/">Batch or now?</a> covers whether to batch at all. <a href="../confidence-sampling/">Confidence and sampling</a> covers why one overall accuracy number misleads. Here the question is what to do <i>before</i> the big run and <i>while</i> you route its results. Lessons: <a href="../../D4-Prompt-Engineering/subtopics/8-6-sample-then-batch.html">sample then batch</a> and <a href="../../D4-Prompt-Engineering/subtopics/8-7-confidence-review-routing.html">confidence review routing</a>.</p>
+
+  <h2>Start here: one cookie, and the inspector</h2>
+  <p>Two everyday habits show the whole trap.</p>
+  <div class="grid2">
+    <div class="box mint"><b>Bake one cookie first.</b> You are about to bake 5,000 cookies for a party. You bake one and taste it. It is too salty. Fixing the recipe now costs one cookie. Finding out after 5,000 are in the oven costs all of them, and the whole day.</div>
+    <div class="box peri"><b>The food inspector.</b> An inspector checks a few jars from <i>every</i> production batch, not only from the batches that look fine. A batch that looks fine is exactly where a quiet fault hides, and a fault that nobody looks for is never found.</div>
+  </div>
+  <p>Claude work has the same two steps. A <b>sample</b> is a small set of real items, say 200 invoices, that you run first and read closely. You fix the prompt, or split the oversized documents into chunks, until most come out right. That raises the <b>first-pass success rate</b>, the share that work the first time, and cuts the cost of <b>resubmission</b>, which means sending failed items again. Only then do you send the full set to the <b>Message Batches API</b>: 50% cheaper, up to 24 hours, no latency promise, and no tool calls back and forth inside one request. Each request carries a <code>custom_id</code> so every result matches its request, and you resubmit only the failed ids with the cause fixed.</p>
+  <p>The second step is a <b>verification pass</b>: a second look at each finding. Claude states a <b>confidence</b>, a score next to each finding, so review can focus on the doubtful ones. That score is only useful once it is <b>calibrated</b>: compared against a <b>labelled validation set</b> (items where people wrote down the right answers), so that “confident” really means mostly right. Then you use <b>stratified sampling</b>, which means taking a sample from each document type separately, and measure accuracy by document type and by field. That is how you find <b>silent errors</b>, wrong values in the confident group that nobody sees.</p>
+
+  <svg viewBox="0 0 640 330" role="img" aria-label="Two stages. Stage one: a sample of 200 invoices is called directly, the prompt is refined, then the full set goes to the Message Batches API with a custom_id on each request, and only failed ids are resubmitted. Stage two: results come back with a confidence score, cutoffs are calibrated on a labelled set, and the confident group is sampled by document type, so weak types go to people." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <text x="20" y="22" font-size="14" font-weight="600">Stage 1: before the big run</text>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M180,66 L218,66"/><path d="M400,66 L438,66"/><path d="M540,100 L540,126"/>
+      <path d="M438,150 L400,150"/>
+    </g>
+    <rect id="box-sample" x="20" y="38" width="160" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="100" y="62" text-anchor="middle" font-size="14" font-weight="600">Small sample</text>
+    <text x="100" y="80" text-anchor="middle" font-size="12">200 invoices, called directly</text>
+    <rect x="222" y="38" width="178" height="56" rx="12" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="311" y="62" text-anchor="middle" font-size="14" font-weight="600">Fix the prompt</text>
+    <text x="311" y="80" text-anchor="middle" font-size="12">chunk oversized documents</text>
+    <rect id="box-batch" x="442" y="38" width="180" height="56" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="532" y="62" text-anchor="middle" font-size="14" font-weight="600">Batch, 10,000</text>
+    <text x="532" y="80" text-anchor="middle" font-size="12">custom_id on each request</text>
+    <rect x="442" y="128" width="180" height="46" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="532" y="148" text-anchor="middle" font-size="13" font-weight="600">Results by custom_id</text>
+    <text x="532" y="164" text-anchor="middle" font-size="11">resubmit only the failures</text>
+    <text x="320" y="154" text-anchor="middle" font-size="12">few failures, small redo</text>
+    <line x1="20" y1="196" x2="620" y2="196" stroke="#23262f" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="20" y="218" font-size="14" font-weight="600">Stage 2: routing the results</text>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M180,258 L218,258"/><path d="M400,258 L438,258"/><path d="M532,288 L532,300"/>
+    </g>
+    <rect id="box-conf" x="20" y="230" width="160" height="56" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="100" y="254" text-anchor="middle" font-size="14" font-weight="600">Confidence</text>
+    <text x="100" y="272" text-anchor="middle" font-size="12">stated with each finding</text>
+    <rect id="box-calib" x="222" y="230" width="178" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="311" y="254" text-anchor="middle" font-size="14" font-weight="600">Calibrate</text>
+    <text x="311" y="272" text-anchor="middle" font-size="12">on a labelled validation set</text>
+    <rect id="box-strat" x="442" y="230" width="180" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="532" y="254" text-anchor="middle" font-size="14" font-weight="600">Sample by type</text>
+    <text x="532" y="272" text-anchor="middle" font-size="12">find silent errors</text>
+    <text x="532" y="316" text-anchor="middle" font-size="12">weak types and fields go to people</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> has the small version been checked before the large one is paid for?
+    <ul style="margin:.4em 0 0">
+      <li><b>About to run a large batch</b>: refine on a sample first. The sample runs as ordinary calls, not through the batch API, because you want the answer in minutes.</li>
+      <li><b>Some items failed</b>: fix the cause (for example, chunk oversized documents), then resubmit only those <code>custom_id</code>s.</li>
+      <li><b>Claude reports confidence</b>: calibrate it on a labelled validation set before you route review by it.</li>
+      <li><b>Checking the confident group</b>: sample each document type and field, not one random tenth.</li>
+    </ul>
+  </div>
+
+  <h3>Words in the question that tell you which side you're on</h3>
+  <div class="grid2">
+    <div class="box rose side"><h3>Check small first</h3><ul><li>“thousands of documents”, “overnight”, “before submitting”</li><li>“failure rate”, “resubmission cost”, “oversized documents”</li><li>“first-pass success”</li></ul></div>
+    <div class="box mint side"><h3>Calibrate and stratify</h3><ul><li>“stated confidence”, “route for review”</li><li>“labelled validation set”</li><li>“accuracy by document type and field”, “confident but wrong”</li></ul></div>
+  </div>
+
+  <h2>Try it: ten thousand invoices, overnight</h2>
+  <p>An accounts team must extract fields from 10,000 invoices by tomorrow morning. Turn the five choices on and off. The numbers show what each choice costs, what is redone, how long it takes, and how many wrong values reach customers. The three document types differ: typed PDFs are easy, and phone photos are hard.</p>
+  <div class="box">
+    <b>Your plan</b> (press a button to switch it on or off)
+    <div id="sim-t"></div>
+    <p style="margin:10px 0 0"><button class="btn" id="sim-reset">Reset all to Off</button></p>
+    <div class="stats">
+      <div class="stat">Cost<span class="big" id="sim-cost"></span><span class="sub" id="sim-costsub"></span></div>
+      <div class="stat">Resubmissions<span class="big" id="sim-redo"></span><span class="sub" id="sim-redosub"></span></div>
+      <div class="stat">Time<span class="big" id="sim-time"></span><span class="sub" id="sim-timesub"></span></div>
+      <div class="stat">Errors reaching customers<span class="big" id="sim-silent"></span><span class="sub" id="sim-silentsub"></span></div>
+    </div>
+    <div class="tablewrap"><table class="g">
+      <tr><th>Document type <span>(invoices)</span></th><th>Wrong values</th><th>Still reach customers</th></tr>
+      <tbody id="sim-types"></tbody>
+    </table></div>
+    <b>What happened, step by step</b>
+    <ol id="sim-log"></ol>
+    <div id="sim-verdict" class="box"></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">The volumes, prices, hours and error rates are illustrative, chosen to show the shape, not measured. Nothing is random, so each set of switches always gives the same numbers. The batch times are fixed examples; a real batch has no latency promise and can take up to 24 hours.</p>
+  </div>
+  <p>Things to try: <b>batch only</b>, to see the day lost. Then add <b>sample first</b>. Then add <b>confidence</b> alone, then <b>calibration</b>, and read the table for the type that stays red. Last, switch on <b>sampling by type</b>.</p>
+
+  <h2>The five traps</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td><b>Delays the problem</b></td><td>“Submit the whole batch, then fix the failures afterwards”</td><td>Resubmitting failures is a real step, but doing it only after a full 24-hour batch finds the problem a day late and pays for the failures twice.</td></tr>
+    <tr><td><b>Only usually works</b></td><td>“Trust the confidence Claude states with each finding”</td><td>It is a useful signal, but without calibration on labelled data it is right only most of the time, and you cannot say when.</td></tr>
+    <tr><td><b>Misses where errors cluster</b></td><td>“Have people review a random tenth of the results”</td><td>A fair spot check, but errors gather in one document type or field, and a random tenth may hold too few of them to notice.</td></tr>
+    <tr><td><b>Overbuilt</b></td><td>“Send every result to human reviewers”</td><td>It would catch the errors, but it does not scale and it throws away what confidence routing is for.</td></tr>
+    <tr><td><b>Wrong action</b></td><td>“Run the sample through the Message Batches API”</td><td>A sample is meant to teach you something quickly. A batch can take up to 24 hours and has no latency promise, so the check arrives too late to be a check.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>Check small before you scale: sample first, batch once, calibrate the confidence, and sample each type.</b> Resubmit only failed ids, with the cause fixed.
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide 4.5 and 4.6: refine the prompt on a sample set before batch-processing large volumes, to raise first-pass success and cut resubmission cost. The Message Batches API gives 50% cost savings, up to a 24-hour window and no latency guarantee; it does not support multi-turn tool calling in a single request; <code>custom_id</code> correlates requests and results, and only failed items are resubmitted, for example by chunking oversized documents. Guide 5.5: the model can report confidence alongside each finding for calibrated review routing; calibrate with labelled validation sets, and use stratified sampling and accuracy by document type and field to find silent errors in the confident group.</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["m8p-s5-08", "m8p-s6-04", "m8p-s6-05"]);
+</script>
+</body>
+</html>

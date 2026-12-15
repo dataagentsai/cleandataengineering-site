@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caps and review rules in CI</title>
+<meta name="description" content="CCA-F trap gym: how a pipeline lets Claude Code stop itself. A simulator lets you switch a job timeout, --max-turns, --max-budget-usd, where review rules live and which system prompt flag is used, then three exam-style practice questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/gym.css">
+<style>
+  .tg { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding: 4px 0; border-bottom: 1px dashed #d9dce3; }
+  .tg .tl { flex: 1 1 260px; font-size: .93rem; font-weight: 600; }
+  #sim-log { white-space: pre-wrap; word-break: break-word; min-height: 8em; background: #f4f5f7; margin: 12px 0; }
+  #sim-log span { opacity: 0; transition: opacity .15s; }
+  #sim-log span.show { opacity: 1; }
+  #sim-log .l-step { color: #3b55a0; font-weight: 600; }
+  #sim-log .l-cmd { color: #23262f; font-weight: 600; }
+  #sim-log .l-out { color: #23262f; }
+  #sim-log .l-note { color: #5b6070; font-style: italic; }
+  #sim-log .l-ok { color: #1f7a4d; font-weight: 600; }
+  #sim-log .l-err { color: #b0305f; font-weight: 600; }
+  #sim-res { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .92rem; background: #fff; }
+  #sim-res .cm { border-left: 3px solid var(--peri); padding: 3px 0 3px 10px; margin: 6px 0; }
+  #sim-res .cm.miss { border-left-color: #d46a92; color: var(--muted); }
+  .meter { height: 12px; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; margin: 4px 0 2px; }
+  .meter i { display: block; height: 100%; background: #f1a6c0; transition: width .3s; }
+  .meter i.full { background: #a8dcc3; }
+  .side h3 { margin-top: 0; }
+  .side ul { margin: .3em 0 0; padding-left: 1.2em; }
+  .grid4 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCA-F/Trap-Gym/ci-caps/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-F start here</a> · <a href="../">Trap gym</a> · Caps and review rules in CI</div>
+  <h1>Caps and review rules in CI</h1>
+  <p class="lede">A nightly pipeline runs Claude Code on a very large change. The wrong answers are all real practices in the wrong place: a job timeout, a line in the prompt, an alert email, review rules in CLAUDE.md, a flag that replaces the defaults. The trap is picking something that sort of helps instead of the setting built for the job. Ask whether Claude Code itself can stop, and where each instruction belongs.</p>
+  <p><span class="chip peri">D3 Claude Code Configuration</span><span class="chip">Exam guide 3.6</span><span class="chip">About 15 minutes</span></p>
+
+  <div class="box peri"><b>At a glance:</b> In a pipeline, <code>--max-turns</code> caps the agentic turns and <code>--max-budget-usd</code> caps the spend, so Claude Code stops itself. <code>--system-prompt</code> replaces the default system prompt, while <code>--append-system-prompt</code> extends it. <code>REVIEW.md</code> holds instructions for code review only, and <code>CLAUDE.md</code> loads in every session.</div>
+
+  <p>This page follows on from <a href="../claude-code-ci/">Claude Code in CI</a>, which covers <code>-p</code>, JSON output and schemas. Lessons: <a href="../../D3-Claude-Code/subtopics/8-6-ci-caps-and-flags.html">CI caps and flags</a> and <a href="../../D3-Claude-Code/subtopics/8-7-review-md.html">REVIEW.md</a>.</p>
+
+  <h2>Start here: the taxi with a fare cap</h2>
+  <p>You book a taxi for a long trip across a city you don't know.</p>
+  <div class="grid2 grid4">
+    <div class="box mint"><b>The taxi has a trip meter and a fixed-fare cap.</b> If the driver takes a wrong turn and goes round in circles, the fare stops at the cap. The trip ends on its own, and you still get dropped somewhere useful.</div>
+    <div class="box rose"><b>The other company only says “be home by midnight”.</b> That is a deadline. It says nothing about the bill. At midnight the ride is simply cancelled, wherever you are, and the money already spent is gone.</div>
+    <div class="box butter"><b>Asking the driver nicely is not a cap.</b> “Please stop after 20 turns” usually works. But it depends on the driver remembering.</div>
+    <div class="box peri"><b>Rules go on the right sheet.</b> The house rules for the whole company go on the main sheet. The rules for one kind of job go on that job's sheet.</div>
+  </div>
+  <p>A CI job (continuous integration: the robot that runs checks on every change) has no person watching. <b><code>--max-turns</code></b> is the limit on agentic turns (the steps Claude Code takes in a loop, such as reading a file or running a tool). <b><code>--max-budget-usd</code></b> is the limit on spend, in dollars. When either is reached, Claude Code stops itself. A <b>job timeout</b> belongs to the pipeline, not to Claude Code: it kills the job from outside. A <b>system prompt</b> is the standing set of instructions Claude Code starts with. <b><code>--system-prompt</code></b> replaces it. <b><code>--append-system-prompt</code></b> adds to it and keeps the rest. <b><code>REVIEW.md</code></b> holds repository instructions for code review only, such as what to flag and what to skip. <b><code>CLAUDE.md</code></b> is read in every session.</p>
+
+  <svg viewBox="0 0 640 372" role="img" aria-label="A nightly review job in a pipeline. Three guards sit around it: a turn cap and a spend cap, which let Claude Code stop itself with a partial result, and a job timeout, which kills the job from outside with no result. Below, two places for instructions: CLAUDE.md loads in every session, and REVIEW.md is used for code review only. Two flags for the system prompt: system-prompt replaces the defaults and append-system-prompt extends them." style="width:100%;max-width:640px;display:block;margin:10px auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#23262f"/></marker></defs>
+    <g stroke="#23262f" fill="none" stroke-width="1.5" marker-end="url(#ar)">
+      <path d="M150,100 L196,100"/><path d="M370,100 L416,100"/>
+      <path d="M285,58 L285,70"/><path d="M285,178 L285,190"/>
+    </g>
+    <rect x="20" y="70" width="130" height="60" rx="12" fill="#ffffff" stroke="#23262f" stroke-width="1.5"/>
+    <text x="85" y="97" text-anchor="middle" font-size="14" font-weight="600">Nightly job</text>
+    <text x="85" y="116" text-anchor="middle" font-size="12">large change</text>
+    <rect x="200" y="70" width="170" height="60" rx="12" fill="#a3b5df" stroke="#23262f" stroke-width="1.5"/>
+    <text x="285" y="97" text-anchor="middle" font-size="14" font-weight="600">claude -p</text>
+    <text x="285" y="116" text-anchor="middle" font-size="12">loops over many turns</text>
+    <rect x="420" y="70" width="200" height="60" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="520" y="97" text-anchor="middle" font-size="14" font-weight="600">Partial result</text>
+    <text x="520" y="116" text-anchor="middle" font-size="12">saved when it stops itself</text>
+    <rect id="box-turns" x="200" y="12" width="82" height="46" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="241" y="33" text-anchor="middle" font-size="12" font-weight="600">--max-turns</text>
+    <text x="241" y="49" text-anchor="middle" font-size="11">caps turns</text>
+    <rect id="box-budget" x="288" y="12" width="92" height="46" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="334" y="33" text-anchor="middle" font-size="12" font-weight="600">--max-budget</text>
+    <text x="334" y="49" text-anchor="middle" font-size="11">caps spend</text>
+    <rect id="box-timeout" x="20" y="146" width="130" height="46" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="85" y="166" text-anchor="middle" font-size="12" font-weight="600">Job timeout</text>
+    <text x="85" y="182" text-anchor="middle" font-size="11">kills it, no result</text>
+    <text x="320" y="212" text-anchor="middle" font-size="12" fill="#5b6070">where does each instruction belong?</text>
+    <rect id="box-claude" x="20" y="226" width="290" height="56" rx="12" fill="#eef2fb" stroke="#23262f" stroke-width="1.5"/>
+    <text x="165" y="250" text-anchor="middle" font-size="14" font-weight="600">CLAUDE.md</text>
+    <text x="165" y="269" text-anchor="middle" font-size="12">loads in every session</text>
+    <rect id="box-review" x="330" y="226" width="290" height="56" rx="12" fill="#fff7e3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="475" y="250" text-anchor="middle" font-size="14" font-weight="600">REVIEW.md</text>
+    <text x="475" y="269" text-anchor="middle" font-size="12">code review only: what to flag and skip</text>
+    <rect id="box-system" x="20" y="302" width="290" height="56" rx="12" fill="#fbf0f5" stroke="#23262f" stroke-width="1.5"/>
+    <text x="165" y="326" text-anchor="middle" font-size="14" font-weight="600">--system-prompt</text>
+    <text x="165" y="345" text-anchor="middle" font-size="12">replaces the default prompt</text>
+    <rect id="box-append" x="330" y="302" width="290" height="56" rx="12" fill="#eef9f3" stroke="#23262f" stroke-width="1.5"/>
+    <text x="475" y="326" text-anchor="middle" font-size="14" font-weight="600">--append-system-prompt</text>
+    <text x="475" y="345" text-anchor="middle" font-size="12">extends the default prompt</text>
+  </svg>
+
+  <div class="box butter">
+    <b>The one question to ask:</b> can Claude Code itself stop when it should, and is each instruction in the place built for it?
+    <ul style="margin:.4em 0 0">
+      <li><b>The job might loop or overspend with nobody watching</b>: set <b><code>--max-turns</code></b> and <b><code>--max-budget-usd</code></b>, so it stops itself with a partial result.</li>
+      <li><b>You want to add one rule and keep the defaults</b>: use <b><code>--append-system-prompt</code></b>. <code>--system-prompt</code> replaces them.</li>
+      <li><b>The rules are only about code review</b> (what to flag, what to skip): put them in <b><code>REVIEW.md</code></b>, not <code>CLAUDE.md</code>.</li>
+    </ul>
+  </div>
+
+  <h3>Words in the question that tell you which side you're on</h3>
+  <div class="grid2 grid4">
+    <div class="box mint side"><h3><code>--max-turns</code></h3><ul><li>“loops forever”, “runaway agent”</li><li>“stop after a number of steps”</li><li>“partial result”</li></ul></div>
+    <div class="box butter side"><h3><code>--max-budget-usd</code></h3><ul><li>“spend”, “bill”, “cost surprise”</li><li>“stop at a dollar limit”</li><li>“nobody is watching the cost”</li></ul></div>
+    <div class="box peri side"><h3><code>--append-system-prompt</code></h3><ul><li>“add one rule”</li><li>“keep the default behaviour”</li><li><code>--system-prompt</code> replaces it</li></ul></div>
+    <div class="box rose side"><h3><code>REVIEW.md</code></h3><ul><li>“what to flag and skip”</li><li>“applies to code review only”</li><li>not for every session</li></ul></div>
+  </div>
+
+  <h2>Try it: the nightly review job</h2>
+  <p>Switch each setting on or off. The simulator replays the same nightly review of a large change, with the same loop, so the outcome only depends on your settings. You see the job log, what it cost, and a verdict. The diagram above shows which parts are in place.</p>
+  <div class="box">
+    <div id="sim-k"></div>
+    <h3>Job log</h3>
+    <pre id="sim-log" aria-label="Job log"></pre>
+    <h3>What you get</h3>
+    <div id="sim-res"></div>
+    <div style="font-size:.92rem;margin-top:10px">Spend so far: <b id="sim-s-n"></b><div class="meter"><i id="sim-s"></i></div></div>
+    <div id="sim-verdict" class="box"></div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:0">The log, the hours, the turns and the dollar amounts are illustrative, chosen to show the shape. They are not measurements. The exam guide's points: <code>--max-turns</code> caps agentic turns, <code>--max-budget-usd</code> caps spend, <code>--system-prompt</code> replaces the default system prompt while <code>--append-system-prompt</code> extends it, and <code>REVIEW.md</code> holds review-only instructions where <code>CLAUDE.md</code> loads in every session.</p>
+  </div>
+  <p>Things to try: everything left as it starts, then turn on only the <b>job timeout</b>: the job is killed and you get nothing. Turn on <b>--max-turns</b> alone: it stops itself, but spend is not capped directly. Add <b>--max-budget-usd</b>. Then move the rules to <b>REVIEW.md</b> and switch to <b>--append-system-prompt</b> to reach the best fit.</p>
+
+  <h2>The wrong options, and their trap names</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Trap</th><th>What the wrong option looks like</th><th>Why it loses</th></tr>
+    <tr><td><b>Kills, does not cap</b></td><td>“Set a job timeout in the pipeline.”</td><td>It kills the job with no result and says nothing about spend. It is a fine backstop, not the cap.</td></tr>
+    <tr><td><b>Only usually works</b></td><td>“Ask in the prompt: stop after 20 tool calls.”</td><td>Claude Code usually follows it, but nothing enforces it. <code>--max-turns</code> is the built-in limit.</td></tr>
+    <tr><td><b>Delays the problem</b></td><td>“Send an email alert when spend passes a threshold.”</td><td>Someone reads it after the money is spent. <code>--max-budget-usd</code> stops the run itself.</td></tr>
+    <tr><td><b>Wrong home</b></td><td>“Put the review-only rules in CLAUDE.md.”</td><td>CLAUDE.md loads in every session. Review-only rules belong in <code>REVIEW.md</code>.</td></tr>
+    <tr><td><b>Replaces the defaults</b></td><td>“Use <code>--system-prompt</code> to add one rule.”</td><td>It replaces the default system prompt. <code>--append-system-prompt</code> extends it.</td></tr>
+  </table></div>
+
+  <h2>Practice: three exam-style questions</h2>
+  <p>Answer first, then open “Think it through”.</p>
+  <div id="qs"></div>
+
+  <h2>Rule to remember</h2>
+  <div class="box butter">
+    <b>In CI, let Claude Code stop itself: <code>--max-turns</code> for turns, <code>--max-budget-usd</code> for spend.</b> Add rules with <code>--append-system-prompt</code>, and keep review-only rules in <code>REVIEW.md</code>.
+    <p style="font-size:.9rem;margin:.6em 0 0">Exam guide 3.6: “<code>--max-turns</code> caps agentic turns; <code>--max-budget-usd</code> caps spend.” “<code>--system-prompt</code> replaces the default system prompt; <code>--append-system-prompt</code> extends it.” “<code>REVIEW.md</code> holds repository instructions for code review only (what to flag and skip); <code>CLAUDE.md</code> loads in every session.”</p>
+  </div>
+  <p><a href="../">← All traps</a></p>
+</main>
+<script src="../assets/plain-data.js"></script>
+<script src="../assets/plainq.js"></script>
+<script src="sim.js"></script>
+<script>
+  renderPlain(document.getElementById("qs"), window.PLAIN, ["m8p-s5-01", "m8p-s5-02", "m8p-s5-03"]);
+</script>
+</body>
+</html>
