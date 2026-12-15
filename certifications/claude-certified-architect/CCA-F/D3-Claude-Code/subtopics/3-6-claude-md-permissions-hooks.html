@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3.6 CLAUDE.md, permissions or hooks? · CCA-F D3</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCA-F/D3-Claude-Code/subtopics/3-6-claude-md-permissions-hooks.html">
+</head>
+<body>
+<header class="page">
+    <div class="crumb"><a href="../index.html">D3 · Claude Code</a> › Cluster 3 · Permissions &amp; Safety</div>
+    <h1>3.6 · CLAUDE.md, permissions or hooks?</h1>
+    <div class="tag">Preference, prohibition, or must-run</div>
+</header>
+
+<div class="wrap">
+<main class="card">
+
+    <h2><span class="chip concept">CONCEPT</span> Ask one question first: what kind of requirement is it?</h2>
+    <p>Exam guide v1.2, task 3.1: choose among <b>CLAUDE.md instructions</b>, <b>settings permission rules</b> and
+    <b>hooks</b> based on whether a requirement is a <b>preference</b>, a <b>prohibition</b>, or an <b>action that must
+    run every time</b>. The three tools do different jobs. They are not three strengths of the same thing.</p>
+    <table>
+        <tr><th>The requirement is…</th><th>Example</th><th>Use</th><th>Why</th></tr>
+        <tr><td>A <b>preference</b></td><td>"Prefer small functions. Use our error-handling style."</td><td><b>CLAUDE.md</b></td><td>It is guidance Claude reads as context. Claude follows it well, but nothing enforces it.</td></tr>
+        <tr><td>A <b>prohibition</b></td><td>"Never read <code>.env</code>. Never run <code>rm -rf</code>."</td><td><b>Permission rule</b> (<code>deny</code> in settings)</td><td>The tool call is refused before it runs, whatever Claude decides.</td></tr>
+        <tr><td>An action that <b>must run every time</b></td><td>"Run the formatter after every edit." "Log every shell command."</td><td><b>Hook</b></td><td>The harness runs your code on the event. Claude cannot forget it, skip it or talk itself out of it.</td></tr>
+    </table>
+    <div class="good">Rule of thumb: if breaking it would be <b>costly</b>, do not put it only in CLAUDE.md. Words in CLAUDE.md are a request.
+    A deny rule or a hook is a guarantee.</div>
+
+    <h2><span class="chip diagram">DIAGRAM</span> Which home?</h2>
+    <div class="mermaid">
+flowchart TD
+    Q["A new requirement"] --> A{"Would one slip\nbe costly?"}
+    A -- "No: it is guidance" --> C["CLAUDE.md\n(or a rules file with paths)"]
+    A -- "Yes" --> B{"Is it about stopping\na tool call?"}
+    B -- "Yes: never do X" --> P["Permission rule\n(deny / ask)"]
+    B -- "No: always do Y\nafter or before something" --> H["Hook\n(PreToolUse / PostToolUse ...)"]
+    classDef soft fill:#e7ecff,stroke:#3b5bdb;
+    classDef hard fill:#d4edda,stroke:#28a745;
+    class C soft; class P,H hard;
+    </div>
+
+    <h2><span class="chip concept">CONCEPT</span> Deny rules and hooks are both enforced. They differ in what they can do.</h2>
+    <p>A <b>deny rule</b> is a plain yes or no on a tool call, written in settings with no code (for example, deny <code>Read(./.env)</code>).
+    A <b>hook</b> runs a script, so it can look at the actual input, change it, log it, block on a condition (such as "refund over $500"), or run an action
+    after the tool finishes. If you only need "never", a deny rule is simpler. If you need "always do this" or "block when a condition holds", use a hook.</p>
+
+    <div class="tradeoff">
+        <div class="pro"><h4>✅ Enforced: permission rules and hooks</h4>
+            <ul><li>Apply every time, to every session</li>
+            <li>Checked by the harness, not by the model</li>
+            <li>Live in settings files, so a team can share them</li></ul></div>
+        <div class="con"><h4>⚠️ Advisory: CLAUDE.md</h4>
+            <ul><li>Read as context, so it can be outweighed or missed</li>
+            <li>Costs tokens on every session</li>
+            <li>Right for style, conventions and background</li></ul></div>
+    </div>
+
+    <h2><span class="chip exam">EXAM TRAPS</span></h2>
+    <div class="trap"><b>Trap:</b> "Add 'never modify the migrations folder' to CLAUDE.md" for a rule that must never break. → That is a
+    <b>prohibition</b>. Use a <b>deny permission rule</b>. CLAUDE.md is a request, not a lock.</div>
+    <div class="trap"><b>Trap:</b> "Tell Claude in CLAUDE.md to run the linter after every edit." → That is an action that must run
+    <b>every time</b>. Use a <b>PostToolUse hook</b>. An instruction can be skipped; a hook cannot.</div>
+    <div class="trap"><b>Trap:</b> "Use a hook for a coding-style preference." → Over-engineering. A preference belongs in
+    <b>CLAUDE.md</b>. Do not build enforcement for guidance.</div>
+    <div class="trap"><b>Trap:</b> "A bigger or more emphatic CLAUDE.md (IMPORTANT, NEVER, in capitals) makes the rule safe." →
+    Emphasis does not turn advice into enforcement. Same family as the D1 trap "prompt where a rule needs code".</div>
+
+    <h2><span class="chip practice">PRACTICE</span></h2>
+    <details><summary>Q1 · The team wants Claude to never read credential files. Where does the rule go?</summary>
+    <p class="answer">A <b>deny permission rule</b> in the shared settings file. It is a prohibition, and the call is refused whatever
+    Claude decides. A CLAUDE.md line would only ask.</p></details>
+    <details><summary>Q2 · Every file Claude edits must be auto-formatted. Where?</summary>
+    <p class="answer">A <b>PostToolUse hook</b> on the edit tools. It is an action that must run every time, so it needs the harness to run it.</p></details>
+    <details><summary>Q3 · Reviewers want Claude to prefer early returns over nested ifs. Where?</summary>
+    <p class="answer"><b>CLAUDE.md</b> (or a path-scoped rules file). It is a preference, and a miss costs little.</p></details>
+    <details><summary>Q4 · "Block any refund over $500 and send it to a human." Deny rule or hook?</summary>
+    <p class="answer">A <b>hook</b>. The rule depends on the value of an argument, which a plain allow/deny rule cannot inspect.
+    The hook blocks the call and redirects to the escalation path.</p></details>
+
+    <div class="pager">
+        <a href="3-5-managed-policy.html"><span class="k">← Back</span>3.5 · Enterprise managed policy</a>
+        <a class="next" href="4-1-builtin-commands.html"><span class="k">Next →</span>4.1 · Built-in Commands</a>
+    </div>
+
+</main>
+</div>
+
+<footer>CCA-F · Domain 3 · Subtopic 3.6 · exam guide v1.2</footer>
+<script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+</script>
+</body>
+</html>
