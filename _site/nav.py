@@ -537,7 +537,7 @@ CSS = """<style>
   .sidepanel { position:fixed; top:0; left:0; bottom:0; width:248px; overflow-y:auto; overscroll-behavior:contain; background:#fff;
     border-right:1.5px dashed var(--rule-firm); padding:22px 12px 40px 16px; z-index:60; font-family:var(--sans); font-size:14.5px; line-height:1.4; }
   .sidepanel .sbrand { font-family:var(--hand); font-size:22px; color:var(--ink); text-decoration:none; display:block; margin:0 0 6px 8px; }
-  .sidepanel h4 { font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
+  .sidepanel .navhead { font-family:var(--sans); font-size:11.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
   .sidepanel ul { list-style:none; margin:0; padding:0; } .sidepanel li { margin:0; }
   .sidepanel a { display:block; padding:4px 8px; border-radius:9px; color:var(--ink); text-decoration:none; }
   .sidepanel a:hover { background:var(--peri-wash); }
@@ -562,6 +562,11 @@ CSS = """<style>
     .scrim.open { display:block; position:fixed; inset:0; background:rgba(0,0,0,.18); z-index:55; }
   }
   @media (max-width:640px) { .sxbtn kbd { display:none; } .topbar .lnk, .topbar .act:not(.dark) { display:none; } .topbar .brand { font-size:17px; } .topbar .act.dark { padding:3px 10px; font-size:13px; } .menubtn { padding:3px 9px; font-size:13px; } }
+  :root { --faint:#6B6B6B; }
+  .skip { position:absolute; left:-9999px; top:8px; z-index:200; background:#fff; color:var(--ink); border:2px solid var(--ink); border-radius:10px; padding:8px 14px; font:700 15px var(--sans); text-decoration:none; }
+  .skip:focus { left:8px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, .sx-in:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 </style>"""
 
 JS = """<script>
@@ -593,7 +598,7 @@ def panel():
     out = ['<aside class="sidepanel" id="sidepanel" aria-label="Site sections"><button class="close" aria-label="Close menu">×</button>',
            '<a class="sbrand" href="/">Clean Data Engineering</a>']
     for g, items in SECTIONS:
-        out.append(f"<h4>{g}</h4><ul>")
+        out.append(f'<p class="navhead">{g}</p><ul>')
         for it in items:
             name, href, kids = it[0], it[1], it[2]
             cap = len(it) > 3 and it[3] == "cap"
@@ -609,7 +614,7 @@ def panel():
 
 
 def header():
-    return ("<header>\n  <div class=\"wrap\">\n    " + CSS + "\n"
+    return ("<header>\n  <a class=\"skip\" href=\"#skip-target\">Skip to main content</a>\n  <div class=\"wrap\">\n    " + CSS + "\n"
             "    <nav class=\"topbar\" aria-label=\"Site\"><button class=\"menubtn\" id=\"menubtn\" aria-label=\"Open menu\">☰ Menu</button>"
             "<a class=\"brand\" href=\"/\">Clean Data Engineering</a>"
             "<button class=\"sxbtn\" type=\"button\" aria-label=\"Search the site\">🔍 Search<kbd>/</kbd></button><a class=\"lnk\" href=\"/learn/modules/\">Training roadmap</a><a class=\"lnk\" href=\"/certifications/\">Certifications</a><a class=\"lnk\" href=\"/writing/\">Blog</a><a class=\"act\" href=\"/paths/\">Find my path</a>"
