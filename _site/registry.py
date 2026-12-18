@@ -20,6 +20,8 @@ SECTIONS = [
             ("Pick your cloud", "/platforms/"),
             ("Key concepts, A to Z", "/concepts/"),
             ("Worried about AI?", "/mindset/"),
+            ("All courses and guides", "/learn/"),
+            ("Simulators", "/simulators/"),
         ]),
     ]),
     ("Data engineering", [
@@ -32,6 +34,7 @@ SECTIONS = [
             ("Storage", "/learn/fundamentals/storage/"),
             ("Database families", "/learn/fundamentals/database-families/"),
             ("Row vs column storage", "/learn/row-vs-column-storage/"),
+            ("Data engineering: the overview", "/data-engineering/"),
         ]),
         ("Systems and architecture", [
             ("The whole system, end to end", "/learn/data-systems/"),
@@ -51,6 +54,7 @@ SECTIONS = [
             ("Layout: catalogs and schemas", "/learn/data-systems/platform/layout/"),
             ("Environments and CI/CD", "/learn/data-systems/platform/environments/"),
             ("Cost and FinOps", "/learn/data-systems/platform/cost/"),
+            ("Data in motion: watch a row travel", "/learn/data-in-motion/"),
         ]),
         ("Pipelines", [
             ("Hop 1: sources to bronze", "/learn/data-platform-architecture/ingestion/"),
@@ -85,6 +89,7 @@ SECTIONS = [
             ("Table, view, materialized view or metric view", "/learn/table-view-materialized-view-metric-view/"),
             ("Databricks materialized views", "/learn/materialized-views/"),
             ("UniForm", "/learn/databricks-interview/uniform/"),
+            ("Delta in motion: watch a table change", "/learn/delta-in-motion/"),
         ]),
         ("Spark and performance", [
             ("One batch through Spark and Delta (simulator)", "/learn/data-platform-sim/"),
@@ -99,6 +104,7 @@ SECTIONS = [
             ("AQE, Photon, Predictive Optimization", "/learn/databricks-interview/aqe-photon-po/"),
             ("SparkContext, Spark Connect and Photon", "/learn/sparkcontext-spark-connect-photon/"),
             ("Biggest cost and performance levers", "/learn/databricks-interview/cost-and-performance/"),
+            ("Shuffle in motion: watch a join hit skew", "/learn/shuffle-in-motion/"),
         ]),
         ("Streaming", [
             ("Real-time analytics, drawn simply", "/learn/real-time-analytics/"),
@@ -133,6 +139,7 @@ SECTIONS = [
             ("Serverless visibility and logs", "/learn/databricks-compute/logs-and-visibility/"),
             ("Cost-saving hacks", "/learn/databricks-compute/cost-saving-hacks/"),
             ("Egress and ingress cost", "/learn/databricks-interview/egress-and-ingress/"),
+            ("Data platform cost best practices", "/learn/data-platform-cost-best-practices/"),
         ]),
         ("Databricks platform and governance", [
             ("Databricks permissions", "/learn/databricks-permissions/"),
@@ -175,6 +182,8 @@ SECTIONS = [
             ("Pattern 2: Prompt agent on an open-source model", "/learn/azure-agent-patterns/open-model-prompt-agent/"),
             ("Frontier AI roadmaps: four roles", "/learn/frontier-ai-roadmaps/"),
             ("Simulator: Claude API", "/learn/llm-api-sim/"),
+            ("Which LLM to use", "/learn/choose-an-llm/"),
+            ("A language model from scratch", "/learn/small-llm-from-scratch/"),
         ]),
         ("Agent harness", [
             ("Agent Harness, the big picture", "/learn/agent-harness-intro/"),
@@ -185,6 +194,9 @@ SECTIONS = [
             ("Agent guardrails", "/learn/agent-guardrails/"),
             ("AgentTwin", "/learn/agenttwin/"),
             ("The AgentTwin Lab", "/lab/"),
+            ("The agent harness on AWS", "/learn/agent-harness-aws/"),
+            ("The agent harness on Databricks", "/learn/agent-harness-databricks/"),
+            ("Build an agent on Databricks", "/learn/databricks-ai-agent/"),
         ]),
         ("Agents in industries", [
             ("Vertical agents", "/ai-engineering/vertical-agents/"),
@@ -196,6 +208,7 @@ SECTIONS = [
             ("AI governance: running AI you can trust", "/learn/ai-governance/"),
             ("AI gateways: which one to use", "/learn/ai-gateways/"),
             ("AI ops dashboard: seven sample views", "/learn/ai-ops-dashboard/"),
+            ("AI governance frameworks, summarised", "/learn/ai-governance-frameworks/"),
         ]),
         ("Open specs and code", [
             ("AI Assurance Catalog", "https://dataagentsai.github.io/ai-assurance-catalog/"),
@@ -248,6 +261,7 @@ SECTIONS = [
             ("Estimation mistakes in data projects", "/how-we-work/estimation/"),
             ("Top project management mistakes", "/how-we-work/project-management-mistakes/"),
             ("Where data engineering time goes", "/learn/where-data-engineering-time-goes/"),
+            ("Forward-deployed engineer roadmap", "/forward-deployed/"),
         ]),
         ("The technical anchor", [
             ("The role", "/learn/technical-anchor/"),

@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 import sys
 sys.path.insert(0, str(ROOT / "_paths"))
 from data import DISCIPLINES, PLATFORMS  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent))
+import registry as REG  # noqa: E402
 
 # Menu structure agreed with the owner on 10 Nov 2026. One tree of ideas shown twice:
 #   CONCEPTS (platform-agnostic): for leaders, data systems, the data and AI platform with its
@@ -563,6 +565,9 @@ CSS = """<style>
   }
   @media (max-width:640px) { .sxbtn kbd { display:none; } .topbar .lnk, .topbar .act:not(.dark) { display:none; } .topbar .brand { font-size:17px; } .topbar .act.dark { padding:3px 10px; font-size:13px; } .menubtn { padding:3px 9px; font-size:13px; } }
   :root { --faint:#6B6B6B; }
+  .sidepanel summary.grp { padding:4px 8px; border-radius:9px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .sidepanel summary.grp:hover { background:var(--peri-wash); }
+  .sidepanel details > ul { margin:0 0 4px 10px; padding-left:8px; border-left:1.5px solid var(--rule); }
   .skip { position:absolute; left:-9999px; top:8px; z-index:200; background:#fff; color:var(--ink); border:2px solid var(--ink); border-radius:10px; padding:8px 14px; font:700 15px var(--sans); text-decoration:none; }
   .skip:focus { left:8px; }
   a:focus-visible, button:focus-visible, summary:focus-visible, .sx-in:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -595,20 +600,21 @@ JS = """<script>
 
 
 def panel():
+    """One menu, by subject, generated from _site/registry.py (every page has one home)."""
     out = ['<aside class="sidepanel" id="sidepanel" aria-label="Site sections"><button class="close" aria-label="Close menu">×</button>',
            '<a class="sbrand" href="/">Clean Data Engineering</a>']
-    for g, items in SECTIONS:
-        out.append(f'<p class="navhead">{g}</p><ul>')
-        for it in items:
-            name, href, kids = it[0], it[1], it[2]
-            cap = len(it) > 3 and it[3] == "cap"
-            li = '<li class="cap">' if cap else "<li>"
-            if kids:
-                ks = "".join(f'<li class="sub">{n}</li>' if h is None else f'<li><a href="{h}">{n}</a></li>' for n, h in kids)
-                out.append(f'{li}<details><summary><a href="{href}">{name}</a></summary><ul>{ks}</ul></details></li>')
+
+    def links(pages):
+        return "<ul>" + "".join(f'<li><a href="{h}">{t}</a></li>' for t, h in pages) + "</ul>"
+    for sec, groups in REG.SECTIONS:
+        out.append(f'<p class="navhead">{sec}</p>')
+        for grp, pages in groups:
+            if len(groups) == 1:
+                out.append(links(pages))
+            elif len(pages) == 1:
+                out.append(links(pages))
             else:
-                out.append(f'{li}<a href="{href}">{name}</a></li>')
-        out.append("</ul>")
+                out.append(f'<details><summary class="grp">{grp}</summary>{links(pages)}</details>')
     out.append("</aside>")
     return "".join(out)
 
@@ -624,9 +630,13 @@ def header():
 
 def footer():
     cols = []
-    for g, items in SECTIONS:
-        links = "".join(f'<a href="{it[1]}">{it[0]}</a>' for it in items)
-        cols.append(f"<div><b>{g}</b>{links}</div>")
+    for sec, groups in REG.SECTIONS:
+        if len(groups) == 1:
+            items = groups[0][1][:6]
+        else:
+            items = [(grp, pages[0][1]) for grp, pages in groups]
+        links = "".join(f'<a href="{h}">{t}</a>' for t, h in items)
+        cols.append(f"<div><b>{sec}</b>{links}</div>")
     return ("<footer>\n  <div class=\"wrap\">\n    <style>.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;margin-bottom:18px}"
             ".fcols div{display:flex;flex-direction:column;gap:3px;font-size:13.5px}.fcols b{color:var(--ink)}</style>\n"
             "    <div class=\"fcols\">" + "".join(cols) + "</div>\n"
