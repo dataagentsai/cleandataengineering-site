@@ -35,6 +35,7 @@ PAGES = [
     (7, "The Data Platform Factory", "The Data Platform Suite and DataTwin as one factory.", "/learn/software-factories/data-platform-factory/"),
     (8, "Side by side, and build your own", "The two factories on one page, and a blank template for a third.", "/learn/software-factories/side-by-side/"),
     (9, "The whole thing on one page", "Every part and every name, placed on one picture, with links.", "/learn/software-factories/on-one-page/"),
+    (10, "A third factory: cost engineering", "The pattern applied to cloud cost, a plan with built and unbuilt parts marked.", "/learn/software-factories/cost-factory/"),
 ]
 EXISTING = [
     ("Spec-driven development, for leaders", "/leaders/spec-driven/"),
@@ -134,8 +135,8 @@ def body():
 <figure class="sd-fig">{fig_two()}<figcaption>Same three parts, different contents.</figcaption></figure>
 <p>This is spec-driven development at the scale of a factory, not a single project. The method is in <a href="/leaders/spec-driven/">Spec-driven development, for leaders</a>.</p></section>
 
-<section><p class="eyebrow">The set</p><h2>The nine pages</h2>
-<p>Nine pages, each led by one drawing. Read them in order, or start with page 9 for everything at once.</p>
+<section><p class="eyebrow">The set</p><h2>The ten pages</h2>
+<p>Ten pages, each led by one drawing. Read them in order, or start with page 9 for everything at once.</p>
 <div class="sd-cards">{nxt}</div>
 <p style="margin-top:18px"><b>Already on the site:</b> {old}.</p></section>
 </main>

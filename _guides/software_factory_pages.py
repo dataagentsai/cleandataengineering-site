@@ -22,6 +22,7 @@ ORDER = [  # slug, title
     ("agent-factory", "The Agent Factory"), ("data-platform-factory", "The Data Platform Factory"),
     ("side-by-side", "Side by side, and build your own"),
     ("on-one-page", "The whole thing on one page"),
+    ("cost-factory", "A third factory: cost engineering"),
 ]
 
 
@@ -39,7 +40,7 @@ def page(i, desc, lede, inner):
     nav = f'<p style="margin-top:28px">← <a href="{prev_[0]}">{prev_[1]}</a>' + (f' &nbsp;·&nbsp; <a href="{nxt[0]}">Next: {nxt[1]}</a> →' if nxt else "") + "</p>"
     html = f"""<main id="main" class="wrap">
 <p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › <a href="{BASE}">Software Factories</a> › {title}</p>
-<p class="eyebrow" style="margin-top:22px">Software Factories · page {no} of 10</p>
+<p class="eyebrow" style="margin-top:22px">Software Factories · page {no} of 11</p>
 <h1>{title}</h1>
 <p class="lede">{lede}</p>
 {inner}
@@ -340,7 +341,7 @@ def p_side():
 
 <section><p class="eyebrow">Build your own</p><h2>A blank factory</h2>
 {fig(fig_blank(), "Fill every dashed box. An empty one is a gap: for example, a team with no twin has a workshop with a faster tool.")}
-<p>Where this could go next is open. One candidate is a cost-engineering factory: cost rules as common concerns, one company's usage as the domain, and a replayed month of usage as the twin. It is an idea, not a built factory.</p></section>
+<p>Where this could go next is open. One candidate is a cost-engineering factory: cost rules as common concerns, one company's usage as the domain, and a replayed month of usage as the twin. It is an idea, not a built factory. <a href="{BASE}cost-factory/">Page 10 draws it.</a></p></section>
 
 <section><p class="eyebrow">Is it a factory yet?</p><h2>Six checks</h2>
 <ul class="sd-check">
@@ -402,8 +403,41 @@ def p_one():
                 "One page for the whole set: the idea, the three spec layers, the twin, and where each of our suites fits.", inner)
 
 
+# ------------------------------------------------------------------ page 10: cost-engineering factory (a proposal)
+def p_cost():
+    specs = [("Common concerns", ["Cost rules: small files,", "shuffle, skew, UDFs,", "idle compute"], WASH["peri"]),
+             ("Domain specifics", ["One company: its jobs,", "owners, budgets and", "a month of usage"], WASH["rose"]),
+             ("Binding", ["Where usage is read:", "Databricks, AWS or", "Azure billing"], WASH["mint"])]
+    st = [("Read the specs", "rules, usage and binding"), ("Detect", "find waste per job and owner"), ("Check", "savings proven on replay")]
+    f = fig_instance(43, specs, st, ("A cost report", "ranked fixes with a", "saving and an owner each"), ("Usage replay", "last month's usage with", "a fix applied"),
+                     "A proposed cost-engineering factory: cost rules, company usage and a binding go into a detector, giving a ranked report that a replay of usage tests")
+    inner = fig(f, "The same factory picture with cost names filled in. This is a proposal, not a built factory.") + f"""
+<section><p class="eyebrow">Status</p><h2>What is built and what is not</h2>
+<div class="sd-answer"><p>The pattern is proven by the two factories before it. This page applies it to cost. The anti-pattern rules (small files, excess shuffle, skew, Python UDFs, too many partitions, misused collect) exist as working detectors. The shared catalog, the company-specific layer, the binding and the replay twin are <b>not yet built</b>. Treat this page as a plan.</p></div></section>
+
+<section><p class="eyebrow">Which part is which</p><h2>The cost factory, placed on the picture</h2>
+{table(["Factory part", "In a cost factory", "Status"], [
+    ["Common concerns", "A catalog of cost rules true for every platform, each with a threshold and a test", "Rules exist as detectors; catalog to write"],
+    ["Domain specifics", "One company's jobs, owners, budgets and unit-cost targets", "To build per company"],
+    ["Binding", "Which billing and usage source feeds the rules: Databricks, AWS or Azure", "To build, one adapter per source"],
+    ["Processing unit", "Detectors that read usage and name the waste, the owner and the saving", "Working prototypes"],
+    ["Twin", "Replay a past month of usage with a fix applied, and compare the bill", "To build"],
+    ["What flows back", "A fix that did not save money changes the rule or its threshold first", "Process, once the twin exists"],
+])}</section>
+
+<section><p class="eyebrow">Why a factory and not a report</p><h2>What the pattern adds</h2>
+<ul>
+<li>A one-off review finds waste once. A factory keeps the rules, so next quarter's check costs little.</li>
+<li>The replay twin turns "this should save money" into a number before anyone changes production.</li>
+<li>Moving from one cloud to another means a new binding. The rules stay.</li>
+</ul>
+<p>Background reading: <a href="/learn/data-platform-cost-best-practices/">cost best practices</a> and <a href="/learn/databricks-compute/">Databricks compute and cost</a>. Use the <a href="{BASE}side-by-side/">six checks</a> to see how far from a factory it is. <a href="{BASE}">Back to Software Factories</a>.</p></section>"""
+    return page(9, "A proposed third software factory for cost engineering: cost rules, company usage and a binding, tested by replaying past usage.",
+                "The factory pattern applied to cloud cost. A plan, with what exists and what does not marked on every part.", inner)
+
+
 def main():
-    for build in (p_specs, p_binding, p_twins, p_sdlc, p_agent, p_data, p_side, p_one):
+    for build in (p_specs, p_binding, p_twins, p_sdlc, p_agent, p_data, p_side, p_one, p_cost):
         slug, title, desc, html = build()
         hub.shell(title, desc, f"https://cleandataengineering.ai{BASE}{slug}/", html, ROOT / "learn" / "software-factories" / slug / "index.html")
 

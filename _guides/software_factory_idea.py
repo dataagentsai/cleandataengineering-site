@@ -69,7 +69,7 @@ def fig_bars():
 def body():
     return f"""<main id="main" class="wrap">
 <p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › <a href="/learn/software-factories/">Software Factories</a> › The factory idea</p>
-<p class="eyebrow" style="margin-top:22px">Software Factories · page 1 of 10</p>
+<p class="eyebrow" style="margin-top:22px">Software Factories · page 1 of 11</p>
 <h1>The factory idea</h1>
 <p class="lede">Every factory has the same three parts: things that go in, a unit that processes them, and a thing that comes out. A good factory also tests what it makes. A software factory is no different.</p>
 
