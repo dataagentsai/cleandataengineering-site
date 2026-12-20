@@ -27,13 +27,13 @@ DESC = ("A software factory takes specs in, processes them, and puts software ou
 # (no, title, one line, href or None if not built yet)
 PAGES = [
     (1, "The factory idea", "Inputs, a processing unit, an output, drawn beside a car factory.", "/learn/software-factories/factory-idea/"),
-    (2, "What goes in: the specs", "Common concerns, domain specifics and binding.", None),
-    (3, "Binding", "One spec, many platforms: only the adapter changes.", None),
-    (4, "Twins", "Test the factory's output in a pretend world before it ships.", None),
-    (5, "Spec-driven development and the AI SDLC", "Where the factory sits in the lifecycle.", None),
-    (6, "The Agent Factory", "Agent Harness, the catalogs, AgentTwin and Eval Harness as one factory.", None),
-    (7, "The Data Platform Factory", "The Data Platform Suite and DataTwin as one factory.", None),
-    (8, "Side by side, and build your own", "The two factories on one page, and a blank template for a third.", None),
+    (2, "What goes in: the specs", "Common concerns, domain specifics and binding.", "/learn/software-factories/specs/"),
+    (3, "Binding", "One spec, many platforms: only the adapter changes.", "/learn/software-factories/binding/"),
+    (4, "Twins", "Test the factory's output in a pretend world before it ships.", "/learn/software-factories/twins/"),
+    (5, "Spec-driven development and the AI SDLC", "Where the factory sits in the lifecycle.", "/learn/software-factories/ai-sdlc/"),
+    (6, "The Agent Factory", "Agent Harness, the catalogs, AgentTwin and Eval Harness as one factory.", "/learn/software-factories/agent-factory/"),
+    (7, "The Data Platform Factory", "The Data Platform Suite and DataTwin as one factory.", "/learn/software-factories/data-platform-factory/"),
+    (8, "Side by side, and build your own", "The two factories on one page, and a blank template for a third.", "/learn/software-factories/side-by-side/"),
 ]
 EXISTING = [
     ("Spec-driven development, for leaders", "/leaders/spec-driven/"),
@@ -45,6 +45,7 @@ EXISTING = [
 ]
 
 CSS = sd.CSS + """
+  .sd-table + p { margin-top:16px; }
   .sf-next { border:1.5px dashed var(--ink); border-radius:var(--wob); padding:12px 16px; background:#fff; }
   .sf-next h3 { font-size:21px; margin:0 0 4px; } .sf-next p { margin:4px 0; font-size:15px; }
   .sf-next .lbl { font-size:11.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); }

@@ -272,6 +272,13 @@ SECTIONS = [
         ("Spec-driven development", [
             ("Software Factories (hub)", "/learn/software-factories/"),
             ("The factory idea", "/learn/software-factories/factory-idea/"),
+            ("What goes in: the specs", "/learn/software-factories/specs/"),
+            ("Binding", "/learn/software-factories/binding/"),
+            ("Twins", "/learn/software-factories/twins/"),
+            ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/"),
+            ("The Agent Factory", "/learn/software-factories/agent-factory/"),
+            ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
+            ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),

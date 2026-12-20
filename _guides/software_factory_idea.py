@@ -88,7 +88,7 @@ def body():
 <tr><td>How is it tested?</td><td>A crash-test track</td><td>A twin: a pretend world</td></tr>
 <tr><td>What flows back?</td><td>A design fix</td><td>A spec fix, then run again</td></tr>
 </table></div>
-<p>The next page looks at the first column of that table: <a href="/learn/software-factories/">what goes in</a>. It is coming soon.</p></section>
+<p>The next page looks at the first column of that table: <a href="/learn/software-factories/specs/">what goes in</a>.</p></section>
 
 <p><a href="/learn/software-factories/">Back to Software Factories</a></p>
 </main>
