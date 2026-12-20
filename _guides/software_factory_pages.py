@@ -21,6 +21,7 @@ ORDER = [  # slug, title
     ("twins", "Twins"), ("ai-sdlc", "Spec-driven development and the AI SDLC"),
     ("agent-factory", "The Agent Factory"), ("data-platform-factory", "The Data Platform Factory"),
     ("side-by-side", "Side by side, and build your own"),
+    ("on-one-page", "The whole thing on one page"),
 ]
 
 
@@ -38,7 +39,7 @@ def page(i, desc, lede, inner):
     nav = f'<p style="margin-top:28px">← <a href="{prev_[0]}">{prev_[1]}</a>' + (f' &nbsp;·&nbsp; <a href="{nxt[0]}">Next: {nxt[1]}</a> →' if nxt else "") + "</p>"
     html = f"""<main id="main" class="wrap">
 <p class="crumbs"><a href="/">Home</a> › <a href="/learn/">Learn</a> › <a href="{BASE}">Software Factories</a> › {title}</p>
-<p class="eyebrow" style="margin-top:22px">Software Factories · page {no} of 9</p>
+<p class="eyebrow" style="margin-top:22px">Software Factories · page {no} of 10</p>
 <h1>{title}</h1>
 <p class="lede">{lede}</p>
 {inner}
@@ -362,8 +363,47 @@ def p_side():
                 "The two factories answer the same five questions. A third factory only has to answer them too.", inner)
 
 
+# ------------------------------------------------------------------ page 9: everything on one page
+def p_one():
+    rows = [
+        ["Software factory", "The idea: specs in, a processing unit, software out, a twin to test it", f'<a href="{BASE}factory-idea/">page 1</a>'],
+        ["Spec-driven development", "The method: the spec is the source of truth, code and tests follow it", '<a href="/leaders/spec-driven/">for leaders</a> · <a href="' + BASE + 'ai-sdlc/">AI SDLC</a>'],
+        ["Common concerns / domain / binding", "The three layers of spec; only the binding names products", f'<a href="{BASE}specs/">specs</a> · <a href="{BASE}binding/">binding</a>'],
+        ["AHC and AAC", "Agent catalogs: what a harness must exist to hold, and what must be true", '<a href="https://dataagentsai.github.io/ai-harness-catalog/">AHC</a> · <a href="https://dataagentsai.github.io/ai-assurance-catalog/">AAC</a>'],
+        ["Agent Harness", "Agent processing unit: loop, tools, memory, retries, cost metering", '<a href="/learn/agent-harness/">course</a>'],
+        ["Eval Harness", "Agent check station: one way to score behaviour", '<a href="/learn/eval-harness/">page</a>'],
+        ["AgentTwin", "Agent twin: pretend customers, tools and faults", '<a href="/learn/agenttwin/">guide</a>'],
+        ["DPC and DAC", "Data catalogs: what a platform has, and testable rules for the data", f'<a href="{BASE}data-platform-factory/">page 7</a>'],
+        ["Data Platform Suite", "Data processing unit: ingestion, silver, gold, semantic layer", '<a href="/learn/data-platform-suite/">explained</a>'],
+        ["DataTwin", "Data twin: late, duplicate and broken files planted before go-live", '<a href="/learn/datatwin/">guide</a>'],
+    ]
+    inner = fig(hub.fig_factory(), "The whole idea in one drawing.") + f"""
+<section><p class="eyebrow">Read this page if you read only one</p><h2>The short version</h2>
+<div class="sd-answer"><p>A <b>software factory</b> reads <b>specs</b> and builds <b>software</b>. Specs come in three layers: rules true of every product, facts about one business, and a binding that names the cloud and tools. A <b>twin</b> tests the output in a pretend world. When the twin finds a gap, the spec is fixed first and the factory runs again.</p>
+<p><b>Spec-driven development</b> is how the factory is run. The <b>Agent Harness suite</b> and the <b>Data Platform Suite</b> are two factories built this way.</p></div></section>
+
+<section><p class="eyebrow">Every part, placed</p><h2>What each name is</h2>
+{table(["Name", "What it is in the factory", "Open"], rows)}</section>
+
+<section><p class="eyebrow">The two factories</p><h2>Same shape, different contents</h2>
+{fig(hub.fig_two(), "Agent Factory above, Data Platform Factory below. Side by side detail is on page 8.")}</section>
+
+<section><p class="eyebrow">What a factory buys you</p><h2>Four reasons to work this way</h2>
+<div class="sd-cards">
+<div class="sd-card peri"><h3>Reuse</h3><p>Common concerns are written once. The second product costs less than the first.</p></div>
+<div class="sd-card rose"><h3>Portability</h3><p>Change the binding and the same specs build on another cloud.</p></div>
+<div class="sd-card mint"><h3>Proof</h3><p>The twin and the checks give evidence, not opinion, that the software holds.</p></div>
+<div class="sd-card butter"><h3>Learning</h3><p>Every miss is fixed in the spec, so the next product never repeats it.</p></div>
+</div></section>
+
+<section><p class="eyebrow">Where to go next</p><h2>Deeper pages</h2>
+<p>Start at <a href="{BASE}factory-idea/">the factory idea</a> and read in order, or jump to <a href="{BASE}agent-factory/">the Agent Factory</a>, <a href="{BASE}data-platform-factory/">the Data Platform Factory</a>, or <a href="{BASE}side-by-side/">build your own</a>. <a href="{BASE}">Back to Software Factories</a>.</p></section>"""
+    return page(8, "Software factories, spec-driven development, the Agent Harness suite and the Data Platform Suite explained together on one page.",
+                "One page for the whole set: the idea, the three spec layers, the twin, and where each of our suites fits.", inner)
+
+
 def main():
-    for build in (p_specs, p_binding, p_twins, p_sdlc, p_agent, p_data, p_side):
+    for build in (p_specs, p_binding, p_twins, p_sdlc, p_agent, p_data, p_side, p_one):
         slug, title, desc, html = build()
         hub.shell(title, desc, f"https://cleandataengineering.ai{BASE}{slug}/", html, ROOT / "learn" / "software-factories" / slug / "index.html")
 
