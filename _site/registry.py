@@ -221,6 +221,29 @@ SECTIONS = [
     ("ML", [
         ("ML", [("Key ML ideas (pages coming)", "/concepts/#ml-engineering")]),
     ]),
+    ("Forward deployed engineering", [
+        ("The role and roadmap", [
+            ("Start here: the roadmap", "/forward-deployed/"),
+            ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"),
+            ("What the industry says", "/forward-deployed/industry/"),
+        ]),
+        ("Training", [
+            ("Training: 12 weeks", "/forward-deployed/training/"),
+            ("Sales, pre-sales and the FDE", "/forward-deployed/customer-facing/"),
+        ]),
+        ("The six streams", [
+            ("Data Engineer", "/forward-deployed/streams/de/"),
+            ("Data Scientist", "/forward-deployed/streams/ds/"),
+            ("ML and AI Engineer", "/forward-deployed/streams/ml/"),
+            ("BI Engineer", "/forward-deployed/streams/bi/"),
+            ("Software Engineer (data and AI)", "/forward-deployed/streams/se/"),
+            ("Solutions Engineer (pre-sales)", "/forward-deployed/streams/presales/"),
+        ]),
+        ("Claude FDE", [
+            ("Claude FDE learning path", "/forward-deployed/claude-fde-path/"),
+            ("Official: Anthropic Claude FDE path", "https://anthropic-partners.skilljar.com/path/claude-fde"),
+        ]),
+    ]),
     ("Certifications", [
         ("Certifications", [
             ("All certifications", "/certifications/"),
@@ -261,7 +284,6 @@ SECTIONS = [
             ("Estimation mistakes in data projects", "/how-we-work/estimation/"),
             ("Top project management mistakes", "/how-we-work/project-management-mistakes/"),
             ("Where data engineering time goes", "/learn/where-data-engineering-time-goes/"),
-            ("Forward-deployed engineer roadmap", "/forward-deployed/"),
         ]),
         ("The technical anchor", [
             ("The role", "/learn/technical-anchor/"),
@@ -314,7 +336,6 @@ SECTIONS = [
 # Old menu targets that stay reachable, but from a page instead of the menu (no page loses its way in).
 REACHED_ELSEWHERE = {
     "/data-engineering/": "becomes the Data engineering section's hub page",
-    "/forward-deployed/": "a role: from Find your path",
     "/platforms/databricks/": "Pick your cloud, and the platform tab on every hub",
     "/platforms/aws/": "Pick your cloud, and the platform tab on every hub",
     "/platforms/azure/": "Pick your cloud, and the platform tab on every hub",
