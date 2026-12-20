@@ -271,6 +271,7 @@ SECTIONS = [
         ]),
         ("Spec-driven development", [
             ("Software Factories (hub)", "/learn/software-factories/"),
+            ("The factory idea", "/learn/software-factories/factory-idea/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),

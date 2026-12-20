@@ -26,7 +26,7 @@ DESC = ("A software factory takes specs in, processes them, and puts software ou
 
 # (no, title, one line, href or None if not built yet)
 PAGES = [
-    (1, "The factory idea", "Inputs, a processing unit, an output, drawn beside a car factory.", None),
+    (1, "The factory idea", "Inputs, a processing unit, an output, drawn beside a car factory.", "/learn/software-factories/factory-idea/"),
     (2, "What goes in: the specs", "Common concerns, domain specifics and binding.", None),
     (3, "Binding", "One spec, many platforms: only the adapter changes.", None),
     (4, "Twins", "Test the factory's output in a pretend world before it ships.", None),
@@ -108,7 +108,8 @@ def fig_two():
 
 
 def body():
-    nxt = "".join(f'<div class="sf-next"><span class="lbl">Page {no} · coming</span><h3>{ti}</h3><p>{one}</p></div>'
+    nxt = "".join((f'<div class="sd-card mint"><span class="lbl">Page {no}</span><h3><a href="{h}">{ti}</a></h3><p>{one}</p></div>' if h else
+                   f'<div class="sf-next"><span class="lbl">Page {no} · coming</span><h3>{ti}</h3><p>{one}</p></div>')
                   for no, ti, one, h in PAGES)
     old = " · ".join(f'<a href="{h}">{n}</a>' for n, h in EXISTING)
     return f"""<main id="main" class="wrap">
@@ -132,25 +133,29 @@ def body():
 <p>This is spec-driven development at the scale of a factory, not a single project. The method is in <a href="/leaders/spec-driven/">Spec-driven development, for leaders</a>.</p></section>
 
 <section><p class="eyebrow">The set</p><h2>What comes next</h2>
-<p>Eight more pages, each led by one drawing. We build them in order.</p>
+<p>Eight pages, each led by one drawing. We build them in order.</p>
 <div class="sd-cards">{nxt}</div>
 <p style="margin-top:18px"><b>Already on the site:</b> {old}.</p></section>
 </main>
 """
 
 
-def main():
+def shell(title, desc, url, body_html, out):
     src = sd.SRC
     head_end = src.index("</style>")
     head = src[:head_end] + CSS + src[head_end:src.index("<main")]
-    head = re.sub(r"<title>.*?</title>", f"<title>{TITLE} · Clean Data Engineering</title>", head, count=1)
-    head = re.sub(r'(<meta name="description" content=")[^"]*', rf"\g<1>{DESC}", head, count=1)
-    head = re.sub(r'(<meta property="og:title" content=")[^"]*', rf"\g<1>{TITLE}", head, count=1)
-    head = re.sub(r'(<meta property="og:description" content=")[^"]*', rf"\g<1>{DESC}", head, count=1)
-    head = head.replace("https://cleandataengineering.ai/mindset/", URL)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(head + body() + src[src.index("<footer>"):])
-    print("wrote", OUT.relative_to(ROOT))
+    head = re.sub(r"<title>.*?</title>", f"<title>{title} · Clean Data Engineering</title>", head, count=1)
+    head = re.sub(r'(<meta name="description" content=")[^"]*', rf"\g<1>{desc}", head, count=1)
+    head = re.sub(r'(<meta property="og:title" content=")[^"]*', rf"\g<1>{title}", head, count=1)
+    head = re.sub(r'(<meta property="og:description" content=")[^"]*', rf"\g<1>{desc}", head, count=1)
+    head = head.replace("https://cleandataengineering.ai/mindset/", url)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(head + body_html + src[src.index("<footer>"):])
+    print("wrote", out.relative_to(ROOT))
+
+
+def main():
+    shell(TITLE, DESC, URL, body(), OUT)
 
 
 if __name__ == "__main__":
