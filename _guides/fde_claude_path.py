@@ -52,7 +52,7 @@ SOURCES = [
 def d_blocks():
     b = ""
     x = 6
-    for name, n, w in [("Core", 4, 330), ("Build", 5, 440), ("Deliver", 2, 200)]:
+    for name, n, w in [("Core", 4, 320), ("Build", 5, 430), ("Deliver", 2, 200)]:
         mins = sum(c[2] for c in COURSES if c[0] == name)
         b += box(x, 20, w, 110, BLOCK_FILL[name], [name, f"{n} courses"], 28) + text(x + w // 2, 168, f"{mins} min", 26)
         x += w + 12
