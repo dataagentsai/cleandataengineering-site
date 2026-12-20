@@ -693,6 +693,139 @@ CARDS = dict([
       "The evaluation harness built for one insurer runs at a bank with a new rules file and a different trace adapter.",
       "Forking the code for each customer.",
       ["iac", "agent_runtime"], None, ["ports-adapters"]),
+    # ---------------------------------------------------------------- AI engineering: 2026 additions
+    C("context-engineering", "Context engineering", "walk",
+      "Choose what goes into the model's context on each turn, not only how you word the question.",
+      "Prompt engineering is about the wording of one request. Context engineering is about the whole bundle the model sees on a turn: "
+      "the instructions, the tool descriptions, the retrieved documents, the chat history, the memory and the results of earlier steps. "
+      "You decide what to include, what to trim, what to summarise and in what order.",
+      "A model can only use what is in its context window, and more is not better (see context rot). Most agent failures trace back to the model seeing too much, too little, or the wrong thing.",
+      "A support agent gets the customer's last three messages, the one policy clause that matches, and a short summary of older turns, instead of the full 80-message history and the whole policy book.",
+      "Treating the context window as a bin to fill, so every call carries stale history and documents nobody needs.",
+      ["llm", "prompting"], None, ["tokens-context", "context-rot", "agent-memory"]),
+    C("harness-engineering", "Harness engineering", "walk",
+      "The craft of designing the software around the model: tools, checks, state, retries and feedback.",
+      "Harness engineering is the practice of building and tuning the harness, the ordinary code that surrounds a model. "
+      "That includes which tools it gets, which actions are blocked, how results are validated, how failures are retried, and how the system learns from its own mistakes. "
+      "The term became common in 2026 as teams found that changing the harness often improved results more than changing the model.",
+      "The model is a part you buy and swap. The harness is the part you own, test and can prove safe.",
+      "Two teams use the same model on the same coding benchmark. The team that adds better tool descriptions, a test-runner check and a retry rule scores much higher, with no change to the model.",
+      "Waiting for a smarter model to fix a problem that a check, a tool or a clearer error message would fix today.",
+      ["agent_runtime", "guardrails", "tracing"], None, ["harness", "loop-engineering", "evals"]),
+    C("loop-engineering", "Loop engineering", "run",
+      "Design the system that prompts the agent, so you are no longer the one typing every next instruction.",
+      "The idea was popularised in 2026 by Addy Osmani. A harness is the environment one agent works inside. "
+      "A loop sits one level above it: it decides when an agent starts, what goal it works on, how its work is checked by a separate verifier, what it remembers, and when it stops. "
+      "Typical parts are a schedule, an isolated workspace for each run, a verifier, and saved notes between runs.",
+      "It lets agents work on a backlog without a person pushing each step, but an unattended loop can also make mistakes unattended, and token costs add up.",
+      "Every night a loop picks the next failing test, gives an agent a fresh copy of the code, runs the tests as the verifier, and opens a change for review only if they pass.",
+      "Running a loop with no budget, no verifier and no human review, so one wrong idea is repeated all night.",
+      ["agent_runtime", "eval"], None, ["agent-loop", "harness-engineering", "human-approval"]),
+    C("agent-skills", "Agent skills", "walk",
+      "A folder of instructions and files the agent loads only when the task needs them.",
+      "A skill is a folder with a file called SKILL.md: a short name and description at the top, then the full instructions, plus optional scripts and reference files. "
+      "The agent reads only the names and descriptions at the start, loads the full instructions when a skill matches the task, and opens extra files only if needed. "
+      "Anthropic published the format as an open standard in December 2025, and other coding tools now read it too.",
+      "It keeps the context small while giving the agent expert know-how on demand, and a skill is plain text that can be reviewed and versioned like code.",
+      "A reporting skill holds the company's chart rules and a script that builds the monthly deck. The agent loads it only when someone asks for the monthly report.",
+      "Writing huge skills full of background and long examples, or installing many skills at once, which fills the context and makes the agent worse.",
+      ["agent_runtime", "tools"], None, ["context-engineering", "mcp", "version-control"]),
+    C("context-rot", "Context rot", "walk",
+      "The longer and fuller the context gets, the worse the model uses it.",
+      "Context rot is the drop in answer quality as more text is packed into the context window, even when the text fits. "
+      "A 2025 study by Chroma tested 18 models and found that reliability fell as the input grew, and fell faster when the question needed meaning rather than an exact word match, or when similar-looking distractors were present. "
+      "Position in the prompt also mattered. The exact cause is not settled.",
+      "A big context window is a limit, not a goal. Long agent sessions quietly get slower, dearer and less accurate.",
+      "After two hours, a coding agent forgets a rule it was given at the start. Restarting with a short plan file and a clean context fixes it.",
+      "Believing that a bigger window means you can stop choosing what to put in.",
+      ["llm"], None, ["tokens-context", "context-engineering", "agent-memory"]),
+    C("mcp", "Model Context Protocol (MCP)", "walk",
+      "A common plug between AI applications and the tools and data they use.",
+      "MCP is an open protocol. A server exposes tools, data and prompts in a standard way, and any compatible AI application can connect to it without custom code for each pair. "
+      "Anthropic donated it in December 2025 to the Agentic AI Foundation, part of the Linux Foundation. "
+      "The 2026-07-28 version made the protocol stateless and added two official extensions: MCP Apps, which lets a server show a small interface, and Tasks, for long-running calls.",
+      "One integration works across many agents, and the tools stay behind a boundary where you can check and log each call. Some practitioners now ask whether a plain command-line tool or a skill is simpler for a given job.",
+      "A company writes one MCP server for its ticket system. Three different assistants can now read and update tickets through it.",
+      "Connecting dozens of servers with every tool exposed, so the model drowns in tool descriptions and the attack surface grows.",
+      ["tools", "gateway"], None, ["tool-calling", "agent-skills", "a2a"]),
+    C("a2a", "Agent-to-agent protocol (A2A)", "run",
+      "A standard way for one agent to find another agent and hand it work.",
+      "A2A lets agents built by different teams or vendors talk to each other. Each agent publishes an agent card, a description of what it can do and how to reach it, and a caller sends it a task that moves through states such as working, waiting for input and completed. "
+      "Google started it in 2025 and gave it to the Linux Foundation, and version 1.0 added signed agent cards so you can check who an agent is. "
+      "MCP connects an agent to tools; A2A connects an agent to another agent.",
+      "It lets separate systems cooperate without one team rebuilding the other's agent, but every agent you call becomes something you must trust and monitor.",
+      "A travel agent asks a separate payments agent, run by another company, to take a deposit, and waits for its answer.",
+      "Calling an outside agent as if it were your own code, with no identity check, limits or logging.",
+      ["agent_runtime", "identity"], None, ["mcp", "multi-agent", "agent-identity"]),
+    C("agent-memory", "Agent memory", "walk",
+      "What an agent keeps between turns and between sessions.",
+      "A model remembers nothing by itself, so memory is stored outside it and fed back in. People often split it three ways: "
+      "episodic memory holds specific past events, semantic memory holds facts, and procedural memory holds how to do things, such as saved instructions or skills. "
+      "Short-term memory is just the current context; long-term memory sits in files or a database and is retrieved when relevant.",
+      "Without memory an agent repeats questions and mistakes. With careless memory it carries wrong or private information into later tasks.",
+      "A research assistant saves 'the user prefers UK spelling' as a fact and a summary of last week's findings, and loads them at the start of the next session.",
+      "Saving everything, so memory fills with noise, stale facts and personal data that should never have been kept.",
+      ["agent_runtime", "vector"], None, ["context-engineering", "durable-state", "rag"]),
+    C("multi-agent", "Multi-agent systems", "run",
+      "Several agents, each with a narrow job, working together on one task.",
+      "Instead of one agent that does everything, an orchestrator splits the task and hands pieces to sub-agents, each with its own instructions, tools and fresh context. "
+      "Their results are combined. Other patterns have agents check each other's work or run side by side.",
+      "A narrow agent has less to read and fewer tools, so it is often cheaper and more accurate, and sub-agents keep the main context clean. The price is more calls, more cost and more places to fail.",
+      "A research task is split across three sub-agents that each search one source, and a fourth merges and fact-checks their findings.",
+      "Adding agents because it sounds advanced, when one agent with good tools would do the job at a third of the cost.",
+      ["agent_runtime"], None, ["agent-loop", "a2a", "harness-engineering"]),
+    C("spec-driven-development", "Spec-driven development", "walk",
+      "Write down what the software must do first; the spec, not the code, is the main thing you keep.",
+      "In spec-driven development a person writes a clear, checkable description of the behaviour, and an AI coding agent produces the code and tests from it. "
+      "When something is wrong, you fix the spec and regenerate, instead of patching the code by hand. "
+      "It is the professional counterpart to vibe coding, where you describe a wish loosely and accept whatever comes back. Critics point out that it looks a lot like writing a requirements document first.",
+      "A clear spec gives the agent a target and gives you a way to tell if it hit it, which keeps AI-written code reviewable.",
+      "A spec says 'refunds over 50,000 need a supervisor; every refund is logged'. The agent builds the feature, and the same lines become the tests.",
+      "Writing a spec so vague it cannot be checked, then treating the agent's guess as the requirement.",
+      ["git", "ci"], None, ["testing", "version-control", "evals"]),
+    C("computer-use", "Computer use", "walk",
+      "The model operates a screen like a person: it looks, clicks and types.",
+      "In computer use the harness sends the model a screenshot, the model replies with an action such as 'click here' or 'type this', the harness performs it, and a new screenshot goes back. "
+      "This repeats until the task is done. It differs from tool calling, which uses a clean, typed interface and returns structured data.",
+      "It reaches software that has no API, such as old desktop programs and internal portals. It is slower, costs more because each step carries an image, and breaks when a screen layout changes, so use an API when one exists.",
+      "An agent keys invoices into a legacy accounts program that has no interface for software, one screen at a time.",
+      "Giving the agent a logged-in machine with full access and no approval step, so one injected instruction on a web page can click anything.",
+      ["agent_runtime", "tools"], "agent-loop", ["tool-calling", "prompt-injection", "human-approval"]),
+    C("llm-as-judge", "LLM as judge", "walk",
+      "Use a model to grade another model's answers.",
+      "Some qualities, such as helpfulness or whether an answer is supported by its sources, are hard to check with simple rules. "
+      "In an LLM-as-judge setup a second model is given the question, the answer and a clear marking guide, and returns a score or a pass or fail with a reason. "
+      "The judge itself must be checked against human grades, because judges can favour long answers, their own style, or the first option shown.",
+      "It lets you score thousands of answers cheaply and run evaluations on every change. Without a check against people, you are measuring the judge's habits.",
+      "A judge model checks each answer against the retrieved policy text and marks it grounded or not. A person re-grades a sample of 50 and the two agree on 46.",
+      "Trusting the judge's scores without ever comparing them to human grades.",
+      ["eval"], None, ["evals", "hallucination", "benchmarks"]),
+    C("reasoning-models", "Reasoning models", "walk",
+      "Models that think through a problem in many steps before they answer.",
+      "A reasoning model is trained to produce a long chain of intermediate steps before its final answer, trying approaches and checking itself. "
+      "Giving it more thinking time on a hard question usually improves the result; this is called test-time compute. "
+      "The extra thinking is billed as tokens and adds delay.",
+      "They are much better at maths, code and multi-step planning, but they cost more and respond slower, so using one for every simple request wastes money.",
+      "A router sends 'what is my policy number?' to a small fast model and a tangled multi-clause claim dispute to a reasoning model.",
+      "Using the biggest reasoning model for every call, then being surprised by the bill and the wait.",
+      ["llm", "gateway"], None, ["next-token", "llm-cost", "inference"]),
+    C("agent-identity", "Agent identity", "run",
+      "Every agent is a named, limited identity that can be checked and switched off.",
+      "An agent acts on someone's behalf, so it needs its own identity, separate from the person and from other agents. "
+      "That identity holds the smallest set of permissions the job needs, uses short-lived credentials, and leaves a log of what it did and for whom. "
+      "Security teams call such accounts non-human identities. When one agent calls another, the identity travels with the request so it can be checked.",
+      "If agents share a person's login or a powerful key, one mistake or one injected instruction can do everything that person can.",
+      "A claims agent has its own identity that can read claims and draft replies but cannot issue payments. Its actions appear in the audit log under its own name.",
+      "Letting an agent run with an engineer's own access token because it was quicker to set up.",
+      ["identity", "agent_runtime"], None, ["least-privilege", "a2a", "governance"]),
+    C("agentic-rag", "Agentic RAG", "run",
+      "The agent decides what to search for, checks what it found, and searches again if needed.",
+      "Plain RAG searches once and answers. In agentic RAG the model controls the search: it rewrites the question, picks which source to query, reads the results, "
+      "judges whether they are enough, and tries again or combines several sources before answering. A variant, GraphRAG, searches a graph of linked facts instead of a pile of text chunks.",
+      "It handles questions that one search cannot answer, such as comparing two documents, but each extra search adds cost and delay and a chance to drift.",
+      "'Which of our contracts renew this quarter and what are their notice periods?' needs a search by date, then a search of each contract's terms.",
+      "Using an agent loop for simple lookups that a single search answers, and paying for six calls instead of one.",
+      ["vector", "llm", "agent_runtime"], None, ["rag", "agent-loop", "chunking"]),
 ])
 
 # Ordered groups per role. A concept may appear under several roles.
@@ -705,17 +838,17 @@ ROLE_GROUPS = {
         ("Running data", ["orchestration", "backfill", "freshness", "cost-drivers", "version-control", "iac"]),
     ],
     "ai-engineering": [
-        ("Working with models", ["deterministic-first", "tokens-context", "structured-output", "hallucination", "sampling"]),
-        ("Tools and agents", ["tool-calling", "agent-loop", "harness", "durable-state", "human-approval"]),
-        ("Knowledge", ["embeddings", "chunking", "rag"]),
-        ("Safety and proof", ["guardrails", "prompt-injection", "evals", "tracing-ai", "llm-cost"]),
-        ("Engineering basics", ["version-control", "apis", "idempotency", "retries", "ports-adapters"]),
+        ("Working with models", ["deterministic-first", "tokens-context", "context-engineering", "context-rot", "structured-output", "hallucination", "sampling", "reasoning-models"]),
+        ("Tools and agents", ["tool-calling", "mcp", "agent-skills", "agent-loop", "harness", "harness-engineering", "loop-engineering", "computer-use", "multi-agent", "a2a", "durable-state", "human-approval"]),
+        ("Knowledge", ["embeddings", "chunking", "rag", "agentic-rag", "agent-memory"]),
+        ("Safety and proof", ["guardrails", "prompt-injection", "agent-identity", "evals", "llm-as-judge", "tracing-ai", "llm-cost"]),
+        ("Engineering basics", ["version-control", "spec-driven-development", "apis", "idempotency", "retries", "ports-adapters"]),
     ],
     "llm-engineering": [
-        ("How models work", ["next-token", "attention", "tokens-context", "sampling", "embeddings"]),
+        ("How models work", ["next-token", "attention", "tokens-context", "context-rot", "sampling", "reasoning-models", "embeddings"]),
         ("Adapting models", ["prompt-rag-tune", "training-stages", "lora", "rag"]),
         ("Serving models", ["quantisation", "inference", "caching", "llm-cost"]),
-        ("Quality and data", ["hallucination", "evals", "benchmarks", "training-data"]),
+        ("Quality and data", ["hallucination", "evals", "llm-as-judge", "benchmarks", "training-data"]),
     ],
     "ml-engineering": [
         ("Learning basics", ["ml-types", "train-test-split", "baseline", "overfitting", "leakage", "metrics"]),
