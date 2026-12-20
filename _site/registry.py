@@ -270,6 +270,7 @@ SECTIONS = [
             ("Project review: the checks", "/learn/technical-anchor/project-review/checks/"),
         ]),
         ("Spec-driven development", [
+            ("Software Factories (hub)", "/learn/software-factories/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),
