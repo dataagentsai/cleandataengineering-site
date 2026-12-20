@@ -396,6 +396,7 @@ SECTIONS = [
             ("Responsible AI, explained", "/learn/responsible-ai/"),
             ("AI ops dashboard: seven sample views", "/learn/ai-ops-dashboard/"),
             ("AI governance: running AI you can trust", "/learn/ai-governance/"),
+            ("AI governance as code", "/learn/ai-governance-as-code/"),
             ("AI gateways: which one to use", "/learn/ai-gateways/"),
             ("Open spec: AI Assurance Catalog", "https://dataagentsai.github.io/ai-assurance-catalog/"),
             ("Open spec: AI Harness Catalog", "https://dataagentsai.github.io/ai-harness-catalog/"),
