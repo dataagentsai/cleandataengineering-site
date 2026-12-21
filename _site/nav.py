@@ -669,6 +669,10 @@ def main():
             p.write_text(t)
             n += 1
     print("top bar, left panel and footer written to", n, "pages")
+    import hub_search
+    hub_search.main()
+    import home_map
+    home_map.main()
 
 
 if __name__ == "__main__":
