@@ -13,13 +13,6 @@ are generated from it.
 
 # (section, [(group, [(title, href)])]); a group of one page is shown as a plain link
 SECTIONS = [
-    ("Start here", [
-        ("Start here", [
-            ("Find your path", "/paths/"),
-            ("Pick your cloud", "/platforms/"),
-            ("Worried about AI?", "/mindset/"),
-        ]),
-    ]),
     ("Forward deployed engineering", [
         ("The role and roadmap", [
             ("Start here: the roadmap", "/forward-deployed/"),
@@ -196,7 +189,8 @@ SECTIONS = [
             ("Backup and recovery architecture", "/learn/databricks-compute/backup-and-recovery-architecture/"),
             ("Backup and recovery on Azure", "/learn/databricks-interview/backup-and-recovery-azure/"),
         ]),
-        ("Cloud: AWS", [
+        ("Clouds and platforms", [
+            ("Pick your cloud", "/platforms/"),
             ("AWS + Databricks, ETL end to end", "/learn/data-platform-architecture/aws-databricks/"),
             ("AWS-native vs Databricks lakehouse", "/learn/databricks-vs-aws-lakehouse/"),
             ("Iceberg lakehouse on AWS: who owns the catalog?", "/learn/iceberg-lakehouse-aws-databricks/"),
@@ -399,7 +393,8 @@ SECTIONS = [
         ]),
     ]),
     ("Certifications", [
-        ("Certifications", [
+        ("Certifications and paths", [
+            ("Find your path", "/paths/"),
             ("All certifications", "/certifications/"),
             ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"),
             ("Databricks GenAI Engineer", "/certifications/databricks-genai-engineer/"),
@@ -434,6 +429,7 @@ SECTIONS = [
             ("Fail fast", "/how-we-work/data-essentials/fail-fast/"),
         ]),
         ("Thinking and project management", [
+            ("Worried about AI?", "/mindset/"),
             ("All thinking, analysis and PM pages", "/how-we-work/"),
             ("Learn to learn", "/how-we-work/learn-to-learn/"),
             ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),
