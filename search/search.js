@@ -71,7 +71,7 @@
     chips.innerHTML = secs.length > 1 ? '<button data-s=""' + (state.sec ? "" : ' class="on"') + ">All " + state.res.length + "</button>" +
       secs.map(function (s) { return '<button data-s="' + s + '"' + (state.sec === s ? ' class="on"' : "") + ">" + esc(label(s)) + " " + counts[s] + "</button>"; }).join("") : "";
     var rows = state.res.filter(function (r) { return !state.sec || section(r.url) === state.sec; });
-    if (!state.q) { list.innerHTML = '<p class="sx-hint">Type to search all pages. Use ↑ ↓ and Enter to move, Esc to close.</p>'; return; }
+    if (!state.q) { list.innerHTML = document.querySelector(".homesearch") ? "" : '<p class="sx-hint">Type to search all pages. Use ↑ ↓ and Enter to move, Esc to close.</p>'; return; }
     if (!rows.length) { list.innerHTML = '<p class="sx-hint">No pages match “' + esc(state.q) + '”. Try fewer or simpler words.</p>'; return; }
     list.innerHTML = rows.map(function (r, i) {
       var t = (r.meta && r.meta.title || r.url).replace(/\s*·\s*Clean Data Engineering$/, "");
@@ -101,8 +101,9 @@
   var page = document.getElementById("sx-page");
   if (page) {
     inPageMode = true; build(page, true);
-    var q = new URLSearchParams(location.search).get("q") || ""; input.value = q; input.focus();
-    list.innerHTML = '<p class="sx-hint">Type to search all pages.</p>'; if (q) run(q);
+    var q = new URLSearchParams(location.search).get("q") || ""; input.value = q;
+    if (location.pathname.indexOf("/search/") === 0) input.focus();
+    list.innerHTML = page.classList.contains("homesearch") ? "" : '<p class="sx-hint">Type to search all pages.</p>'; if (q) run(q);
   }
   if (window.__sxOpen) { window.__sxOpen = false; if (!inPageMode) open(); }
 })();
