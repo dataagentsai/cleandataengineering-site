@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/genie-metric-views/
 description: A chat window over your data is easy to build and easy to get wrong. The model should not write SQL against your tables; it should pick from numbers you have already defined. On Databricks that means metric views in Unity Catalog as the one definition, with AI/BI Genie and your dashboards both reading from them.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/genie-metric-views/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/genie-metric-views/?utm_source=devto&utm_campaign=genie-metric-views).*
 
 
 Someone in finance types "what was net revenue last quarter?" into the new chat window. A number comes back in four seconds. It looks right. It is not the number on the finance dashboard.

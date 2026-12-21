@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/under-the-hood/
 description: Tools and AI make it easy to get results without knowing what happens underneath, and many engineers now skip that part. It is slower to learn what's under the hood, but it is what lets you debug, control cost, design well and check an AI's answer. Learn one layer below where you work, and open the hood on the tools you use every week.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/under-the-hood/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/under-the-hood/?utm_source=devto&utm_campaign=under-the-hood).*
 
 
 We ran a small experiment for the DataTwin Studio. Load a day of orders into a Delta table with a MERGE. Then load the exact same file again. The second MERGE matches every row and changes nothing.

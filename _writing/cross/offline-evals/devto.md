@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/offline-evals/
 description: An agent can be wrong without throwing a single error, so you need a test it must pass before every release. Build a golden set of cases with known right answers, play whole conversations against a simulated world, judge each case with code first and an LLM judge only where code can't see, compare with the last release slice by slice, and turn every production failure into a new case.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/offline-evals/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/offline-evals/?utm_source=devto&utm_campaign=offline-evals).*
 
 
 A customer asks the support agent for a refund. The agent replies, *"Done, ₹3,499 is on its way to your card."* The reply is polite, quick and well formatted. No tool threw an error. And no refund was ever issued.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/shipping-agents/
 description: An agent's behaviour comes from its prompt, its model, its tools, its checks and its settings, so release them together as one sealed, fingerprinted unit. Pin the model, gate every release on quality, cost and every model it can reach, send a small share of traffic first, rehearse the rollback, keep a kill switch, serve exactly what was tested, and stamp the release id on every trace.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/shipping-agents/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/shipping-agents/?utm_source=devto&utm_campaign=shipping-agents).*
 
 
 On Friday evening someone opens the prompt in the admin screen and tidies a sentence. No pull request, no test run. It's only words.

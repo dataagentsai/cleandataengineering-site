@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-is-ordinary-softwar
 description: We counted every line of code in our reference agent and sorted it by job. The code that calls the model is 817 of 24,631 lines, about 3%, and the rest is tests, checks, durable workflows, state, tracing and plumbing. So most of building an agent is ordinary engineering, and the skills you already have apply.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-is-ordinary-software/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-is-ordinary-software/?utm_source=devto&utm_campaign=agent-is-ordinary-software).*
 
 
 We once drew a picture that said [the model is 10% of an agent](/writing/model-is-ten-percent/) and the harness is the rest. We said at the time that the number was a picture, not a measurement. People kept asking what the real number was.

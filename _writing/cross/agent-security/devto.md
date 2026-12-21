@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-security/
 description: An agent that can call tools holds keys to real systems, so the question is whose keys and how many. It should act as the signed-in user, see only the tools that user may use, and meet a second check at the system it calls. Treat everything a tool returns as data, keep secrets out of prompts, and make sure what serves traffic is what you tested.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-security/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-security/?utm_source=devto&utm_campaign=agent-security).*
 
 
 Our claims assistant can read claims, attach documents and request payouts. A policyholder, Rohan, signs in and talks to it in plain language.

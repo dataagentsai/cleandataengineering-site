@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-met-real-customer/
 description: Scripted tests send one neat question and read one neat reply. Real customers change their minds, ask two things at once, come back days later and say things in their own words, while systems time out, data goes stale, attackers plant text and approvers go quiet. We ran a good agent and a faulty one through the same five simulated scenarios: read only the replies and both pass everything; read what changed in the world and the faulty one fails all five.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-met-real-customer/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-met-real-customer/?utm_source=devto&utm_campaign=agent-met-real-customer).*
 
 
 Your agent has a test suite. Every test sends one tidy message, such as "please renew The Hobbit", and checks that the reply is polite, on topic and mentions the book. Every test is green. You ship.

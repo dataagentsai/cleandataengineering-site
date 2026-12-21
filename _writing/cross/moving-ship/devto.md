@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/moving-ship/
 description: Some parts of the agent stack have settled: OpenTelemetry for traces, Postgres for state, MCP for tools, JSON Schema for typed outputs, OAuth and OpenID Connect for identity, Git and CI for releases, and open table formats for data. Others are still moving, such as frameworks, agent-to-agent protocols, memory, evals, guardrail products, GenAI field names and the models themselves. Pick boring standards for the first group, put the second behind ports with contract tests, and keep the code that protects money in your own hands.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/moving-ship/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/moving-ship/?utm_source=devto&utm_campaign=moving-ship).*
 
 
 Building an agent in 2026 feels like building on a ship at sea. New frameworks, new protocols and new models arrive every month. Whatever you pick, someone in the team will share a link next week saying a better one just launched.

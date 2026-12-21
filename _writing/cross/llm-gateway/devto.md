@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/llm-gateway/
 description: An LLM gateway is one service that sits between all your apps and every model provider. It holds the keys, the list of approved models, the limits and budgets per team, the cache, the screening and the cost log, and it switches to another provider when one fails. It is not the provider, and it is not the place for business rules about money or consent; those belong in the agent's harness.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/llm-gateway/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/llm-gateway/?utm_source=devto&utm_campaign=llm-gateway).*
 
 
 Say a company has three things calling models. Priya's support agent uses one provider. Arjun's claims agent uses another. An analyst's notebook uses a third, with a key pasted into a cell. Each has its own key, its own retry code and its own idea of what a call costs.

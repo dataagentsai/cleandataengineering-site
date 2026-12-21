@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/learn-in-the-ai-era/
 description: When AI can answer any question, facts are cheap; what's scarce is knowing what to learn, how deep to go, and proving you understand it. Draw a map of your field, learn wide at two shallow depths and deep in your core, use AI as a tutor rather than a ghostwriter, and go round the loop of see it, run it, build it, teach it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/learn-in-the-ai-era/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/learn-in-the-ai-era/?utm_source=devto&utm_campaign=learn-in-the-ai-era).*
 
 
 Rahul and Ananya join the same data team in the same month. Both are handed the same new tool, and both have the same AI assistant.

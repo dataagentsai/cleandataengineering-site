@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/cluster-never-scales-down
 description: Autoscaling on Databricks grows a cluster quickly and shrinks it slowly, and sometimes not at all. The usual reasons are a minimum set too high, clusters that are never quite idle, workers holding data the autoscaler doesn't want to throw away, and streaming or shared workloads that keep everything busy. This note explains each one, the fixes, and how to see it in your own cluster events and billing tables.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/cluster-never-scales-down/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/cluster-never-scales-down/?utm_source=devto&utm_campaign=cluster-never-scales-down).*
 
 
 Riya turns on autoscaling for the team's shared cluster: minimum 2 workers, maximum 10. The morning load arrives at 9 a.m., the cluster grows to 10, and the job finishes by 9:40. At 6 p.m. she looks again. The cluster still has 10 workers.

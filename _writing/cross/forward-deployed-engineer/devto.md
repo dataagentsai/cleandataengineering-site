@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/forward-deployed-engineer
 description: A forward-deployed engineer works inside a customer's team to make a product or AI system actually work in their world. The job runs in six steps: discovery, a scope that does as much as possible without a model, a prototype, deploying in the customer's own cloud, proving it with evals and cost numbers, and handing over. It needs engineering plus ten traits, from listening and judgement to ownership of the customer's result and the big picture.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/forward-deployed-engineer/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/forward-deployed-engineer/?utm_source=devto&utm_campaign=forward-deployed-engineer).*
 
 
 A product works perfectly in the vendor's demo. Then it meets a real customer. Their data is in three systems that disagree. Their security team will not let anything leave their cloud. Their finance lead wants to know what it costs per month before anyone says yes.

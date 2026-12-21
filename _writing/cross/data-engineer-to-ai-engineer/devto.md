@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/data-engineer-to-ai-engin
 description: A data engineer already knows most of what an AI engineer does, because most of an agent is ordinary software and data plumbing. What is left is six gaps, one a month: model basics, tools and the agent loop, context and retrieval, evals, guardrails, and tracing and cost. Prove it with one project, not a pile of certificates.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-engineer-to-ai-engineer/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-engineer-to-ai-engineer/?utm_source=devto&utm_campaign=data-engineer-to-ai-engineer).*
 
 
 Many data engineers look at AI engineering and feel they are standing on the wrong side of a river. The job posts talk about agents, retrieval and evals. Your days are full of pipelines, tables and late-night reruns.

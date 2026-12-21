@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/a2a-not-settled/
 description: Agent-to-agent protocols promise that agents built by different teams or companies can find each other and hand over work in one standard way. A2A is the leading one, and it is worth learning, but in October 2026 it is still moving. Don't bet your agent on it yet. Put hand-offs behind a port, pass a typed ticket with depth and fan-out limits, keep one trace across agents, and check identity at every hop, so plugging A2A in later is one adapter.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/a2a-not-settled/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/a2a-not-settled/?utm_source=devto&utm_campaign=a2a-not-settled).*
 
 
 Meera runs the support agent for a furniture shop in Pune. A customer asks what delivery to Nagpur will cost. The answer lives with a logistics partner, who now runs an agent of their own, built by another company, on another cloud.

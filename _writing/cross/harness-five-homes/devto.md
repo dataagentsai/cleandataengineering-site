@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/harness-five-homes/
 description: An agent harness has the same jobs on every platform: a model door, a loop, tools, state, durable waits, identity, guardrails, tracing, evals and hosting. Azure, Google Cloud, AWS, Databricks and open source fill those jobs with different products. Design the harness once, then pick the home by where your data and identity already live and which managed pieces your team trusts.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/harness-five-homes/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/harness-five-homes/?utm_source=devto&utm_campaign=harness-five-homes).*
 
 
 "Which cloud should our agent run on?" It is often the first question in the first meeting, before anyone has written down what the agent must do. The team picks a platform, learns its agent product, and builds the agent in that product's shape.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agenttwin-flight-simulato
 description: AgentTwin keeps your AI agent real and makes everything around it pretend: the customer, the systems and data, the approver, the faults and the clock. After each scenario it judges what changed in that pretend world, not what the agent said. It is not a digital twin, a model benchmark, a load test or production monitoring, and this post is honest about which parts are built.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agenttwin-flight-simulator/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agenttwin-flight-simulator/?utm_source=devto&utm_campaign=agenttwin-flight-simulator).*
 
 
 Asha asks a library's support agent to renew her copy of *The Hobbit*. The agent replies, *"Done, it's renewed for two more weeks."*

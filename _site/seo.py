@@ -28,7 +28,7 @@ AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-Searc
 def pages():
     for p in sorted(ROOT.rglob("*.html")):
         rel = p.relative_to(ROOT)
-        if rel.parts[0].startswith(SKIP) or any(x.startswith(".") for x in rel.parts):
+        if rel.parts[0] == "restricted" or rel.parts[0].startswith(SKIP) or any(x.startswith(".") for x in rel.parts):
             continue
         yield rel
 
@@ -155,6 +155,10 @@ def write_llms():
             f"- [Databricks materialized views]({SITE}/learn/materialized-views/): where a refresh runs (serverless pipeline), incremental refresh vs full recompute, the refresh techniques and REFRESH POLICY (AUTO, INCREMENTAL, INCREMENTAL STRICT, FULL), what forces a full recompute, cost and how to read it from system.billing.usage, a checklist to avoid full refresh, and six ways to see which refresh ran (EXPLAIN, event log, UI, errors)",
             f"- [Databricks permissions]({SITE}/learn/databricks-permissions/): the five layers (identity, entitlements, workspace object ACLs, Unity Catalog privileges, storage), account, metastore and workspace admins, USE CATALOG + USE SCHEMA + SELECT, ownership vs MANAGE vs ALL PRIVILEGES, GRANT and SHOW GRANTS, row filters, column masks, ABAC and dynamic views, service principals, workspace binding, audit, ready-made grants and a debugging order",
             f"- [Row vs column storage]({SITE}/learn/row-vs-column-storage/): row-oriented and column-oriented file formats (CSV, Avro, Parquet, ORC, Arrow) and databases (PostgreSQL, ClickHouse and others), how a column store rebuilds a row by position, what an analytic query reads, compression and skipping, why single-row updates are awkward, a measured standard-library demo, and a verdict per scenario",
+            f"- [Spark driver OutOfMemoryError]({SITE}/learn/spark-driver-out-of-memory/): why the Spark driver runs out of memory; every operation that brings data to the driver (collect, collectAsList, toPandas, collectAsMap, countByKey, toLocalIterator, broadcast joins, sc.broadcast, createDataFrame from pandas) and the safe ones (count, take, show, aggregates, write); driver bookkeeping (long plans, millions of files, many tasks); a measured PySpark 3.5 run of twelve operations under a 4 MB maxResultSize plus a real Java heap space crash; error message to cause table; fixes with verdicts; settings",
+            f"- [Exploding joins and nested arrays]({SITE}/learn/exploding-join-nested-arrays/): total calories per workout from a nested array of exercises, five ways measured on PySpark 3.5.1: explode + shuffle join + collect_list, the same with a duplicate-key reference table (rows and totals doubled, the EXPLODING_JOIN insight), explode + broadcast join + sum, and higher-order functions (aggregate, transform, element_at on a map) with no explode and no shuffle; plan operators, a verdict per case and an array-function reference",
+            f"- [Databricks serverless vs classic compute]({SITE}/learn/serverless-vs-classic-compute/): how the same job behaves on each across twenty points (start-up, machine type, memory per core, scaling, Spark settings, Photon, runtime, Spark Connect, languages, libraries and init scripts, cache, spot, GPUs, networking, Unity Catalog, Spark UI vs query profile, spill metrics, idle cost, price, streaming); spill is per task, so more workers do not fix it but memory-optimized machines or more partitions do, measured on PySpark 3.5.1; tuning levers on each; code that breaks on serverless; verdict per job; a worked exam question",
+            f"- [SparkContext, Spark Connect and Photon]({SITE}/learn/sparkcontext-spark-connect-photon/): SparkContext (driver-side connection, RDDs, broadcast variables, accumulators, Py4J) vs Spark Connect (thin client sending protobuf plans over gRPC; Databricks serverless, standard access mode, Databricks Connect); twelve calls measured on PySpark 3.5.1 both ways; migrating classic calls; why Photon does not need Spark Connect; what falls back from Photon (Python and pandas UDFs, RDDs, Dataset lambdas, unsupported expressions, non-Parquet sources, some streaming, driver work) but is still billed at the Photon DBU rate; how to check Photon share",
             f"- [How reads and writes work in Delta Lake and Spark]({SITE}/learn/how-delta-works/): 11 pages, picture-first and measured on a real local Delta table: Parquet and the delta log, the read path with six query types and data skipping, small files and layout, joins (broadcast, sort-merge, AQE, dynamic partition pruning), narrow and wide transformations, shuffles, what travels to the driver, caching, PySpark and the JVM, Photon, reading query plans and the Spark UI, the write paths (append, update, delete, deletion vectors, merge, optimize, overwrite, time travel) and why ClickHouse reads are fast",
             f"- [Streaming architecture on AWS and Databricks]({SITE}/learn/streaming/): IoT and non-IoT streams, seconds vs minutes in two lanes, Kappa through bronze, stream joins, SCD in silver, direct-to-UI vs ClickHouse vs gold, DLT vs Structured Streaming, Auto Loader and file arrival triggers, S3, replays, error handling, end-to-end SLA report, binding options with verdicts, rough cost",
             f"- [Real-time analytics, drawn simply]({SITE}/learn/real-time-analytics/): 11 pages: real time vs streaming vs near real time, Lambda vs Kappa, components from CDC and Kafka to push, change capture tools by source database (Debezium, Qlik Replicate, GoldenGate and more), when Kafka is needed vs straight to ClickHouse or Power BI, eight abstract designs, products per cloud, contracts and AsyncAPI bindings, SSE vs WebSocket, rough cost, established technologies",
@@ -324,6 +328,10 @@ TITLES = {
     "learn/materialized-views/index.html": "Databricks Materialized Views: Refresh Types, Cost, Limits and Avoiding Full Refresh",
     "learn/databricks-permissions/index.html": "Databricks Permissions Explained: Unity Catalog, ACLs, Admins and Grants",
     "learn/row-vs-column-storage/index.html": "Row vs Column Storage: File Formats and Databases Explained",
+    "learn/spark-driver-out-of-memory/index.html": "Spark Driver OutOfMemoryError: collect, toPandas, Broadcast Joins and Other Driver Pulls",
+    "learn/exploding-join-nested-arrays/index.html": "Exploding Joins and Nested Arrays in Spark: explode and collect_list vs Higher-Order Functions",
+    "learn/serverless-vs-classic-compute/index.html": "Databricks Serverless vs Classic Compute: Memory, Spill, Limits and When to Use Each",
+    "learn/sparkcontext-spark-connect-photon/index.html": "SparkContext vs Spark Connect, and When Photon Falls Back (but Still Costs Photon)",
     "learn/how-delta-works/index.html": "How Reads and Writes Work in Delta Lake and Spark",
     "learn/how-delta-works/files-on-disk/index.html": "Delta Lake Files on Disk: Parquet and the Delta Log Explained",
     "learn/how-delta-works/read-path/index.html": "How a Delta Lake Read Works: Data Skipping and Six Query Types",
@@ -481,6 +489,72 @@ def _meta(head, rx):
     return m.group(1).strip() if m else ""
 
 
+def og_image(rel):
+    """The page's own share card from _site/og_images.py when it has one, else the site card."""
+    s = str(rel)
+    s = s[: -len("index.html")] if s.endswith("index.html") else s
+    name = (s.strip("/").replace("/", "--").replace(".html", "") or "home") + ".jpg"
+    return f"{SITE}/assets/og/{name}" if (ROOT / "assets" / "og" / name).exists() else OG_IMAGE
+
+
+def set_og_images(rels):
+    """Point og:image (and the article JSON-LD image) at each page's own card, so shared links look different."""
+    n = 0
+    for rel in rels:
+        img = og_image(rel)
+        if img == OG_IMAGE:
+            continue
+        p = ROOT / rel
+        s = p.read_text(errors="ignore")
+        head, rest = _head(s)
+        if head is None:
+            continue
+        new = re.sub(r'<meta property="og:image(?::width|:height)?" content="[^"]*">\n?', "", head)
+        new += (f'<meta property="og:image" content="{img}">\n<meta property="og:image:width" content="1200">\n'
+                f'<meta property="og:image:height" content="630">\n')
+        rest2 = rest.replace(f'"image": "{OG_IMAGE}"', f'"image": "{img}"')
+        if new + rest2 != s:
+            p.write_text(new + rest2)
+            n += 1
+    return n
+
+
+RELATED = re.compile(r'\n?<aside class="cde-related" data-seo="related">.*?</aside>', re.S)
+
+
+def add_related_writing(rels):
+    """Link each tutorial page back to the articles whose 'deeper' link points at it, so readers and search
+    engines can walk both ways between a story and its tutorial. Re-running replaces our box."""
+    import html as h
+    back = {}
+    for f in sorted((ROOT / "_writing" / "posts").glob("*.md")):
+        s = f.read_text(errors="ignore")
+        fm = s.split("---", 2)[1] if s.startswith("---") else ""
+        get = lambda k: (re.search(rf"^{k}:\s*(.+)$", fm, re.M) or [None, ""])[1].strip()
+        if get("draft").lower() == "true" or not get("deeper").startswith("/"):
+            continue
+        path = get("deeper").split("#")[0].lstrip("/")
+        rel = path + "index.html" if path.endswith("/") or not path else path
+        back.setdefault(rel, []).append((get("title").strip('"'), f.stem))
+    n = 0
+    for rel in rels:
+        p = ROOT / rel
+        s = p.read_text(errors="ignore")
+        clean = RELATED.sub("", s)
+        posts = back.get(str(rel))
+        if posts and "</main>" in clean:
+            items = "".join(f'<li><a href="/writing/{slug}/">{h.escape(t)}</a></li>' for t, slug in posts)
+            box = ('\n<aside class="cde-related" data-seo="related" style="margin:36px 0 8px;padding:14px 20px;'
+                   'border:1.5px dashed #1F1F1F;border-radius:18px 10px 20px 9px;background:#FBF1F6;font-size:15px">'
+                   f'<strong>Read the story behind this</strong><ul style="margin:6px 0 0;padding-left:20px">{items}</ul></aside>')
+            i = clean.rfind("</main>")
+            clean = clean[:i] + box + "\n" + clean[i:]
+        if clean != s:
+            p.write_text(clean)
+            n += 1
+    return n
+
+
 def add_social(rels):
     """Open Graph and Twitter card tags so a shared link shows a title, summary and picture."""
     n = 0
@@ -606,6 +680,8 @@ def main():
     print(f"search titles/descriptions on {apply_titles(rels)} pages")
     print(f"social card tags on {add_social(rels)} pages")
     print(f"structured data (JSON-LD) on {add_jsonld(rels)} pages")
+    print(f"own share picture (og:image) on {set_og_images(rels)} pages")
+    print(f"'read the story behind this' links on {add_related_writing(rels)} pages")
     n = write_sitemap(rels)
     write_robots()
     write_llms()

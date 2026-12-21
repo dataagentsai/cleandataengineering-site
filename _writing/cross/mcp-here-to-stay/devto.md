@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/mcp-here-to-stay/
 description: The Model Context Protocol (MCP) is a standard way for an agent to find and call tools that a separate server offers. It has settled because many agents and tools already speak it, so a tool you write once works in all of them. Wrap your systems as MCP servers, keep the business rules inside the server, and secure it like any other door into your data. For one agent with three small functions, skip it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/mcp-here-to-stay/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/mcp-here-to-stay/?utm_source=devto&utm_campaign=mcp-here-to-stay).*
 
 
 A year or two ago, connecting an agent to your order system meant writing glue. A function for this agent, a slightly different one for the next, and a third for the chat assistant someone else built. Each one described the same "cancel order" action in its own way.

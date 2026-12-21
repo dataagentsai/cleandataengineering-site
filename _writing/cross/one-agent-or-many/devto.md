@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/one-agent-or-many/
 description: Splitting work across several agents looks tidy on a whiteboard, but every hand-off loses context, every conversation between agents costs money, and every extra agent is one more thing to trace and test. Go multi-agent when permissions, skills, parallel work or sheer size truly demand it. Otherwise, one agent with a router and good tools does the job better.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/one-agent-or-many/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/one-agent-or-many/?utm_source=devto&utm_campaign=one-agent-or-many).*
 
 
 A new agent project often starts with an org chart. There's a planner agent, a research agent, a writer agent, a reviewer agent, and a manager agent to keep them in line.

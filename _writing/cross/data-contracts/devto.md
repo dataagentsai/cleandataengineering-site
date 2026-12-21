@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/data-contracts/
 description: Most data breakages start with an upstream change nobody announced. A data contract is a written agreement between the team that produces a dataset and the teams that use it, checked by a machine in three places. This post draws what a contract holds, where it is checked, and which changes break it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-contracts/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-contracts/?utm_source=devto&utm_campaign=data-contracts).*
 
 
 On a Tuesday, the app team ships a new version. In their order file, the column `amount` is now called `order_amount`. It's a tidy rename, and nobody thinks to tell the data team.

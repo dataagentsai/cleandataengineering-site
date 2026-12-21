@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/guardrails-that-hold/
 description: A guardrail that only exists in a prompt, or that lets everything through when it breaks, is a seatbelt drawn on your shirt. This post follows one real guardrail, "the user actually asked for this", through the eight things that make it hold: where it sits, what it reads, how it fails, how it is tested and how it is watched.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/guardrails-that-hold/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/guardrails-that-hold/?utm_source=devto&utm_campaign=guardrails-that-hold).*
 
 
 A seatbelt is a simple thing. It does nothing on a normal drive. It matters only in the half second when everything goes wrong, and in that half second it has to click, lock and hold.

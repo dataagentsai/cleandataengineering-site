@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/online-evals/
 description: Passing the release gate proves an agent handles the cases you wrote down, not the ones customers bring. After release, quick checks keep running inside every turn, slower scoring re-reads finished turns, and a handful of rates are compared with the agent's own normal from last week. Add a test customer that asks known questions on a schedule, join complaints and returns back to the run that caused them, and turn every live failure into a new offline case.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/online-evals/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/online-evals/?utm_source=devto&utm_campaign=online-evals).*
 
 
 The support agent passed its release gate on Friday. Every golden case was green, no slice got worse, and it shipped.

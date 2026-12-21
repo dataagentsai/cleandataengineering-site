@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/fail-fast-own-the-result/
 description: Failing fast does not mean failing more. It means finding out you are wrong on day two instead of week seven, by writing down the beliefs your plan stands on and testing the riskiest one in the cheapest way that could prove it wrong. A forward-deployed engineer does this because they own the customer's result, not just their own code.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/fail-fast-own-the-result/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/fail-fast-own-the-result/?utm_source=devto&utm_campaign=fail-fast-own-the-result).*
 
 
 Priya is a forward-deployed engineer at an insurance company in Pune. For six weeks she builds a claims assistant: it reads a new claim, pulls the policy, and drafts a decision for a human to approve. The code is clean, the tests pass, and the demo goes well.

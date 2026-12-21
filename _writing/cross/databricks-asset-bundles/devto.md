@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/databricks-asset-bundles/
 description: Most Databricks jobs in production were clicked together in the workspace UI, so nobody can say what changed or rebuild them in another workspace. Databricks Asset Bundles put jobs, pipelines and their settings in one project folder, next to the code, and deploy the same folder to dev, test and prod. Add a pipeline that validates every pull request and deploys on merge as a service principal, and releases stop being a nervous afternoon.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-asset-bundles/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-asset-bundles/?utm_source=devto&utm_campaign=databricks-asset-bundles).*
 
 
 On Monday morning the nightly orders job in production fails. Someone changed its cluster last week. Who? From what? Nobody knows, because the job was built by clicking through the workspace UI, and the UI has no pull request.

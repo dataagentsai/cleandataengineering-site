@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/databricks-cost-leaks/
 description: A Databricks bill rarely jumps because of one big decision. It leaks through ten small holes: the wrong kind of compute, clusters left running, tiny files, one slow task, Python where Spark would do, and no tags to say who spent what. This note shows how to spot each one, the fix in plain words, and a ten-minute weekly check.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-cost-leaks/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-cost-leaks/?utm_source=devto&utm_campaign=databricks-cost-leaks).*
 
 
 The finance team sends a message on the first of the month: the Databricks bill went up again, can someone explain? Nobody can. No single person made a big, expensive decision. The money left through a lot of small holes at once.

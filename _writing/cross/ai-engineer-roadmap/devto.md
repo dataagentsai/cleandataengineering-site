@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/ai-engineer-roadmap/
 description: AI engineering is a lot to take in, but the order makes it manageable. Learn it in six phases: foundations, building with models, context and knowledge, reliability, running it, and an optional deeper phase on the models themselves. Skip model training, framework-hopping and project-free certificates early on, and finish each phase with one small project.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/ai-engineer-roadmap/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/ai-engineer-roadmap/?utm_source=devto&utm_campaign=ai-engineer-roadmap).*
 
 
 Open any feed and AI engineering looks like a hundred things to learn by Friday. New models, new frameworks, new words. It is easy to read about all of it and build none of it.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/choosing-agent-loop/
 description: Every agent runs the same small loop: build the context, ask the model, run the tools it asked for, and go round again. LangGraph, the OpenAI Agents SDK, the Claude Agent SDK and a plain while-loop are four ways to own that loop, each with real gifts and real costs. Pick by the job, then put the loop behind a port so you can change your mind.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/choosing-agent-loop/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/choosing-agent-loop/?utm_source=devto&utm_campaign=choosing-agent-loop).*
 
 
 A new agent project often starts with a long argument about frameworks. LangGraph or the OpenAI Agents SDK? The Claude Agent SDK, or just write it ourselves? People pick a side early and defend it for months.

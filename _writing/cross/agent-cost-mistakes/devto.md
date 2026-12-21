@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-cost-mistakes/
 description: Teams often find out what their agent costs from the invoice, and the number per question is far higher than anyone guessed. It is rarely the model's price. It is the harness around the model resending everything, looping, retrying and never measuring. Here are the nine mistakes behind the bill, a worked example of how they add up, and the questions to check your own agent.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-cost-mistakes/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-cost-mistakes/?utm_source=devto&utm_campaign=agent-cost-mistakes).*
 
 
 The demo was cheap. A few cents of testing, a happy pilot, a green light. Then the first full month of real traffic arrives, someone divides the invoice by the number of questions answered, and gets something like $4 per question.

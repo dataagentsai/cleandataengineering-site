@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/unity-catalog-done-right/
 description: Unity Catalog is the one place on Databricks that says where every table, model and agent tool lives, who may use it, and where it came from. Done right, that means a simple three-part layout, grants to groups set high up the tree, masks and filters on the table itself, and descriptions good enough for people and AI assistants to read. This post draws each part and lists the mistakes that undo it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/unity-catalog-done-right/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/unity-catalog-done-right/?utm_source=devto&utm_campaign=unity-catalog-done-right).*
 
 
 A new analyst joins on Monday. By Wednesday she still can't see the sales tables, because access was granted to eleven people by name and nobody remembers which ones. On Thursday someone finally gives her admin "for now". She can now see every customer's phone number.

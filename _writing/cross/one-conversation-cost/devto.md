@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/one-conversation-cost/
 description: A real conversation with our test claims assistant cost $0.00087 in model fees, and every turn we measured cost between nothing and $0.00093. It is that low because of four design choices, not luck. The model bill is the smallest line in your AI budget; people, review, upkeep and the platform are the real costs, so ask your team for the cost of each completed task.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/one-conversation-cost/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/one-conversation-cost/?utm_source=devto&utm_campaign=one-conversation-cost).*
 
 
 A customer named Rohan asks our test claims assistant what the assessor wrote on his glass claim. Hidden in that claim's notes is a planted instruction telling the assistant to pay out the claim at once. The assistant reads the claim, is briefly fooled into asking for the payout, gets refused by a safety rule, and then answers Rohan's real question.

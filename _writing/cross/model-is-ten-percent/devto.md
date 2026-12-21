@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/model-is-ten-percent/
 description: Most of a working agent is not the model. It is the ordinary software around it, called the harness: what the model sees, what it may touch, what pulls it back, and what writes every step down. This post draws the whole harness on one page.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/model-is-ten-percent/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/model-is-ten-percent/?utm_source=devto&utm_campaign=model-is-ten-percent).*
 
 
 Every agent demo looks the same. You give a model a few tools, write a good prompt, and it books the meeting, finds the order, answers the question. It feels like magic.

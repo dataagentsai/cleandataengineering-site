@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agenttwin-assembled/
 description: AgentTwin is an assembler. Where a proven open-source tool already does a job, it plugs that tool in behind a port and builds nothing. It builds only four things no tool did: the world description format, the stand-ins that project that world into the agent's systems, the judges that read the world's state, and the switch between pretend and real. Of 38 tools we looked at, 12 are in use, 6 were turned down, and every decision has a written reason.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agenttwin-assembled/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agenttwin-assembled/?utm_source=devto&utm_campaign=agenttwin-assembled).*
 
 
 When you start building a tool, the tempting first step is a blank folder and a big plan. You will write your own test runner, your own fake customers, your own attack library, your own clock. It feels like progress for about a month.

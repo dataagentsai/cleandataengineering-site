@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-memory/
 description: An agent's memory is not a mysterious brain. It is three plain things: this conversation saved in a checkpoint, a few facts about a person kept across visits, and documents it looks up. This post shows what to store, what to forget, where it lives, and why anything that changes should be read again from the real system instead of remembered.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-memory/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-memory/?utm_source=devto&utm_campaign=agent-memory).*
 
 
 A language model remembers nothing. Every call starts from a blank page. So when people say an agent "remembers", what they mean is that some ordinary code saved something, and later put it back in front of the model.

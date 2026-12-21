@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/dbos-vs-temporal/
 description: Durable execution lets a long agent task survive crashes, restarts and waits of days, with each step done once. DBOS does it as a library that keeps state in the Postgres you already run; Temporal does it with a separate, mature cluster that workers poll. Pick by what you already run and what you need, and if no task waits longer than one request, you may need neither.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/dbos-vs-temporal/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/dbos-vs-temporal/?utm_source=devto&utm_campaign=dbos-vs-temporal).*
 
 
 Most agent turns are over in a few seconds. A customer asks, the model thinks, a tool runs, and the answer goes back. If the server falls over halfway, you retry and nobody notices.

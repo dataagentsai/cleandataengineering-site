@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/opentelemetry-for-agents/
 description: Almost everything in an agent stack changes every few months, but how you send traces out of it has settled: OpenTelemetry. Write your spans once with its library and its standard GenAI field names, put a Collector in between, and the backend becomes one line of config. The standard is settled; some GenAI field names are still moving, so keep them in one file.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/opentelemetry-for-agents/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/opentelemetry-for-agents/?utm_source=devto&utm_campaign=opentelemetry-for-agents).*
 
 
 Pick any part of an agent stack and ask what you'd choose today. The model? It'll change by spring. The framework? There's a new one every month. The eval tool, the gateway, the vector store? All moving.

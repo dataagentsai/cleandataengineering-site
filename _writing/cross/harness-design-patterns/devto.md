@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/harness-design-patterns/
 description: Everything around an agent changes every few months: the model, the gateway, the trace backend, the cloud. A handful of old software design patterns keep those changes small. Put each vendor behind a port, pick the adapter in one YAML file, line up the checks so any one can stop a call, wrap calls in retries and traces, and make every adapter pass the same contract tests.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/harness-design-patterns/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/harness-design-patterns/?utm_source=devto&utm_campaign=harness-design-patterns).*
 
 
 Here is a week in the life of an agent team. On Monday the model you chose gets a cheaper sibling. On Wednesday the company says everything must run on Azure. On Friday someone wants traces in a different tool. None of these is a big idea. Each should take an afternoon.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/data-quality-as-config/
 description: Most teams have data quality checks, but they are scattered across notebooks, each written a little differently. A metadata-driven framework moves every rule into a YAML file or a rules table, and one engine runs them at each hop. Bad rows go to quarantine with a reason, results land in a table, and a new dataset is a new file, not new code.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-quality-as-config/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/data-quality-as-config/?utm_source=devto&utm_campaign=data-quality-as-config).*
 
 
 Ask a data team whether they check data quality and they will say yes. Ask where the checks are, and someone opens a notebook. Then another. The null check on `customer_id` is in the orders notebook, copied into the returns notebook, and changed slightly in the payments one.

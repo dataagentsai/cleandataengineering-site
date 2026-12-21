@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/context-engineering/
 description: On every step, an agent's model reads one bundle of text, called the context. What you put in it, in what order, and what you leave out decides how well the agent works and what it costs. This post shows five habits, using a real claims assistant: stable things first, fence what comes back from tools, trim, show only the allowed tools, and pass references instead of whole documents.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/context-engineering/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/context-engineering/?utm_source=devto&utm_campaign=context-engineering).*
 
 
 A language model remembers nothing between calls. Each time your agent takes a step, the model starts from a blank page and reads one bundle of text: the instructions, the conversation so far, the tools it may use, the results that came back. That bundle is called the **context**, and the most a model can read at once is its **context window**.

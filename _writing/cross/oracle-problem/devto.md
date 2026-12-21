@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/oracle-problem/
 description: In testing, the "oracle" is whatever decides pass or fail, and for an agent in an open conversation there is no free one. A simulation should decide with code that reads what changed in the world first, then rules on actions, then what was owed but never done, and only last an LLM judge that has been checked against people. Then test the checkers themselves by planting known bugs and seeing which ones they miss.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/oracle-problem/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/oracle-problem/?utm_source=devto&utm_campaign=oracle-problem).*
 
 
 Priya sends back a kurta and asks the shop's support agent for her ₹2,400. The agent replies, *"Your refund is on its way."* Your test suite runs that conversation and prints a green tick.

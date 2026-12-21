@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-roi/
 description: An agent pays off only if the cost of each completed task, counting people as well as the model, falls without errors or complaints rising. Measure the same tasks before and after, include the hidden costs of review, upkeep and on-call, and prove it on a small pilot with a baseline before you scale. One page of numbers is enough to decide.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-roi/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-roi/?utm_source=devto&utm_campaign=agent-roi).*
 
 
 The pilot report looks wonderful. The agent handled 9,000 conversations last month, the model bill was ₹30,000, and the team is asking for budget to roll it out to every region.

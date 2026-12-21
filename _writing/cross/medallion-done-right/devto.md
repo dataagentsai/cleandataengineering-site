@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/medallion-done-right/
 description: Almost every lakehouse says it uses the medallion architecture. Fewer use it well. The layers aren't folders; each one is a promise about the data inside it. This post draws the layers as a kitchen, then shows the seven mistakes we see most and the one test that prevents them.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/medallion-done-right/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/medallion-done-right/?utm_source=devto&utm_campaign=medallion-done-right).*
 
 
 Ask ten data teams whether they use the medallion architecture and nine will say yes. They have a bronze schema, a silver schema and a gold schema. Then ask why two dashboards show two different revenue numbers, and the room goes quiet.

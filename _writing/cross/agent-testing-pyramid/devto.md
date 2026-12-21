@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-testing-pyramid/
 description: Most of an agent is ordinary software, so most of its tests are ordinary tests that run in seconds for free. Tests that need a real model are few, and they sit near the top. This post draws the whole testing strategy as a pyramid, from unit tests at the bottom to production monitoring at the top.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-testing-pyramid/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-testing-pyramid/?utm_source=devto&utm_campaign=agent-testing-pyramid).*
 
 
 Ask a team how they test their agent and you often hear: "We run it against the model and look at the answers." Every test is slow, every run costs money, and the same test passes on Monday and fails on Tuesday.

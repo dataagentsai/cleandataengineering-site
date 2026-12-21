@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/prompt-rag-finetune/
 description: There are three ways to make a language model better at your job. Prompting changes the instructions, RAG hands it the right facts at question time, and fine-tuning trains the model itself. They fix different problems and cost very different amounts, so try them in that order and only climb when your eval set shows the step below can't do it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/prompt-rag-finetune/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/prompt-rag-finetune/?utm_source=devto&utm_campaign=prompt-rag-finetune).*
 
 
 A team builds an assistant for their HR policies. It gets the leave rules wrong, so someone says, "Let's fine-tune it on our documents." Six weeks later the model sounds more like the company, still gets the leave rules wrong, and the policy has changed twice since the training run.

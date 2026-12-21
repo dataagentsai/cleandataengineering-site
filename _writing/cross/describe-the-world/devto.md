@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/describe-the-world/
 description: Writing hundreds of test scripts for an agent doesn't scale, because every new rule or fault means editing scripts by hand. Instead, write down the agent's world once: its users, systems and data, rules, faults, approvers and time. Scenarios are then generated from that description, including combinations nobody would have thought to script. This post shows what a good world description holds, with a small example, and says honestly what AgentTwin's format does today.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/describe-the-world/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/describe-the-world/?utm_source=devto&utm_campaign=describe-the-world).*
 
 
 A team builds a support agent for a lending library. They write a test for each thing that can happen: renew a book, renew a late book, ask about someone else's book, the system times out. Soon there are, say, 200 scripts.

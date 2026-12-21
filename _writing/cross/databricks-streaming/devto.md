@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/databricks-streaming/
 description: Most teams that ask for streaming need fresh data, not a stream. Start by asking how fresh the data must be; often a batch every 5 to 15 minutes is enough and far simpler. When you do stream, run the same medallion at two speeds, keep your checkpoints, set a watermark, and pick a trigger that matches how often the data actually arrives.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-streaming/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/databricks-streaming/?utm_source=devto&utm_campaign=databricks-streaming).*
 
 
 Priya's product manager says the sales dashboard must be "real-time". Two weeks later Priya has a cluster running day and night, a Kafka topic, a folder of checkpoints she is scared to touch, and a dashboard that people look at twice a day.

@@ -25,7 +25,17 @@ SECTIONS = [
         ]),
     ]),
     ("Data engineering", [
+        ("Training modules (free)", [
+            ("The training roadmap: all modules", "/learn/modules/"),
+            ("Data engineering from zero", "/learn/modules/from-zero/"),
+            ("How data systems evolved", "/learn/modules/how-data-systems-evolved/"),
+            ("Python for data work", "/learn/modules/python-for-data/"),
+            ("From sources to gold on Databricks", "/learn/modules/sources-to-gold/"),
+            ("Design and cost a data platform", "/learn/modules/platform-design-cost/"),
+            ("Spark performance, measured", "/learn/modules/spark-performance/"),
+        ]),
         ("Foundations", [
+            ("Data engineering: the overview", "/data-engineering/"),
             ("All fundamentals", "/learn/fundamentals/"),
             ("Performance", "/learn/fundamentals/performance/"),
             ("Cost", "/learn/fundamentals/cost/"),
@@ -34,7 +44,7 @@ SECTIONS = [
             ("Storage", "/learn/fundamentals/storage/"),
             ("Database families", "/learn/fundamentals/database-families/"),
             ("Row vs column storage", "/learn/row-vs-column-storage/"),
-            ("Data engineering: the overview", "/data-engineering/"),
+            ("Python vs Rust: where Rust belongs", "/learn/python-vs-rust/"),
         ]),
         ("Systems and architecture", [
             ("The whole system, end to end", "/learn/data-systems/"),
@@ -53,7 +63,6 @@ SECTIONS = [
             ("Mind map: every concern, every cloud", "/learn/data-platform-mind-map/"),
             ("Layout: catalogs and schemas", "/learn/data-systems/platform/layout/"),
             ("Environments and CI/CD", "/learn/data-systems/platform/environments/"),
-            ("Cost and FinOps", "/learn/data-systems/platform/cost/"),
             ("Data in motion: watch a row travel", "/learn/data-in-motion/"),
         ]),
         ("Pipelines", [
@@ -103,7 +112,6 @@ SECTIONS = [
             ("Why writes are slow", "/learn/databricks-interview/slow-writes/"),
             ("AQE, Photon, Predictive Optimization", "/learn/databricks-interview/aqe-photon-po/"),
             ("SparkContext, Spark Connect and Photon", "/learn/sparkcontext-spark-connect-photon/"),
-            ("Biggest cost and performance levers", "/learn/databricks-interview/cost-and-performance/"),
             ("Shuffle in motion: watch a join hit skew", "/learn/shuffle-in-motion/"),
         ]),
         ("Streaming", [
@@ -123,7 +131,7 @@ SECTIONS = [
             ("DataTwin", "/learn/datatwin/"),
             ("Clean Data Engineering specs", "/projects/data-eng-specs/"),
         ]),
-        ("Databricks compute and cost", [
+        ("Compute and cost", [
             ("All compute and cost pages", "/learn/databricks-compute/"),
             ("Cluster architecture, memory, machine types", "/learn/databricks-compute/cluster-architecture/"),
             ("SQL warehouses and serverless", "/learn/databricks-compute/warehouses-and-serverless/"),
@@ -139,9 +147,11 @@ SECTIONS = [
             ("Serverless visibility and logs", "/learn/databricks-compute/logs-and-visibility/"),
             ("Cost-saving hacks", "/learn/databricks-compute/cost-saving-hacks/"),
             ("Egress and ingress cost", "/learn/databricks-interview/egress-and-ingress/"),
+            ("Biggest cost and performance levers", "/learn/databricks-interview/cost-and-performance/"),
+            ("Cost and FinOps", "/learn/data-systems/platform/cost/"),
             ("Data platform cost best practices", "/learn/data-platform-cost-best-practices/"),
         ]),
-        ("Databricks platform and governance", [
+        ("Security, sharing and recovery", [
             ("Databricks permissions", "/learn/databricks-permissions/"),
             ("Row-level security and masking", "/learn/databricks-interview/row-level-security/"),
             ("Tagging best practices", "/learn/databricks-interview/tagging-best-practices/"),
@@ -150,14 +160,17 @@ SECTIONS = [
             ("Sharing data in and out (all ways)", "/learn/databricks-compute/sharing-data-out/"),
             ("Backup and recovery architecture", "/learn/databricks-compute/backup-and-recovery-architecture/"),
             ("Backup and recovery on Azure", "/learn/databricks-interview/backup-and-recovery-azure/"),
-            ("Databricks interview prep: all topics", "/learn/databricks-interview/"),
-            ("Hard problems and question bank", "/learn/databricks-interview/hard-problems-and-questions/"),
         ]),
-        ("AWS", [
+        ("Cloud: AWS", [
             ("AWS + Databricks, ETL end to end", "/learn/data-platform-architecture/aws-databricks/"),
             ("AWS-native vs Databricks lakehouse", "/learn/databricks-vs-aws-lakehouse/"),
             ("Iceberg lakehouse on AWS: who owns the catalog?", "/learn/iceberg-lakehouse-aws-databricks/"),
             ("AWS data services: all 66", "/learn/aws-data-services/"),
+            ("Redshift or a lakehouse with Power BI? Three architectures", "/learn/redshift-vs-lakehouse/"),
+        ]),
+        ("Interview prep", [
+            ("Databricks interview prep: all topics", "/learn/databricks-interview/"),
+            ("Hard problems and question bank", "/learn/databricks-interview/hard-problems-and-questions/"),
         ]),
     ]),
     ("BI and analytics", [
@@ -170,52 +183,63 @@ SECTIONS = [
             ("Databricks AI/BI, in depth", "/learn/power-bi-vs-databricks-ai-bi/ai-bi/"),
         ]),
     ]),
-    ("AI and LLM engineering", [
+    ("AI engineering", [
         ("Start with the map", [
             ("The AI Universe", "/learn/ai-universe/"),
-            ("Which AI model for which job", "/learn/which-model/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
+            ("Big picture simulators: AI agents in ten industries", "/learn/big-picture/"),
             ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
             ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
             ("Pattern 1: Managed prompt agent", "/learn/azure-agent-patterns/managed-prompt-agent/"),
             ("Pattern 2: Prompt agent on an open-source model", "/learn/azure-agent-patterns/open-model-prompt-agent/"),
-            ("Frontier AI roadmaps: four roles", "/learn/frontier-ai-roadmaps/"),
-            ("Simulator: Claude API", "/learn/llm-api-sim/"),
-            ("Which LLM to use", "/learn/choose-an-llm/"),
-            ("A language model from scratch", "/learn/small-llm-from-scratch/"),
         ]),
         ("Agent harness", [
             ("Agent Harness, the big picture", "/learn/agent-harness-intro/"),
             ("Agent Harness", "/learn/agent-harness/"),
             ("Agent Harness: architecture map", "/learn/agent-harness-stack-map/"),
             ("Simulator: Agent Harness", "/learn/agent-harness-sim/"),
-            ("Eval Harness", "/learn/eval-harness/"),
-            ("Agent guardrails", "/learn/agent-guardrails/"),
             ("AgentTwin", "/learn/agenttwin/"),
             ("The AgentTwin Lab", "/lab/"),
             ("The agent harness on AWS", "/learn/agent-harness-aws/"),
             ("The agent harness on Databricks", "/learn/agent-harness-databricks/"),
             ("Build an agent on Databricks", "/learn/databricks-ai-agent/"),
         ]),
+        ("Evals and guardrails", [
+            ("Eval Harness", "/learn/eval-harness/"),
+            ("Agent guardrails", "/learn/agent-guardrails/"),
+            ("AI Assurance Catalog", "https://dataagentsai.github.io/ai-assurance-catalog/"),
+        ]),
         ("Agents in industries", [
             ("Vertical agents", "/ai-engineering/vertical-agents/"),
             ("Drug-safety agent on Databricks: the tour", "/learn/drug-safety-agent-databricks/"),
-            ("Vector Search on Databricks", "/learn/databricks-interview/vector-search/"),
+            ("Agents in production: what long-running ones teach us", "/learn/agents-in-production/"),
         ]),
-        ("Trust and operations", [
+        ("Trust and governance", [
             ("Responsible AI, explained", "/learn/responsible-ai/"),
             ("AI governance: running AI you can trust", "/learn/ai-governance/"),
+            ("AI governance as code", "/learn/ai-governance-as-code/"),
+            ("AI governance frameworks, summarised", "/learn/ai-governance-frameworks/"),
             ("AI gateways: which one to use", "/learn/ai-gateways/"),
             ("AI ops dashboard: seven sample views", "/learn/ai-ops-dashboard/"),
-            ("AI governance frameworks, summarised", "/learn/ai-governance-frameworks/"),
         ]),
         ("Open specs and code", [
-            ("AI Assurance Catalog", "https://dataagentsai.github.io/ai-assurance-catalog/"),
             ("AI Harness Catalog", "https://dataagentsai.github.io/ai-harness-catalog/"),
             ("Code: Reference Agent", "https://github.com/dataagentsai/reference-agent"),
             ("Code: AgentTwin library", "https://github.com/dataagentsai/agenttwin"),
             ("Code: Eval Harness Framework", "https://github.com/dataagentsai/eval-harness-framework"),
+        ]),
+    ]),
+    ("LLM engineering", [
+        ("Choose a model", [
+            ("Which AI model for which job", "/learn/which-model/"),
+            ("Which LLM to use", "/learn/choose-an-llm/"),
+            ("Frontier AI roadmaps: four roles", "/learn/frontier-ai-roadmaps/"),
+        ]),
+        ("Use and build", [
+            ("Simulator: Claude API", "/learn/llm-api-sim/"),
+            ("A language model from scratch", "/learn/small-llm-from-scratch/"),
+            ("Vector Search on Databricks", "/learn/databricks-interview/vector-search/"),
         ]),
     ]),
     ("ML", [
@@ -301,6 +325,8 @@ SECTIONS = [
             ("The Agent Factory", "/learn/software-factories/agent-factory/"),
             ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
             ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
+            ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
+            ("A third factory: cost engineering", "/learn/software-factories/cost-factory/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),

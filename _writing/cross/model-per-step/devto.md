@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/model-per-step/
 description: Picking one "best" model for a whole agent is the wrong question. Test candidates on a small golden set of your own tasks, weigh accuracy, cost, speed and reliability for each step, decide where your data is allowed to go, and give each step the cheapest worker that passes, which is often plain code. Then pin the versions and test again whenever a model changes.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/model-per-step/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/model-per-step/?utm_source=devto&utm_campaign=model-per-step).*
 
 
 Every agent project has the meeting. Someone opens a leaderboard, someone else has read that a new model came out last week, and the room spends an hour on one question: which model should we use?

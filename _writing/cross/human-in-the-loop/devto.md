@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/human-in-the-loop/
 description: A person should approve the few actions that can't be undone, and nothing else. The approval should be a durable wait that holds no server, shows the approver enough to decide in seconds, and has a clear answer for "nobody replied". Autonomy widens only when people have agreed with the agent on that one decision, measured.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/human-in-the-loop/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/human-in-the-loop/?utm_source=devto&utm_campaign=human-in-the-loop).*
 
 
 Our claims assistant can pay money. A signed-in policyholder, Rohan, can ask it to release the payment on an approved claim, and the money goes straight to his account.

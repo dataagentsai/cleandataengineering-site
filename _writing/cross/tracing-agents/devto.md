@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/tracing-agents/
 description: When an agent gives a bad answer, the final reply tells you almost nothing. You need a trace: one per turn, with a span for every model call, tool call and check, carrying the model, a prompt version, tokens, cost, time and the decision, but not the customer's personal data. With that, yesterday's bad conversation becomes something you can step through and turn into a test.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/tracing-agents/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/tracing-agents/?utm_source=devto&utm_campaign=tracing-agents).*
 
 
 A policyholder rings the call centre. *"Your assistant told me my payout was on its way. Where is it?"* Somebody opens the logs. They find the reply, word for word, and nothing else.

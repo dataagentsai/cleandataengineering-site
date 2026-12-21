@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/agent-tech-stack/
 description: An autonomous agent has about fifteen jobs to do besides calling a model: the loop, the gateway, tools, context, memory, guardrails, identity, approvals, durability, tracing, evals, cost, release and more. Each job stays the same while the products doing it keep changing. This post gives one picture and one table, with two to four example tools per job across open source and the clouds.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-tech-stack/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/agent-tech-stack/?utm_source=devto&utm_campaign=agent-tech-stack).*
 
 
 A new agent product launches almost every week. Someone in your team shares the link and asks whether you need it. Is it a framework? A gateway? A memory store? An eval tool? Often the product page doesn't say, because it would like to be all of them.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/metadata-driven-ingestion
 description: Most teams bring data in with one hand-written pipeline per source table, and by table 500 nobody can keep them all working. A metadata-driven framework keeps one row of settings per table in a config store and runs one generic pipeline that reads it. Adding table 501 becomes a reviewed row, not new code.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/metadata-driven-ingestion/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/metadata-driven-ingestion/?utm_source=devto&utm_campaign=metadata-driven-ingestion).*
 
 
 Priya joins a data team and is asked to bring in one more table from the shop database. She opens the repository and finds 212 pipelines, one per table. Most are copies of each other with small changes. Some load everything every night, some only new rows. Three of them handle a renamed column in three different ways, and one has a database password pasted into it.

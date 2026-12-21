@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/answer-without-the-model/
 description: Our claims assistant answers some questions without calling the model at all. When a customer names the claim, a few plain rules send the message down a direct path of one read and one approved template: 104 ms and $0, against about 7 seconds through the model loop. This build log shows how the router decides, which checks the direct path still passes, and when not to do it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/answer-without-the-model/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/answer-without-the-model/?utm_source=devto&utm_campaign=answer-without-the-model).*
 
 
 Rohan is a policyholder with a motor insurer. He opens the chat and types: "What's the status of claim CLM-019002?" The reply comes back in 104 milliseconds. No language model was called. It cost nothing.

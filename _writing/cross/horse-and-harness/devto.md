@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/horse-and-harness/
 description: An AI model is a strong, fast horse that doesn't know your road and sometimes bolts. What protects your company is the harness around it: clear lanes for what the AI may do alone, what needs a person, and what it must never do, with proof that those lines hold. A better model helps, but it never replaces the reins.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/horse-and-harness/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/horse-and-harness/?utm_source=devto&utm_campaign=horse-and-harness).*
 
 
 Your team wants to put an AI agent in front of customers. An **agent** here means software that uses an AI model to take steps on its own, such as reading a refund request, checking the order and paying the money back.

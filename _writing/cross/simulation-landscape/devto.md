@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/simulation-landscape/
 description: Tools that test agents in a simulation each pretend to be a different part of the world. Conversation simulators such as LangWatch Scenario play the customer, red-team kits such as PyRIT play the attacker, Strands ToolSimulator plays the tools, sandboxes such as Veris play the whole environment, τ²-bench is one fixed published world, and AgentTwin builds the world from your agent's spec and judges what changed in it. Pick by the risk you fear most, and expect to combine more than one.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/simulation-landscape/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/simulation-landscape/?utm_source=devto&utm_campaign=simulation-landscape).*
 
 
 Say Neha's team is about to ship a claims assistant for a motor insurer. It reads claims, asks for documents and pays out up to ₹50,000. Before real policyholders meet it, she wants it tested in a simulation. In one week she sees three demos. Each shows a lifelike customer, a neat dashboard and a green score.

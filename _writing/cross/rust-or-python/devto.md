@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/rust-or-python/
 description: Python wins for the thinking parts of an agent: orchestration, prompts, evals and fast iteration, with the whole AI library ecosystem behind it. Rust wins for the heavy lifting: sandboxes, gateways on the hot path, and tools shipped as one small binary. The model call usually dominates latency, so Rust helps only where the model is not involved.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/rust-or-python/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/rust-or-python/?utm_source=devto&utm_campaign=rust-or-python).*
 
 
 Every few weeks the same argument starts in an agent team. One engineer says Python is slow and the agent should be rewritten in Rust. Another says nobody on the team knows Rust and the agent works fine. Both are partly right, which is why the argument never ends.

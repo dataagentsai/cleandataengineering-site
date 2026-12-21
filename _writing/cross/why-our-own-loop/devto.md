@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/why-our-own-loop/
 description: Our reference agent, a support agent that can move real money, runs on a loop we wrote ourselves in one file of 416 lines. We did it so every budget and check sits at a place a test can reach. We kept the door open by putting the loop behind a port: a Pydantic AI version is written, LangGraph and Claude Agent SDK versions are planned, and all of them must pass the same frozen tests.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/why-our-own-loop/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/why-our-own-loop/?utm_source=devto&utm_campaign=why-our-own-loop).*
 
 
 When we started the [reference agent](https://github.com/dataagentsai/reference-agent), a customer-support agent for a clothing shop that can cancel orders and pay refunds, the first question people asked was which framework we would use. LangGraph? The Claude Agent SDK? Pydantic AI?

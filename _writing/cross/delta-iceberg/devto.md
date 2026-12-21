@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/delta-iceberg/
 description: An open table format is Parquet files plus a log that turns a folder into a real table, with transactions, time travel, schema changes and safe concurrent writes. The move to open formats has settled. Delta Lake and Apache Iceberg do the same job with different bookkeeping, and today you can often keep one copy of the data and let readers of both kinds use it.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/delta-iceberg/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/delta-iceberg/?utm_source=devto&utm_campaign=delta-iceberg).*
 
 
 Every few months a data team holds the same meeting. Someone has read that Iceberg is winning. Someone else points out that the whole platform runs on Delta. A third person mentions Hudi. An hour later nothing is decided, and the tables stay exactly where they were.

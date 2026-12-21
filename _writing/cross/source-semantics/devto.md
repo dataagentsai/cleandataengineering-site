@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/source-semantics/
 description: Most "the numbers don't match" problems after go-live are not pipeline bugs. They come from not knowing what the source data means and how the source system behaves. This post draws the six questions to ask about every source, who can answer them, where to write the answers down, and why "matches the trusted report" is the only real definition of done.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/source-semantics/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/source-semantics/?utm_source=devto&utm_campaign=source-semantics).*
 
 
 Ravi's team connects the new lakehouse to the sales system. Every table lands, every load is green, and the dashboard goes live on time.

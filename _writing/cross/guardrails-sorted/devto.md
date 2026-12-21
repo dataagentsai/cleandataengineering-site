@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/guardrails-sorted/
 description: "Guardrails" sounds like one product you buy. In a working agent it is about fifty small checks, each with a job, a place and a price. We sorted 57 common ones. 39 are plain rules in code, and only 2 need an LLM judge. Here are the labels, the pictures, and the 15 to build first.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/guardrails-sorted/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/guardrails-sorted/?utm_source=devto&utm_campaign=guardrails-sorted).*
 
 
 Ask a team how their agent is protected and you often hear one word: *guardrails*. Usually it means one product sitting in front of the model, screening what users type.

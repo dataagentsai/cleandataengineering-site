@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/just-use-postgres/
 description: An agent needs to remember a lot of different things: the conversation, what it already did, what is waiting for a person, and what it decided. One PostgreSQL database can hold all of it, which means one thing to secure, back up and pay for. Move a job out only when you see a clear sign that it has outgrown Postgres.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/just-use-postgres/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/just-use-postgres/?utm_source=devto&utm_campaign=just-use-postgres).*
 
 
 Draw the architecture of a typical agent and count the databases. There is Redis for the conversation, a vector database for memory, a queue, a workflow engine with its own store, a log store for the audit trail, and the app's own database. Six things to secure, back up, monitor and pay for, before the agent has answered one question.

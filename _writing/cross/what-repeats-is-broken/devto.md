@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/what-repeats-is-broken/
 description: Every pipeline sees the same data more than once: retries, queues that deliver twice, files sent again, backfills and tired re-runs. A pipeline is idempotent when processing the same input twice gives the same result as processing it once. This post shows, with numbers from real recorded runs, how a naive pipeline doubles revenue and the six patterns that make repeats safe.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/what-repeats-is-broken/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/what-repeats-is-broken/?utm_source=devto&utm_campaign=what-repeats-is-broken).*
 
 
 An accountant receives an invoice for ₹40,000 and pays it. Next morning the same invoice arrives again, photocopied by someone who wasn't sure the first one went through. A careful accountant checks the invoice number and files the copy. A rushed one pays twice.

@@ -5,7 +5,7 @@ canonical_url: https://cleandataengineering.ai/writing/build-or-buy-agent/
 description: Build or buy is rarely an either-or choice for an agent. Six questions decide it: how special the process is, where the data may go, what each task costs to run, what you can switch later, who owns it after launch, and what you must prove to auditors. Most teams end up in the middle: buy the plumbing, and build the rules that protect money and make you different.
 ---
 
-*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/build-or-buy-agent/).*
+*Originally published at [cleandataengineering.ai](https://cleandataengineering.ai/writing/build-or-buy-agent/?utm_source=devto&utm_campaign=build-or-buy-agent).*
 
 
 A vendor shows you an agent that answers customer emails. It is polished, it is ready next month, and the price is one line on a quote. Meanwhile your own team says they could build something better that fits your process exactly. Both sound reasonable, and both can go badly wrong.

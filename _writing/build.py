@@ -554,11 +554,20 @@ def cross_post(p):
     out.mkdir(parents=True, exist_ok=True)
     url = f"{SITE}/writing/{p['slug']}/"
     hook = p.get("linkedin", p["summary"])
+    # Tagged links (utm_source) let GoatCounter show which channel each reader came from.
+    # Canonical links stay clean: search engines and Medium import must see the plain URL.
+    tag = lambda src: f"{url}?utm_source={src}&utm_campaign={p['slug']}"
+    card = f"{SITE}/assets/og/writing--{p['slug']}.jpg"
     (out / "linkedin.txt").write_text(
-        f"{hook}\n\n{p['summary']}\n\n(Attach the drawing. Put this link in the FIRST COMMENT, not the post:)\n{url}\n")
+        f"{hook}\n\n{p['summary']}\n\n(Attach the drawing or the share card: {card}\n"
+        f" Put this link in the FIRST COMMENT, not the post:)\n{tag('linkedin')}\n")
     (out / "devto.md").write_text(
         f"---\ntitle: {p['title']}\npublished: false\ncanonical_url: {url}\ndescription: {p['summary']}\n---\n\n"
-        f"*Originally published at [cleandataengineering.ai]({url}).*\n\n{p['body']}\n")
+        f"*Originally published at [cleandataengineering.ai]({tag('devto')}).*\n\n{p['body']}\n")
+    (out / "links.txt").write_text(
+        "Tagged links: use the one for where you are posting.\n\n"
+        + "".join(f"{src:<11}{tag(src)}\n" for src in ("linkedin", "reddit", "whatsapp", "teams", "slack",
+                                                         "telegram", "newsletter", "x", "devto", "other")))
     (out / "medium.txt").write_text(f"Medium → Import a story → paste: {url}\n(Import sets the canonical link to the site automatically.)\n")
 
 
