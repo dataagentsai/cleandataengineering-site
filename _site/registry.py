@@ -51,6 +51,28 @@ SECTIONS = [
             ("One framework, many customers", "/concepts/reusable-assets/"),
         ]),
     ]),
+    ("Software factories", [
+        ("The idea", [
+            ("Software factories: start here", "/learn/software-factories/"),
+            ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
+            ("The factory idea", "/learn/software-factories/factory-idea/"),
+            ("What goes in: the specs", "/learn/software-factories/specs/"),
+            ("Binding", "/learn/software-factories/binding/"),
+            ("Twins", "/learn/software-factories/twins/"),
+        ]),
+        ("Spec-driven development", [
+            ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/"),
+            ("Spec-driven development, explained simply", "/concepts/spec-driven-development/"),
+            ("Spec-driven development: agents", "/leaders/spec-driven/"),
+            ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
+        ]),
+        ("The factories", [
+            ("The Agent Factory", "/learn/software-factories/agent-factory/"),
+            ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
+            ("A third factory: cost engineering", "/learn/software-factories/cost-factory/"),
+            ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
+        ]),
+    ]),
     ("Domain and business", [
         ("For business leaders", [
             ("For leaders: the one-minute version", "/leaders/"),
@@ -367,7 +389,6 @@ SECTIONS = [
             ("Tracing an AI system", "/concepts/tracing-ai/"),
         ]),
         ("Concepts: Engineering basics", [
-            ("Spec-driven development", "/concepts/spec-driven-development/"),
             ("APIs and contracts", "/concepts/apis/"),
             ("Retries, timeouts and backoff", "/concepts/retries/"),
             ("Ports and adapters", "/concepts/ports-adapters/"),
@@ -476,21 +497,6 @@ SECTIONS = [
             ("Project review", "/learn/technical-anchor/project-review/"),
             ("Project review: the checks", "/learn/technical-anchor/project-review/checks/"),
         ]),
-        ("Spec-driven development", [
-            ("Software Factories (hub)", "/learn/software-factories/"),
-            ("The factory idea", "/learn/software-factories/factory-idea/"),
-            ("What goes in: the specs", "/learn/software-factories/specs/"),
-            ("Binding", "/learn/software-factories/binding/"),
-            ("Twins", "/learn/software-factories/twins/"),
-            ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/"),
-            ("The Agent Factory", "/learn/software-factories/agent-factory/"),
-            ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
-            ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
-            ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
-            ("A third factory: cost engineering", "/learn/software-factories/cost-factory/"),
-            ("Spec-driven development: agents", "/leaders/spec-driven/"),
-            ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
-        ]),
     ]),
     ("Community", [
         ("Build with us", [
@@ -523,6 +529,7 @@ SECTIONS = [
 # One plain-English line under each section name in the menu, for people who don't know the jargon.
 SECTION_BLURBS = {
     "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
+    "Software factories": "Building software, agents and data platforms from written specs, with AI doing the typing",
     "Domain and business": "Start from your industry or your business question, in plain language, no code",
     "Data engineering": "Collecting, cleaning and organising a company's data so people can trust it",
     "BI engineering": "Turning that data into reports and dashboards that managers use",
