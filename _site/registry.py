@@ -439,8 +439,6 @@ SECTIONS = [
         ]),
     ]),
     ("Project delivery", [
-        ("For leaders", [
-        ]),
         ("Data project essentials", [
             ("The roadmap: 15 topics", "/how-we-work/data-essentials/"),
             ("The programme: 6 weeks", "/how-we-work/data-essentials/programme/"),
