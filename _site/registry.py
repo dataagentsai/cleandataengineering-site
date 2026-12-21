@@ -51,7 +51,7 @@ SECTIONS = [
             ("One framework, many customers", "/concepts/reusable-assets/"),
         ]),
     ]),
-    ("Software factories", [
+    ("Spec-driven engineering", [
         ("The idea", [
             ("Software factories: start here", "/learn/software-factories/"),
             ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
@@ -529,7 +529,7 @@ SECTIONS = [
 # One plain-English line under each section name in the menu, for people who don't know the jargon.
 SECTION_BLURBS = {
     "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
-    "Software factories": "Building software, agents and data platforms from written specs, with AI doing the typing",
+    "Spec-driven engineering": "Write the spec, then let a software factory build from it: agents, data platforms, cost control",
     "Domain and business": "Start from your industry or your business question, in plain language, no code",
     "Data engineering": "Collecting, cleaning and organising a company's data so people can trust it",
     "BI engineering": "Turning that data into reports and dashboards that managers use",
