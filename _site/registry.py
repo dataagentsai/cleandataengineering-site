@@ -20,6 +20,44 @@ SECTIONS = [
             ("Worried about AI?", "/mindset/"),
         ]),
     ]),
+    ("Forward deployed engineering", [
+        ("The role and roadmap", [
+            ("Start here: the roadmap", "/forward-deployed/"),
+            ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"),
+            ("What the industry says", "/forward-deployed/industry/"),
+        ]),
+        ("Training", [
+            ("Training: 12 weeks", "/forward-deployed/training/"),
+            ("Sales, pre-sales and the FDE", "/forward-deployed/customer-facing/"),
+        ]),
+        ("The six streams", [
+            ("Data Engineer", "/forward-deployed/streams/de/"),
+            ("Data Scientist", "/forward-deployed/streams/ds/"),
+            ("ML and AI Engineer", "/forward-deployed/streams/ml/"),
+            ("BI Engineer", "/forward-deployed/streams/bi/"),
+            ("Software Engineer (data and AI)", "/forward-deployed/streams/se/"),
+            ("Solutions Engineer (pre-sales)", "/forward-deployed/streams/presales/"),
+        ]),
+        ("Claude FDE", [
+            ("Claude FDE learning path", "/forward-deployed/claude-fde-path/"),
+            ("Official: Anthropic Claude FDE path", "https://anthropic-partners.skilljar.com/path/claude-fde"),
+        ]),
+        ("Concepts: Understand", [
+            ("Discovery: the problem in their words", "/concepts/discovery/"),
+            ("Agree the measure of success first", "/concepts/success-measure/"),
+            ("Data map and owners", "/concepts/data-map/"),
+            ("Scope by what it will not do", "/concepts/scope-out/"),
+        ]),
+        ("Concepts: Deliver", [
+            ("Prototype vs product", "/concepts/prototype-product/"),
+            ("Deploy in their cloud", "/concepts/deploy-their-cloud/"),
+            ("Evidence, not demos", "/concepts/evidence/"),
+        ]),
+        ("Concepts: Scale", [
+            ("Hand-over and runbooks", "/concepts/handover/"),
+            ("One framework, many customers", "/concepts/reusable-assets/"),
+        ]),
+    ]),
     ("Data engineering", [
         ("Training modules (free)", [
             ("The training roadmap: all modules", "/learn/modules/"),
@@ -358,44 +396,6 @@ SECTIONS = [
             ("Drift", "/concepts/drift/"),
             ("CI/CD", "/concepts/ci-cd/"),
             ("Observability: logs, metrics, traces", "/concepts/observability/"),
-        ]),
-    ]),
-    ("Forward deployed engineering", [
-        ("The role and roadmap", [
-            ("Start here: the roadmap", "/forward-deployed/"),
-            ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"),
-            ("What the industry says", "/forward-deployed/industry/"),
-        ]),
-        ("Training", [
-            ("Training: 12 weeks", "/forward-deployed/training/"),
-            ("Sales, pre-sales and the FDE", "/forward-deployed/customer-facing/"),
-        ]),
-        ("The six streams", [
-            ("Data Engineer", "/forward-deployed/streams/de/"),
-            ("Data Scientist", "/forward-deployed/streams/ds/"),
-            ("ML and AI Engineer", "/forward-deployed/streams/ml/"),
-            ("BI Engineer", "/forward-deployed/streams/bi/"),
-            ("Software Engineer (data and AI)", "/forward-deployed/streams/se/"),
-            ("Solutions Engineer (pre-sales)", "/forward-deployed/streams/presales/"),
-        ]),
-        ("Claude FDE", [
-            ("Claude FDE learning path", "/forward-deployed/claude-fde-path/"),
-            ("Official: Anthropic Claude FDE path", "https://anthropic-partners.skilljar.com/path/claude-fde"),
-        ]),
-        ("Concepts: Understand", [
-            ("Discovery: the problem in their words", "/concepts/discovery/"),
-            ("Agree the measure of success first", "/concepts/success-measure/"),
-            ("Data map and owners", "/concepts/data-map/"),
-            ("Scope by what it will not do", "/concepts/scope-out/"),
-        ]),
-        ("Concepts: Deliver", [
-            ("Prototype vs product", "/concepts/prototype-product/"),
-            ("Deploy in their cloud", "/concepts/deploy-their-cloud/"),
-            ("Evidence, not demos", "/concepts/evidence/"),
-        ]),
-        ("Concepts: Scale", [
-            ("Hand-over and runbooks", "/concepts/handover/"),
-            ("One framework, many customers", "/concepts/reusable-assets/"),
         ]),
     ]),
     ("Certifications", [
