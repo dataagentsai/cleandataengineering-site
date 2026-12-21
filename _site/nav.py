@@ -540,7 +540,8 @@ CSS = """<style>
   .sidepanel { position:fixed; top:0; left:0; bottom:0; width:248px; overflow-y:auto; overscroll-behavior:contain; background:#fff;
     border-right:1.5px dashed var(--rule-firm); padding:22px 12px 40px 16px; z-index:60; font-family:var(--sans); font-size:14.5px; line-height:1.4; }
   .sidepanel .sbrand { font-family:var(--hand); font-size:22px; color:var(--ink); text-decoration:none; display:block; margin:0 0 6px 8px; }
-  .sidepanel .navhead { font-family:var(--sans); font-size:11.5px; font-weight:400; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
+  .sidepanel .navhead { font-family:var(--hand); font-size:21px; line-height:1.15; font-weight:400; letter-spacing:0; text-transform:none; color:var(--ink); background:var(--cw,var(--peri)); border:1.5px solid var(--ink); border-radius:var(--wob); padding:5px 12px 4px; margin:18px 2px 4px; }
+  .sidepanel .sbrand + .navhead { margin-top:10px; }
   .sidepanel .navsub { font-family:var(--sans); font-size:12px; line-height:1.35; color:var(--faint); margin:0 8px 4px; }
   .sidepanel ul { list-style:none; margin:0; padding:0; } .sidepanel li { margin:0; }
   .sidepanel a { display:block; padding:4px 8px; border-radius:9px; color:var(--ink); text-decoration:none; }
@@ -608,8 +609,8 @@ def panel():
 
     def links(pages):
         return "<ul>" + "".join(f'<li><a href="{h}">{t}</a></li>' for t, h in pages) + "</ul>"
-    for sec, groups in REG.SECTIONS:
-        out.append(f'<p class="navhead">{sec}</p>')
+    for i, (sec, groups) in enumerate(REG.SECTIONS):
+        out.append(f'<p class="navhead" style="--cw:var(--{["rose", "butter", "peri", "mint", "lilac", "sky"][i % 6]})">{sec}</p>')
         if sec in REG.SECTION_BLURBS:
             out.append(f'<p class="navsub">{REG.SECTION_BLURBS[sec]}</p>')
         for grp, pages in groups:
