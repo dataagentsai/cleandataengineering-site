@@ -70,12 +70,25 @@ def build():
             f'<div class="hcard" style="--w:var(--{WASH[i % 6]}-wash)"><h3><a href="{first}">{escape(sec)}</a></h3>'
             f'<p class="what">{escape(REG.SECTION_BLURBS[sec])}</p><ul>{lis}</ul>'
             f'<p class="inside"><span class="n">{len(pages)} pages</span> · {escape(shown)}</p></div>')
-    total = len(internal)
+    total = site_pages()
     return (f'<!--home-map:start-->{CSS}<section id="map" class="hmap" style="border-top:0;margin-top:8px;padding-top:24px">'
             f'<p class="eyebrow">What is on this site</p><h2>Twelve sections, {total}+ free pages</h2>'
             f'<p class="lead">Everything is free, with no sign-up. Pick the section that matches your job, your topic or your business question. '
             f'The same twelve sections are in the menu on the left of every page, so you can always find your way back here.</p>'
             f'<div class="hgrid">{"".join(cards)}</div></section><!--home-map:end-->')
+
+
+def site_pages():
+    n = sum(1 for f in ROOT.rglob("index.html") if "sidepanel" in f.read_text(errors="ignore")[:200000]
+            and not any(part.startswith(("_", ".")) for part in f.relative_to(ROOT).parts))
+    return n // 50 * 50
+
+
+def proof():
+    pages = site_pages()
+    exams = len([h for _, gs in REG.SECTIONS for _, ps in gs for _, h in ps if h.startswith("/certifications/") and h != "/certifications/"])
+    return (f'<span class="status" style="background:var(--mint)">Free</span> no sign-up, no ads &middot; <b>{pages}+</b> pages '
+            f'&middot; <b>{len(REG.SECTIONS)}</b> sections &middot; <b>11</b> simulators &middot; <b>{exams}</b> exam preps')
 
 
 def main():
@@ -87,6 +100,7 @@ def main():
     else:
         i = h.index('<main class="wrap">') + len('<main class="wrap">')
         h = h[:i] + "\n  " + block + "\n" + h[i:]
+    h = re.sub(r"<!--home-proof:start-->.*?<!--home-proof:end-->", lambda m: "<!--home-proof:start-->" + proof() + "<!--home-proof:end-->", h, flags=re.S)
     p.write_text(h)
     print("home map written:", len(REG.SECTIONS), "sections")
 
