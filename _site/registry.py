@@ -418,7 +418,7 @@ SECTIONS = [
             ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/"),
         ]),
     ]),
-    ("How we work", [
+    ("Project delivery", [
         ("For leaders", [
             ("For leaders: the one-minute version", "/leaders/"),
         ]),
