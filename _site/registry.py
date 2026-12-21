@@ -241,6 +241,11 @@ SECTIONS = [
             ("AWS data services: all 66", "/learn/aws-data-services/"),
             ("Redshift or a lakehouse with Power BI? Three architectures", "/learn/redshift-vs-lakehouse/"),
         ]),
+        ("Data Platform Factory (Open Data Platform)", [
+            ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
+            ("Open source platforms", "/platforms/open/"),
+            ("Our platform, picture to code", "/learn/data-platform-suite/"),
+        ]),
         ("Interview prep", [
             ("Databricks interview prep: all topics", "/learn/databricks-interview/"),
             ("Hard problems and question bank", "/learn/databricks-interview/hard-problems-and-questions/"),
@@ -335,6 +340,10 @@ SECTIONS = [
             ("The agent harness on AWS", "/learn/agent-harness-aws/"),
             ("The agent harness on Databricks", "/learn/agent-harness-databricks/"),
             ("Build an agent on Databricks", "/learn/databricks-ai-agent/"),
+        ]),
+        ("Agent Factory", [
+            ("The Agent Factory", "/learn/software-factories/agent-factory/"),
+            ("Software factories: side by side", "/learn/software-factories/side-by-side/"),
         ]),
         ("Evals and guardrails", [
             ("Eval Harness", "/learn/eval-harness/"),
