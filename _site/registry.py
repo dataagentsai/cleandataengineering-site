@@ -71,7 +71,6 @@ SECTIONS = [
             ("Storage", "/learn/fundamentals/storage/"),
             ("Database families", "/learn/fundamentals/database-families/"),
             ("Row vs column storage", "/learn/row-vs-column-storage/"),
-            ("Python vs Rust: where Rust belongs", "/learn/python-vs-rust/"),
         ]),
         ("Systems and architecture", [
             ("The whole system, end to end", "/learn/data-systems/"),
@@ -238,14 +237,37 @@ SECTIONS = [
             ("Infrastructure as code", "/concepts/iac/"),
         ]),
     ]),
-    ("BI and analytics", [
-        ("BI and analytics", [
+    ("BI engineering", [
+        ("Semantic layer", [
             ("Hop 4: the semantic layer", "/concepts/semantic-layer/"),
             ("Metric views, taught from zero", "/learn/metric-views/"),
             ("Genie and metric views", "/writing/genie-metric-views/"),
+        ]),
+        ("Power BI and Databricks AI/BI", [
             ("Power BI vs Databricks AI/BI", "/learn/power-bi-vs-databricks-ai-bi/"),
             ("Power BI and Fabric, in depth", "/learn/power-bi-vs-databricks-ai-bi/power-bi/"),
             ("Databricks AI/BI, in depth", "/learn/power-bi-vs-databricks-ai-bi/ai-bi/"),
+        ]),
+    ]),
+    ("ML engineering", [
+        ("Concepts: Learning basics", [
+            ("Supervised, unsupervised and reinforcement learning", "/concepts/ml-types/"),
+            ("Train, validation and test sets", "/concepts/train-test-split/"),
+            ("Start with a baseline", "/concepts/baseline/"),
+            ("Overfitting and underfitting", "/concepts/overfitting/"),
+            ("Data leakage", "/concepts/leakage/"),
+            ("Choosing the right metric", "/concepts/metrics/"),
+        ]),
+        ("Concepts: Features and data", [
+            ("Feature engineering", "/concepts/feature-engineering/"),
+            ("Training-serving skew", "/concepts/train-serve-skew/"),
+        ]),
+        ("Concepts: Production ML", [
+            ("Versioning data, code and models", "/concepts/versioning-ml/"),
+            ("Batch vs online prediction", "/concepts/online-batch-inference/"),
+            ("Drift", "/concepts/drift/"),
+            ("CI/CD", "/concepts/ci-cd/"),
+            ("Observability: logs, metrics, traces", "/concepts/observability/"),
         ]),
     ]),
     ("AI engineering", [
@@ -371,25 +393,19 @@ SECTIONS = [
             ("Training data: collect, clean, dedupe, licence", "/concepts/training-data/"),
         ]),
     ]),
-    ("ML", [
-        ("Concepts: Learning basics", [
-            ("Supervised, unsupervised and reinforcement learning", "/concepts/ml-types/"),
-            ("Train, validation and test sets", "/concepts/train-test-split/"),
-            ("Start with a baseline", "/concepts/baseline/"),
-            ("Overfitting and underfitting", "/concepts/overfitting/"),
-            ("Data leakage", "/concepts/leakage/"),
-            ("Choosing the right metric", "/concepts/metrics/"),
+    ("Software engineering", [
+        ("Languages and tools", [
+            ("Python vs Rust: where Rust belongs", "/learn/python-vs-rust/"),
         ]),
-        ("Concepts: Features and data", [
-            ("Feature engineering", "/concepts/feature-engineering/"),
-            ("Training-serving skew", "/concepts/train-serve-skew/"),
+        ("Concepts: Working together", [
+            ("The testing pyramid", "/concepts/testing/"),
         ]),
-        ("Concepts: Production ML", [
-            ("Versioning data, code and models", "/concepts/versioning-ml/"),
-            ("Batch vs online prediction", "/concepts/online-batch-inference/"),
-            ("Drift", "/concepts/drift/"),
-            ("CI/CD", "/concepts/ci-cd/"),
-            ("Observability: logs, metrics, traces", "/concepts/observability/"),
+        ("Concepts: Building services", [
+            ("Queues and asynchronous work", "/concepts/queues/"),
+            ("Transactions and consistency", "/concepts/transactions/"),
+        ]),
+        ("Concepts: Running services", [
+            ("Identity, secrets and least privilege", "/concepts/least-privilege/"),
         ]),
     ]),
     ("Certifications", [
@@ -458,16 +474,6 @@ SECTIONS = [
             ("A third factory: cost engineering", "/learn/software-factories/cost-factory/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
-        ]),
-        ("Software engineering: Working together", [
-            ("The testing pyramid", "/concepts/testing/"),
-        ]),
-        ("Software engineering: Building services", [
-            ("Queues and asynchronous work", "/concepts/queues/"),
-            ("Transactions and consistency", "/concepts/transactions/"),
-        ]),
-        ("Software engineering: Running services", [
-            ("Identity, secrets and least privilege", "/concepts/least-privilege/"),
         ]),
     ]),
     ("Community", [
