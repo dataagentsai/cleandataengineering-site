@@ -16,12 +16,8 @@ SECTIONS = [
     ("Start here", [
         ("Start here", [
             ("Find your path", "/paths/"),
-            ("For leaders: the one-minute version", "/leaders/"),
             ("Pick your cloud", "/platforms/"),
-            ("Key concepts, A to Z", "/concepts/"),
             ("Worried about AI?", "/mindset/"),
-            ("All courses and guides", "/learn/"),
-            ("Simulators", "/simulators/"),
         ]),
     ]),
     ("Data engineering", [
@@ -104,7 +100,7 @@ SECTIONS = [
             ("One batch through Spark and Delta (simulator)", "/learn/data-platform-sim/"),
             ("Spark internals (simulator)", "/learn/data-platform-sim/spark/"),
             ("Delta Lake internals (simulator)", "/learn/data-platform-sim/delta/"),
-            ("Spark performance: 12 problems", "/learn/data-platform-sim/performance/"),
+            ("Spark performance: 12 problems (simulator)", "/learn/data-platform-sim/performance/"),
             ("Join types", "/learn/databricks-interview/joins/"),
             ("Skew, salting and shuffle", "/learn/databricks-interview/skew-and-shuffle/"),
             ("Exploding joins and nested arrays", "/learn/exploding-join-nested-arrays/"),
@@ -123,8 +119,8 @@ SECTIONS = [
         ]),
         ("Quality and testing", [
             ("Shift left: fail fast on data code", "/learn/shift-left/"),
-            ("Data quality, metadata-driven", "/learn/data-platform-sim/data-quality/"),
-            ("Problems solved: SCD2, late data, duplicates", "/learn/data-platform-sim/problems/"),
+            ("Data quality, metadata-driven (simulator)", "/learn/data-platform-sim/data-quality/"),
+            ("Problems solved: SCD2, late data, duplicates (simulator)", "/learn/data-platform-sim/problems/"),
             ("Test architecture for data", "/learn/data-platform-architecture/testing/"),
             ("Test strategy in practice", "/learn/data-platform-architecture/test-strategy/"),
             ("Checks as code, and the Ops gate", "/learn/checks-as-code/"),
@@ -150,6 +146,7 @@ SECTIONS = [
             ("Biggest cost and performance levers", "/learn/databricks-interview/cost-and-performance/"),
             ("Cost and FinOps", "/learn/data-systems/platform/cost/"),
             ("Data platform cost best practices", "/learn/data-platform-cost-best-practices/"),
+            ("Databricks cost calculator", "/learn/data-systems/platform/cost/calculator/"),
         ]),
         ("Security, sharing and recovery", [
             ("Databricks permissions", "/learn/databricks-permissions/"),
@@ -171,6 +168,42 @@ SECTIONS = [
         ("Interview prep", [
             ("Databricks interview prep: all topics", "/learn/databricks-interview/"),
             ("Hard problems and question bank", "/learn/databricks-interview/hard-problems-and-questions/"),
+        ]),
+        ("Concepts: Moving data", [
+            ("ETL vs ELT", "/concepts/etl-elt/"),
+            ("Full vs incremental loads", "/concepts/incremental-loads/"),
+            ("Batch vs streaming", "/concepts/batch-streaming/"),
+            ("Change data capture (CDC)", "/concepts/cdc/"),
+            ("Idempotency", "/concepts/idempotency/"),
+        ]),
+        ("Concepts: Storing data", [
+            ("Warehouse, lake and lakehouse", "/concepts/lakehouse/"),
+            ("File formats: CSV, JSON, Avro, Parquet", "/concepts/file-formats/"),
+            ("Open table formats and ACID", "/concepts/table-formats/"),
+            ("Partitioning and clustering", "/concepts/partitioning/"),
+            ("The small-files problem", "/concepts/small-files/"),
+            ("Separating storage and compute", "/concepts/storage-compute/"),
+        ]),
+        ("Concepts: Shaping data", [
+            ("Medallion architecture (bronze, silver, gold)", "/concepts/medallion/"),
+            ("Dimensional modelling (star schema)", "/concepts/dimensional/"),
+            ("Slowly changing dimensions", "/concepts/scd/"),
+            ("Normalised vs denormalised", "/concepts/normalisation/"),
+        ]),
+        ("Concepts: Trusting data", [
+            ("Data quality dimensions", "/concepts/data-quality/"),
+            ("Data contracts", "/concepts/data-contracts/"),
+            ("Schema evolution", "/concepts/schema-evolution/"),
+            ("Lineage", "/concepts/lineage/"),
+            ("Governance, access and personal data", "/concepts/governance/"),
+        ]),
+        ("Concepts: Running data", [
+            ("Orchestration and DAGs", "/concepts/orchestration/"),
+            ("Backfills and reprocessing", "/concepts/backfill/"),
+            ("Freshness and SLAs", "/concepts/freshness/"),
+            ("Where data costs come from", "/concepts/cost-drivers/"),
+            ("Version control and pull requests", "/concepts/version-control/"),
+            ("Infrastructure as code", "/concepts/iac/"),
         ]),
     ]),
     ("BI and analytics", [
@@ -229,6 +262,42 @@ SECTIONS = [
             ("Code: AgentTwin library", "https://github.com/dataagentsai/agenttwin"),
             ("Code: Eval Harness Framework", "https://github.com/dataagentsai/eval-harness-framework"),
         ]),
+        ("Concepts: Working with models", [
+            ("Deterministic first", "/concepts/deterministic-first/"),
+            ("Context engineering", "/concepts/context-engineering/"),
+            ("Structured output", "/concepts/structured-output/"),
+        ]),
+        ("Concepts: Tools and agents", [
+            ("Tool calling", "/concepts/tool-calling/"),
+            ("Model Context Protocol (MCP)", "/concepts/mcp/"),
+            ("Agent skills", "/concepts/agent-skills/"),
+            ("The agent loop", "/concepts/agent-loop/"),
+            ("The harness", "/concepts/harness/"),
+            ("Harness engineering", "/concepts/harness-engineering/"),
+            ("Loop engineering", "/concepts/loop-engineering/"),
+            ("Computer use", "/concepts/computer-use/"),
+            ("Multi-agent systems", "/concepts/multi-agent/"),
+            ("Agent-to-agent protocol (A2A)", "/concepts/a2a/"),
+            ("State and durable waits", "/concepts/durable-state/"),
+            ("Human approval", "/concepts/human-approval/"),
+        ]),
+        ("Concepts: Knowledge", [
+            ("Chunking", "/concepts/chunking/"),
+            ("Agentic RAG", "/concepts/agentic-rag/"),
+            ("Agent memory", "/concepts/agent-memory/"),
+        ]),
+        ("Concepts: Safety and proof", [
+            ("Checks before and after", "/concepts/guardrails/"),
+            ("Prompt injection", "/concepts/prompt-injection/"),
+            ("Agent identity", "/concepts/agent-identity/"),
+            ("Tracing an AI system", "/concepts/tracing-ai/"),
+        ]),
+        ("Concepts: Engineering basics", [
+            ("Spec-driven development", "/concepts/spec-driven-development/"),
+            ("APIs and contracts", "/concepts/apis/"),
+            ("Retries, timeouts and backoff", "/concepts/retries/"),
+            ("Ports and adapters", "/concepts/ports-adapters/"),
+        ]),
     ]),
     ("LLM engineering", [
         ("Choose a model", [
@@ -241,9 +310,55 @@ SECTIONS = [
             ("A language model from scratch", "/learn/small-llm-from-scratch/"),
             ("Vector Search on Databricks", "/learn/databricks-interview/vector-search/"),
         ]),
+        ("Concepts: How models work", [
+            ("How a language model works", "/concepts/next-token/"),
+            ("Attention and the transformer", "/concepts/attention/"),
+            ("Tokens and the context window", "/concepts/tokens-context/"),
+            ("Context rot", "/concepts/context-rot/"),
+            ("Temperature and sampling", "/concepts/sampling/"),
+            ("Reasoning models", "/concepts/reasoning-models/"),
+            ("Embeddings", "/concepts/embeddings/"),
+        ]),
+        ("Concepts: Adapting models", [
+            ("Prompt, retrieve or fine-tune?", "/concepts/prompt-rag-tune/"),
+            ("Pre-training, fine-tuning and alignment", "/concepts/training-stages/"),
+            ("LoRA and efficient fine-tuning", "/concepts/lora/"),
+            ("Retrieval-augmented generation (RAG)", "/concepts/rag/"),
+        ]),
+        ("Concepts: Serving models", [
+            ("Quantisation", "/concepts/quantisation/"),
+            ("Serving: batching, KV cache, latency vs throughput", "/concepts/inference/"),
+            ("Caching", "/concepts/caching/"),
+            ("LLM cost: tokens, caching and routing", "/concepts/llm-cost/"),
+        ]),
+        ("Concepts: Quality and data", [
+            ("Hallucination and grounding", "/concepts/hallucination/"),
+            ("Evaluation", "/concepts/evals/"),
+            ("LLM as judge", "/concepts/llm-as-judge/"),
+            ("Benchmarks and contamination", "/concepts/benchmarks/"),
+            ("Training data: collect, clean, dedupe, licence", "/concepts/training-data/"),
+        ]),
     ]),
     ("ML", [
-        ("ML", [("Key ML ideas (pages coming)", "/concepts/#ml-engineering")]),
+        ("Concepts: Learning basics", [
+            ("Supervised, unsupervised and reinforcement learning", "/concepts/ml-types/"),
+            ("Train, validation and test sets", "/concepts/train-test-split/"),
+            ("Start with a baseline", "/concepts/baseline/"),
+            ("Overfitting and underfitting", "/concepts/overfitting/"),
+            ("Data leakage", "/concepts/leakage/"),
+            ("Choosing the right metric", "/concepts/metrics/"),
+        ]),
+        ("Concepts: Features and data", [
+            ("Feature engineering", "/concepts/feature-engineering/"),
+            ("Training-serving skew", "/concepts/train-serve-skew/"),
+        ]),
+        ("Concepts: Production ML", [
+            ("Versioning data, code and models", "/concepts/versioning-ml/"),
+            ("Batch vs online prediction", "/concepts/online-batch-inference/"),
+            ("Drift", "/concepts/drift/"),
+            ("CI/CD", "/concepts/ci-cd/"),
+            ("Observability: logs, metrics, traces", "/concepts/observability/"),
+        ]),
     ]),
     ("Forward deployed engineering", [
         ("The role and roadmap", [
@@ -267,6 +382,21 @@ SECTIONS = [
             ("Claude FDE learning path", "/forward-deployed/claude-fde-path/"),
             ("Official: Anthropic Claude FDE path", "https://anthropic-partners.skilljar.com/path/claude-fde"),
         ]),
+        ("Concepts: Understand", [
+            ("Discovery: the problem in their words", "/concepts/discovery/"),
+            ("Agree the measure of success first", "/concepts/success-measure/"),
+            ("Data map and owners", "/concepts/data-map/"),
+            ("Scope by what it will not do", "/concepts/scope-out/"),
+        ]),
+        ("Concepts: Deliver", [
+            ("Prototype vs product", "/concepts/prototype-product/"),
+            ("Deploy in their cloud", "/concepts/deploy-their-cloud/"),
+            ("Evidence, not demos", "/concepts/evidence/"),
+        ]),
+        ("Concepts: Scale", [
+            ("Hand-over and runbooks", "/concepts/handover/"),
+            ("One framework, many customers", "/concepts/reusable-assets/"),
+        ]),
     ]),
     ("Certifications", [
         ("Certifications", [
@@ -278,6 +408,9 @@ SECTIONS = [
         ]),
     ]),
     ("How we work", [
+        ("For leaders", [
+            ("For leaders: the one-minute version", "/leaders/"),
+        ]),
         ("Data project essentials", [
             ("The roadmap: 15 topics", "/how-we-work/data-essentials/"),
             ("The programme: 6 weeks", "/how-we-work/data-essentials/programme/"),
@@ -330,6 +463,16 @@ SECTIONS = [
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),
+        ("Software engineering: Working together", [
+            ("The testing pyramid", "/concepts/testing/"),
+        ]),
+        ("Software engineering: Building services", [
+            ("Queues and asynchronous work", "/concepts/queues/"),
+            ("Transactions and consistency", "/concepts/transactions/"),
+        ]),
+        ("Software engineering: Running services", [
+            ("Identity, secrets and least privilege", "/concepts/least-privilege/"),
+        ]),
     ]),
     ("Community", [
         ("Build with us", [
@@ -361,6 +504,9 @@ SECTIONS = [
 
 # Old menu targets that stay reachable, but from a page instead of the menu (no page loses its way in).
 REACHED_ELSEWHERE = {
+    "/simulators/": "each simulator sits in its own topic group, marked (simulator)",
+    "/concepts/": "each concept sits in its own section, under Concepts: <topic>",
+    "/learn/": "every course and guide sits in its own section; /learn/ stays as the all-pages index",
     "/data-engineering/": "becomes the Data engineering section's hub page",
     "/platforms/databricks/": "Pick your cloud, and the platform tab on every hub",
     "/platforms/aws/": "Pick your cloud, and the platform tab on every hub",
