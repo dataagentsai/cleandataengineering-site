@@ -541,6 +541,7 @@ CSS = """<style>
     border-right:1.5px dashed var(--rule-firm); padding:22px 12px 40px 16px; z-index:60; font-family:var(--sans); font-size:14.5px; line-height:1.4; }
   .sidepanel .sbrand { font-family:var(--hand); font-size:22px; color:var(--ink); text-decoration:none; display:block; margin:0 0 6px 8px; }
   .sidepanel .navhead { font-family:var(--sans); font-size:11.5px; font-weight:400; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin:18px 0 4px 8px; }
+  .sidepanel .navsub { font-family:var(--sans); font-size:12px; line-height:1.35; color:var(--faint); margin:0 8px 4px; }
   .sidepanel ul { list-style:none; margin:0; padding:0; } .sidepanel li { margin:0; }
   .sidepanel a { display:block; padding:4px 8px; border-radius:9px; color:var(--ink); text-decoration:none; }
   .sidepanel a:hover { background:var(--peri-wash); }
@@ -609,6 +610,8 @@ def panel():
         return "<ul>" + "".join(f'<li><a href="{h}">{t}</a></li>' for t, h in pages) + "</ul>"
     for sec, groups in REG.SECTIONS:
         out.append(f'<p class="navhead">{sec}</p>')
+        if sec in REG.SECTION_BLURBS:
+            out.append(f'<p class="navsub">{REG.SECTION_BLURBS[sec]}</p>')
         for grp, pages in groups:
             if len(groups) == 1:
                 out.append(links(pages))

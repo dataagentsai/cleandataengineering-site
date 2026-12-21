@@ -504,6 +504,20 @@ SECTIONS = [
     ]),
 ]
 
+# One plain-English line under each section name in the menu, for people who don't know the jargon.
+SECTION_BLURBS = {
+    "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
+    "Data engineering": "Collecting, cleaning and organising a company's data so people can trust it",
+    "BI engineering": "Turning that data into reports and dashboards that managers use",
+    "ML engineering": "Teaching computers to predict things from data, and running that safely",
+    "AI engineering": "Building AI assistants and agents that do real work, and keeping them under control",
+    "LLM engineering": "How ChatGPT-style language models work, which to pick, and how to use them",
+    "Software engineering": "The everyday craft of building and running dependable software",
+    "Certifications": "Exams that prove your skills, and how to prepare",
+    "Project delivery": "How data and AI projects are run: planning, people, leadership, risk",
+    "Community": "Open projects, research, and AI used for good causes",
+}
+
 # Old menu targets that stay reachable, but from a page instead of the menu (no page loses its way in).
 REACHED_ELSEWHERE = {
     "/simulators/": "each simulator sits in its own topic group, marked (simulator)",
