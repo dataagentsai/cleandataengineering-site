@@ -35,7 +35,7 @@ FEATURED = {
                         ("A language model from scratch", "/learn/small-llm-from-scratch/")],
     "Software engineering": [("Python vs Rust", "/learn/python-vs-rust/"), ("The testing pyramid", "/concepts/testing/"), ("CI/CD", "/concepts/ci-cd/")],
     "Certifications": [("All certifications", "/certifications/"), ("Claude Certified Architect", "/certifications/claude-certified-architect/"),
-                       ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"), ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/")],
+                       ("Databricks Data Engineer Associate", "/certifications/databricks-data-engineer-associate/"), ("Claude Certified Developer – Foundations", "/certifications/claude-certified-developer/CCDV-F/"), ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"), ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/")],
     "Project delivery": [("The roadmap: 15 topics", "/how-we-work/data-essentials/"), ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),
                          ("The technical anchor", "/learn/technical-anchor/"), ("Estimation mistakes", "/how-we-work/estimation/")],
     "Community": [("Projects to join", "/projects/"), ("Open specifications", "/research/"), ("AI for a cause", "/ai-for-cause/"), ("Hard problems", "/problems/")],

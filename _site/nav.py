@@ -427,9 +427,11 @@ SECTIONS = [
         cloud("Claude (Anthropic)", "anthropic", ["ai", "certs"]),
         ("Certifications", "/certifications/", [
             ("All certifications", "/certifications/"),
+            ("Databricks Data Engineer Associate prep", "/certifications/databricks-data-engineer-associate/"),
             ("Databricks Data Engineer Professional prep", "/certifications/databricks-data-engineer-professional/"),
             ("Databricks GenAI Engineer prep", "/certifications/databricks-genai-engineer/"),
             ("Claude Certified Architect prep", "/certifications/claude-certified-architect/"),
+            ("Claude Certified Developer – Foundations prep", "/certifications/claude-certified-developer/CCDV-F/"),
             ("Azure AI Engineer (AI-103) prep", "/certifications/azure-ai-engineer/"),
         ], "cap"),
     ]),

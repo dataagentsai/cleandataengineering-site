@@ -462,9 +462,11 @@ SECTIONS = [
         ("Certifications and paths", [
             ("Find your path", "/paths/"),
             ("All certifications", "/certifications/"),
+            ("Databricks Data Engineer Associate", "/certifications/databricks-data-engineer-associate/"),
             ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"),
             ("Databricks GenAI Engineer", "/certifications/databricks-genai-engineer/"),
             ("Claude Certified Architect", "/certifications/claude-certified-architect/"),
+            ("Claude Certified Developer – Foundations", "/certifications/claude-certified-developer/CCDV-F/"),
             ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/"),
         ]),
     ]),
