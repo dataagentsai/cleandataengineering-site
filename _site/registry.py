@@ -51,6 +51,29 @@ SECTIONS = [
             ("One framework, many customers", "/concepts/reusable-assets/"),
         ]),
     ]),
+    ("Domain and business", [
+        ("For business leaders", [
+            ("For leaders: the one-minute version", "/leaders/"),
+            ("Worried about AI?", "/mindset/"),
+        ]),
+        ("AI agents by industry", [
+            ("AI agents by industry: overview", "/ai-engineering/vertical-agents/"),
+            ("Banking", "/ai-engineering/vertical-agents/banking/"),
+            ("Insurance", "/ai-engineering/vertical-agents/insurance/"),
+            ("Hospitals and clinics", "/ai-engineering/vertical-agents/healthcare/"),
+            ("Pharma and life sciences", "/ai-engineering/vertical-agents/pharma/"),
+            ("Retail and e-commerce", "/ai-engineering/vertical-agents/retail/"),
+            ("Hotels and hospitality", "/ai-engineering/vertical-agents/hotels/"),
+            ("Logistics and freight", "/ai-engineering/vertical-agents/logistics/"),
+            ("Manufacturing", "/ai-engineering/vertical-agents/manufacturing/"),
+            ("Telecom", "/ai-engineering/vertical-agents/telecom/"),
+            ("Property management", "/ai-engineering/vertical-agents/property/"),
+        ]),
+        ("Worked examples", [
+            ("Drug-safety agent on Databricks: the tour", "/learn/drug-safety-agent-databricks/"),
+            ("Big picture simulators: AI agents in ten industries", "/learn/big-picture/"),
+        ]),
+    ]),
     ("Data engineering", [
         ("Training modules (free)", [
             ("The training roadmap: all modules", "/learn/modules/"),
@@ -274,7 +297,6 @@ SECTIONS = [
         ("Start with the map", [
             ("The AI Universe", "/learn/ai-universe/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
-            ("Big picture simulators: AI agents in ten industries", "/learn/big-picture/"),
             ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
             ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
@@ -297,9 +319,7 @@ SECTIONS = [
             ("Agent guardrails", "/learn/agent-guardrails/"),
             ("AI Assurance Catalog", "https://dataagentsai.github.io/ai-assurance-catalog/"),
         ]),
-        ("Agents in industries", [
-            ("Vertical agents", "/ai-engineering/vertical-agents/"),
-            ("Drug-safety agent on Databricks: the tour", "/learn/drug-safety-agent-databricks/"),
+        ("Running agents", [
             ("Agents in production: what long-running ones teach us", "/learn/agents-in-production/"),
         ]),
         ("Trust and governance", [
@@ -420,7 +440,6 @@ SECTIONS = [
     ]),
     ("Project delivery", [
         ("For leaders", [
-            ("For leaders: the one-minute version", "/leaders/"),
         ]),
         ("Data project essentials", [
             ("The roadmap: 15 topics", "/how-we-work/data-essentials/"),
@@ -445,7 +464,6 @@ SECTIONS = [
             ("Fail fast", "/how-we-work/data-essentials/fail-fast/"),
         ]),
         ("Thinking and project management", [
-            ("Worried about AI?", "/mindset/"),
             ("All thinking, analysis and PM pages", "/how-we-work/"),
             ("Learn to learn", "/how-we-work/learn-to-learn/"),
             ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),
@@ -507,6 +525,7 @@ SECTIONS = [
 # One plain-English line under each section name in the menu, for people who don't know the jargon.
 SECTION_BLURBS = {
     "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
+    "Domain and business": "Start from your industry or your business question, in plain language, no code",
     "Data engineering": "Collecting, cleaning and organising a company's data so people can trust it",
     "BI engineering": "Turning that data into reports and dashboards that managers use",
     "ML engineering": "Teaching computers to predict things from data, and running that safely",
