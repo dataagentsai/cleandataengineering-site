@@ -301,6 +301,8 @@ SECTIONS = [
             ("The Agent Factory", "/learn/software-factories/agent-factory/"),
             ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
             ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
+            ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
+            ("A third factory: cost engineering", "/learn/software-factories/cost-factory/"),
             ("Spec-driven development: agents", "/leaders/spec-driven/"),
             ("Spec-driven development: data platforms", "/leaders/spec-driven/data-platform/"),
         ]),
