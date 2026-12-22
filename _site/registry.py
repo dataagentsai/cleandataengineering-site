@@ -73,6 +73,21 @@ SECTIONS = [
             ("Side by side, and build your own", "/learn/software-factories/side-by-side/"),
         ]),
     ]),
+    ("Vertical", [
+        ("Industries", [
+            ("All verticals: overview", "/verticals/"),
+            ("Hospitality", "/verticals/hospitality/"),
+            ("Retail and e-commerce", "/verticals/retail/"),
+            ("Banking", "/verticals/banking/"),
+            ("Insurance", "/verticals/insurance/"),
+            ("Healthcare", "/verticals/healthcare/"),
+            ("Pharma and life sciences", "/verticals/pharma/"),
+            ("Logistics and freight", "/verticals/logistics/"),
+            ("Manufacturing", "/verticals/manufacturing/"),
+            ("Telecom", "/verticals/telecom/"),
+            ("Property", "/verticals/property/"),
+        ]),
+    ]),
     ("Domain and business", [
         ("For business leaders", [
             ("For leaders: the one-minute version", "/leaders/"),
@@ -544,6 +559,7 @@ SECTIONS = [
 SECTION_BLURBS = {
     "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
     "Spec-driven engineering": "Write the spec, then let a software factory build from it: agents, data platforms, cost control",
+    "Vertical": "How each industry works, makes money and where AI fits, in pictures",
     "Domain and business": "Start from your industry or your business question, in plain language, no code",
     "Data engineering": "Collecting, cleaning and organising a company's data so people can trust it",
     "BI engineering": "Turning that data into reports and dashboards that managers use",

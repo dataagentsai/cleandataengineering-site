@@ -21,6 +21,7 @@ FEATURED = {
                                      ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"), ("Claude FDE learning path", "/forward-deployed/claude-fde-path/")],
     "Spec-driven engineering": [("Software factories: start here", "/learn/software-factories/"), ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
                                 ("The Agent Factory", "/learn/software-factories/agent-factory/"), ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/")],
+    "Vertical": [("All verticals", "/verticals/"), ("Hospitality", "/verticals/hospitality/"), ("Retail and e-commerce", "/verticals/retail/"), ("Banking", "/verticals/banking/")],
     "Domain and business": [("For leaders: the one-minute version", "/leaders/"), ("AI agents by industry", "/ai-engineering/vertical-agents/"),
                             ("Worried about AI?", "/mindset/"), ("Drug-safety agent: the tour", "/learn/drug-safety-agent-databricks/")],
     "Data engineering": [("Training modules (free)", "/learn/modules/"), ("The whole system, end to end", "/learn/data-systems/"),
