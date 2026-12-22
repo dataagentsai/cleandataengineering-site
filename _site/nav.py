@@ -364,6 +364,7 @@ SECTIONS = [
         ], "cap"),
         ("AI", "/learn/ai-universe/", [
             ("The AI Universe", "/learn/ai-universe/"),
+            ("AI products: the Lego blocks", "/learn/ai-universe/products/"),
             ("Agent Harness, the big picture", "/learn/agent-harness-intro/"),
             ("Agent Harness", "/learn/agent-harness/"),
             ("Agent Harness: architecture map", "/learn/agent-harness-stack-map/"),

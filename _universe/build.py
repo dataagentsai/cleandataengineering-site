@@ -19,11 +19,12 @@ wb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wb)
 kit = wb.kit
 from data import FAMILIES, KINDS, PLATFORMS, PLACE, ZOOM  # noqa: E402
+from products import VENDORS, PLUGS, RECIPES  # noqa: E402
 
 E = html.escape
 KINDS = dict(KINDS, pattern=("Pattern", "a way of combining concepts, not a product", "RAG, ReAct, human-in-the-loop"))
-FILL = {"rose": "#F7D5E3", "mint": "#CDEFD9", "lav": "#DCCFF3", "butter": "#FFE59A", "peri": "#D3E6F7", "peach": "#FBE0D0", "sage": "#DCEBC9"}
-WASH = {"rose": "var(--rose-wash)", "mint": "var(--mint-wash)", "lav": "#F5F1FC", "butter": "var(--butter-wash)", "peri": "var(--peri-wash)", "peach": "#FDF3EC", "sage": "#F3F8EC"}
+FILL = {"rose": "#F7D5E3", "mint": "#CDEFD9", "lav": "#DCCFF3", "butter": "#FFE59A", "peri": "#D3E6F7", "peach": "#FBE0D0", "sage": "#DCEBC9", "sky": "#CFE3F1", "sand": "#EBDDC3"}
+WASH = {"rose": "var(--rose-wash)", "mint": "var(--mint-wash)", "lav": "#F5F1FC", "butter": "var(--butter-wash)", "peri": "var(--peri-wash)", "peach": "#FDF3EC", "sage": "#F3F8EC", "sky": "#F1F7FB", "sand": "#FAF6EE"}
 BASE = "/learn/ai-universe"
 
 CSS = """<style>
@@ -62,18 +63,18 @@ def fam_nav(cur=None):
 
 
 def mind_map():
-    """The 5-second view: seven families around one AI system."""
-    W, H, cx, cy = 1000, 690, 500, 345
+    """The 5-second view: nine families around one AI system."""
+    W, H, cx, cy = 1200, 820, 600, 410
     d = ""
     n = len(FAMILIES)
     spots = []
     for i, (fid, name, q, col, buckets) in enumerate(FAMILIES):
         a = -math.pi / 2 + 2 * math.pi * i / n
-        x, y = cx + 360 * math.cos(a), cy + 245 * math.sin(a)
+        x, y = cx + 470 * math.cos(a), cy + 320 * math.sin(a)
         spots.append((x, y))
         d += f'<line class="lnd" x1="{cx}" y1="{cy}" x2="{x}" y2="{y}"/>'
     d += f'<ellipse cx="{cx}" cy="{cy}" rx="128" ry="62" style="fill:#fff;stroke:#222;stroke-width:2.4"/>'
-    d += kit.text(cx, cy - 4, "An AI system", "tt", "middle") + kit.text(cx, cy + 22, "seven families of stacks", "sm", "middle")
+    d += kit.text(cx, cy - 4, "An AI system", "tt", "middle") + kit.text(cx, cy + 22, "nine families of stacks", "sm", "middle")
     for (x, y), (fid, name, q, col, buckets) in zip(spots, FAMILIES):
         w, h = 256, 128
         short = {"harness": "AI application (harness)", "assurance": "Assurance & operations", "compute": "Compute & infrastructure"}.get(fid, name)
@@ -92,8 +93,8 @@ def mind_map():
                 + kit.text(x, by + 28, short, "tt", "middle") + kit.text(x, by + 48, q, "sm", "middle")
                 + "".join(kit.text(x, by + 70 + j * 17, ln, "sm", "middle").replace('class="sm"', 'class="sm" style="font-size:13px"') for j, ln in enumerate(lines[:3])))
         d += f'<a class="lk" href="{link(fid)}"><title>Open: {E(name)}</title>{body}</a>'
-    return wb.figure(W, H, d, "A mind map: an AI system in the middle, surrounded by seven families of stacks, each listing its concept buckets.",
-                     "Every name you will ever hear goes into one of these seven families, and into one bucket inside it. Click a family to open it.")
+    return wb.figure(W, H, d, "A mind map: an AI system in the middle, surrounded by nine families of stacks, each listing its concept buckets.",
+                     "Every name you will ever hear goes into one of these nine families, and into one bucket inside it. Click a family to open it.")
 
 
 def concept_figure():
@@ -149,7 +150,7 @@ def index_page():
     fams = "".join(f'<li><a href="{link(fid)}">{E(name)}</a>: {E(q)} <span style="color:var(--faint)">({len(b)} buckets)</span></li>'
                    for fid, name, q, col, b in FAMILIES)
     body = f"""<div class="hero hub-hero"><div><h1>The AI Universe</h1>
-<p class="thesis">So many names, every week. Before you climb, draw the map. Every product, library, protocol and model you will ever hear about fits into <em>one of seven families</em>, and into one bucket inside it. Learn the bucket once, as a concept; then every new name is just another way of doing a job you already understand.</p></div>
+<p class="thesis">So many names, every week. Before you climb, draw the map. Every product, library, protocol and model you will ever hear about fits into <em>one of nine families</em>, and into one bucket inside it. Learn the bucket once, as a concept; then every new name is just another way of doing a job you already understand.</p></div>
 <img src="/assets/illustrations/learn.svg" alt="" width="420" height="300"></div>
 <h2>The map, in five seconds <span class="zoom">zoom 1</span></h2>
 {mind_map()}
@@ -160,10 +161,11 @@ def index_page():
 <div><b>Place every new name</b>Four questions file anything new in under a minute. <a href="{link('place-it')}">Try it →</a></div>
 <div><b>Then zoom in</b>Each family links to the course or project that goes deep. <a href="{link('harness')}">Start with the harness →</a></div>
 </div>
-<h2>The seven families</h2><ol>{fams}</ol>
+<h2>The nine families</h2><ol>{fams}</ol>
 <p>Next: <a href="{link('concept-and-physical')}">concept and physical, the one idea that makes this work →</a></p>
+<p>Or see the big vendors' products on this map: <a href="{link('products')}">AI products, the Lego blocks →</a></p>
 """
-    return wb.page("The AI Universe", "A map of the whole AI landscape: seven families of stacks, the concept buckets inside each, and the products that fill them.",
+    return wb.page("The AI Universe", "A map of the whole AI landscape: nine families of stacks, the concept buckets inside each, and the products that fill them.",
                    f"{wb.SITE}{link('')}", body, wb.kit_css() + CSS)
 
 
@@ -188,16 +190,93 @@ def concept_page():
     return wb.page("Concept and physical", "Learn the concept once; products are where it happens to live.", f"{wb.SITE}{link('concept-and-physical')}", body, wb.kit_css() + CSS)
 
 
+def _all_place():
+    seen = {r[0].lower() for r in PLACE}
+    extra = [(n, f, b, k, plug) for _, _, ps in VENDORS for n, f, b, k, plug in ps if n.lower() not in seen]
+    return PLACE + extra
+
+
+def constellation():
+    """Vendors around a centre of shared plugs; one dot per product, coloured by Universe family."""
+    W, H, cx, cy = 1200, 820, 600, 410
+    d, n = "", len(VENDORS)
+    col = {f[0]: f[3] for f in FAMILIES}
+    spots = []
+    for i in range(n):
+        a = -math.pi / 2 + 2 * math.pi * i / n
+        spots.append((cx + 470 * math.cos(a), cy + 320 * math.sin(a)))
+        d += f'<line class="lnd" x1="{cx}" y1="{cy}" x2="{spots[-1][0]}" y2="{spots[-1][1]}"/>'
+    d += f'<ellipse cx="{cx}" cy="{cy}" rx="150" ry="70" style="fill:#fff;stroke:#222;stroke-width:2.4"/>'
+    d += kit.text(cx, cy - 8, "Shared plugs", "tt", "middle") + kit.text(cx, cy + 14, "MCP · A2A · OpenAI API", "sm", "middle") + kit.text(cx, cy + 32, "OpenTelemetry", "sm", "middle")
+    for (x, y), (vname, line, prods) in zip(spots, VENDORS):
+        w, h = 240, 118
+        bx, by = x - w / 2, y - h / 2
+        dots = ""
+        for j, pr in enumerate(prods):
+            dx, dy = bx + 22 + (j % 9) * 22, by + 66 + (j // 9) * 24
+            dots += f'<circle cx="{dx}" cy="{dy}" r="8" style="fill:{FILL[col[pr[1]]]};stroke:#222;stroke-width:1.5"><title>{E(pr[0])}</title></circle>'
+        body = (f'<rect x="{bx + 5}" y="{by + 5}" width="{w - 2}" height="{h - 2}" rx="18" style="fill:#F4F1EA;stroke:none"/>'
+                f'<rect x="{bx}" y="{by}" width="{w}" height="{h}" rx="18" style="fill:#fff;stroke:#222;stroke-width:2"/>'
+                + kit.text(x, by + 30, vname, "tt", "middle") + kit.text(x, by + 50, f"{len(prods)} blocks", "sm", "middle") + dots)
+        d += f'<a class="lk" href="#v-{E(vname.split()[0].lower())}"><title>{E(vname)}</title>{body}</a>'
+    return wb.figure(W, H, d, "A map: shared plugs in the middle, nine vendors around them, each with one coloured dot per product.",
+                     "Each dot is one product, coloured by the Universe family it belongs to (legend below). The middle is what lets blocks from different vendors join.")
+
+
+def products_page():
+    fam = {f[0]: (f[1], f[3]) for f in FAMILIES}
+    legend = '<div class="parts">' + "".join(f'<span style="background:{FILL[c]}">{E(nm)}</span>' for nm, c in fam.values()) + "</div>"
+    head = "".join(f"<th>{E(f[1].split(' (')[0].split(' &')[0])}</th>" for f in FAMILIES)
+    rows = ""
+    for vname, line, prods in VENDORS:
+        cells = ""
+        for f in FAMILIES:
+            items = [p[0] for p in prods if p[1] == f[0]]
+            cells += f'<td style="background:{WASH[f[3]] if items else "#fff"}">{"<br>".join(E(i) for i in items) or "—"}</td>'
+        rows += f"<tr><th>{E(vname)}</th>{cells}</tr>"
+    cards = ""
+    for vname, line, prods in VENDORS:
+        trs = "".join(f"<tr><td><b>{E(n)}</b></td><td><a href='{link(f)}'>{E(fam[f][0])}</a>: {E(b)}</td>"
+                      f"<td><span class='kind'>{E(KINDS[k][0])}</span></td><td>{E(plug)}</td></tr>" for n, f, b, k, plug in prods)
+        cards += (f'<div class="bucket" id="v-{E(vname.split()[0].lower())}"><h3>{E(vname)}</h3><p class="concept">{E(line)}</p>'
+                  f'<div class="tw"><table class="plain"><tr><th>Block</th><th>Where it sits</th><th>Kind</th><th>Plugs into</th></tr>{trs}</table></div></div>')
+    plugs = "".join(f"<tr><td><b>{E(a)}</b></td><td>{E(b)}</td><td>{E(c)}</td></tr>" for a, b, c in PLUGS)
+    rec = "".join(f"<tr><td><b>{E(a)}</b></td><td>{E(b)}</td></tr>" for a, b in RECIPES)
+    body = f"""{crumbs('AI products')}
+<div class="hero"><h1>AI products: the Lego blocks</h1>
+<p class="thesis">Each big vendor sells a family of pieces. This page puts every piece on the AI Universe, so you can see what job it does, what kind of thing it is, and what it plugs into, then snap blocks from different vendors together.</p></div>
+{constellation()}
+{legend}
+<p style="font:13.5px var(--sans);color:var(--faint)">Written 22 December 2026 from the authors' knowledge. Names and features change quickly and were not tested one by one. Items marked VERIFY are named by the site owner and not yet confirmed. Check the vendor before relying on a block.</p>
+<h2>The shared plugs</h2>
+<p>Blocks from different vendors join where there is an open standard. Learn these before any single product.</p>
+<div class="tw"><table class="plain"><tr><th>Plug</th><th>Joins</th><th>Why it matters</th></tr>{plugs}</table></div>
+<h2>Vendor by family</h2>
+<p>Read across a row to see what one vendor offers. Read down a column to see who you could borrow from. An empty cell is a gap to fill from someone else.</p>
+<div class="tw"><table class="plain"><tr><th>Vendor</th>{head}</tr>{rows}</table></div>
+<h2>Every block, by vendor</h2>
+{cards}
+<h2>Example builds from mixed blocks</h2>
+<div class="tw"><table class="plain"><tr><th>What you build</th><th>Blocks, left to right</th></tr>{rec}</table></div>
+<h2>Not here yet</h2>
+<ul><li>Smaller and specialist vendors (Mistral, Cohere, xAI, DeepSeek, Qwen) and open-source frameworks such as LangGraph; the <a href="{link('place-it')}">place-it list</a> has some.</li>
+<li>Prices, limits and regional availability.</li>
+<li>Tested compatibility between specific blocks. The page says what each block is meant to plug into, not that we ran it.</li></ul>
+{fam_nav()}"""
+    return wb.page("AI products: the Lego blocks", "AI products from the big vendors placed on the AI Universe: layer, kind and what each plugs into, with shared plugs and example builds.",
+                   f"{wb.SITE}{link('products')}", body, wb.kit_css() + CSS)
+
+
 def place_page():
     fam = {fid: (name, col) for fid, name, q, col, b in FAMILIES}
     rows = "".join(f"<tr><td><b>{E(n)}</b></td><td><a href='{link(f)}'>{E(fam[f][0])}</a></td><td>{E(b)}</td>"
                    f"<td><span class='kind'>{E(KINDS[k][0])}</span></td><td>{E(knew)}</td></tr>"
-                   for n, f, b, k, knew in sorted(PLACE, key=lambda r: ([x[0] for x in FAMILIES].index(r[1]), r[2], r[0])))
+                   for n, f, b, k, knew in sorted(_all_place(), key=lambda r: ([x[0] for x in FAMILIES].index(r[1]), r[2], r[0])))
     body = f"""{crumbs('Place the new thing')}
 <div class="hero"><h1>Place the new thing</h1>
 <p class="thesis">A new name appears. Before reading its docs, ask four questions. Most of the time you discover you already understand it: it is a known concept, done a new way.</p></div>
 {place_figure()}
-<h2>{len(PLACE)} names, already placed</h2>
+<h2>{len(_all_place())} names, already placed</h2>
 <div class="tw"><table class="plain"><tr><th>Name</th><th>Family</th><th>Bucket</th><th>Kind</th><th>You already know it as</th></tr>{rows}</table></div>
 <p>Some names sit in several buckets: a bundle like Microsoft Foundry or Databricks spans many families. Place it by the job you are using it for.</p>
 {fam_nav()}"""
@@ -226,7 +305,7 @@ def main():
     out = ROOT / "learn" / "ai-universe" if publish else HERE / "preview"
     if not publish:
         BASE = "/_universe/preview"
-    pages = {"": index_page(), "concept-and-physical": concept_page(), "place-it": place_page()}
+    pages = {"": index_page(), "concept-and-physical": concept_page(), "place-it": place_page(), "products": products_page()}
     for i, f in enumerate(FAMILIES):
         pages[f[0]] = family_page(f, i)
     for rel, html_ in pages.items():

@@ -323,6 +323,7 @@ SECTIONS = [
     ("AI engineering", [
         ("Start with the map", [
             ("The AI Universe", "/learn/ai-universe/"),
+            ("AI products: the Lego blocks", "/learn/ai-universe/products/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
             ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
             ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
