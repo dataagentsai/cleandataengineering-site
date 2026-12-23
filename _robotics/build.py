@@ -32,9 +32,9 @@ def hub():
     items = [(t["title"], url(t), "", t["summary"]) for t in TOPICS]
     body = (sd.crumbs(("Home", "/"), ("Physical AI", "/learn/physical-ai/"), ("Robotics foundations", None))
             + '<div class="hero" style="padding-top:28px"><h1>Robotics foundations</h1>'
-            '<p class="lede">The five ideas under every robot: how it is built and controlled, how it sees, how you practise in simulation, how the software is organised, and how it flies. Read in order; each page ends with questions to check yourself. They support the <a href="/learn/physical-ai/">Physical AI roadmap</a>.</p></div>'
+            '<p class="lede">The ideas under every robot: how it is built and controlled, how it sees, how you practise in simulation, how the software is organised, how it flies, how it handles objects, how it finds its way, and how it learns. Read in order; each page ends with questions to check yourself. They support the <a href="/learn/physical-ai/">Physical AI roadmap</a>.</p></div>'
             + sd.cards(items))
-    sd.write(BASE, "Robotics foundations", "Robot basics, perception, simulation, ROS 2 and drones: the foundations of robotics and Physical AI, one page each.", body)
+    sd.write(BASE, "Robotics foundations", "Robot basics, perception, simulation, ROS 2, drones, manipulation, navigation and reinforcement learning: the foundations of robotics and Physical AI, one page each.", body)
 
 
 def pages():

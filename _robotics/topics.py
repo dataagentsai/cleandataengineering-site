@@ -305,4 +305,187 @@ Inspection (roofs, towers, pipelines), mapping and surveying, agriculture, deliv
 - How does a quadcopter turn without tilting?
 - Name three things that should trigger a return to launch.
 """),
+
+    dict(slug="manipulation", title="Manipulation: arms, grippers and grasping",
+         summary="How robot arms reach, how grippers hold, and why picking up an unfamiliar object is still hard.",
+         body="""
+## The idea
+
+Manipulation is a robot changing the world with its hands: picking, placing, pushing, inserting, screwing, pouring. It combines everything in [robot basics](/learn/robotics/robot-basics/) (kinematics and control) with [perception](/learn/robotics/perception/) (finding the object) and contact physics (what happens when you touch it). Contact is what makes it hard.
+
+## The hardware
+
+| Part | Choices | Notes |
+|---|---|---|
+| Arm | Six or seven joints; articulated, SCARA, delta, gantry | Articulated arms are the general-purpose choice; SCARA and delta are fast for flat pick and place |
+| Collaborative arm (cobot) | Force-limited, can work near people | Slower, with built-in safety limits |
+| End effector (the "hand") | Two-finger parallel gripper, suction cup, soft gripper, multi-finger hand, tool changer | Most factory work uses a gripper chosen for one part |
+| Sensors | Wrist force and torque, tactile skins, cameras on the wrist or fixed | Force sensing lets the robot feel contact |
+
+Suction handles flat, smooth items such as boxes and bags. Parallel grippers handle rigid parts. Soft grippers suit fruit and fragile things. A dexterous multi-finger hand can do more but is costly and hard to control.
+
+## The pick-and-place pipeline
+
+1. **Perceive:** find the object and estimate its position and orientation (its **pose**), often from a depth camera.
+2. **Choose a grasp:** pick where and how to hold it.
+3. **Plan the motion:** use inverse kinematics and a motion planner (for example MoveIt in [ROS 2](/learn/robotics/ros/)) to move without hitting anything.
+4. **Execute:** approach, close the gripper, check it holds (gripper width or force), lift.
+5. **Place and verify:** move to the target, release, confirm the result.
+
+## Grasping
+
+A good grasp resists the object's weight and any pushes. Two views:
+
+- **Analytic:** if the object's shape is known, compute contact points that balance forces, such as the friction cone, so the object cannot slip.
+- **Learned:** a neural network looks at a depth image or point cloud and scores candidate grasps, working even on objects it has never seen. This is how bin-picking of mixed items works in warehouses.
+
+## Force and compliance
+
+Pure position control is stiff: if the target is 2 mm off, something breaks. **Compliance** lets the arm give way. **Impedance control** makes the arm behave like a spring and damper, so inserting a peg in a hole becomes a gentle search guided by force readings. This is the difference between a robot that crushes the part and one that fits it.
+
+## What stays hard
+
+| Challenge | Why |
+|---|---|
+| Unknown or deformable objects | Cloth, cables and food change shape as you hold them |
+| Clutter | Objects hide and block each other |
+| Transparent or shiny things | Depth sensors fail |
+| Precision | Millimetre errors from calibration, wear and sensor noise |
+| Dexterity | Moving an object around inside the hand |
+| Speed and reliability | A lab demo works 90% of the time; a line needs 99.9% |
+
+## Practical advice
+
+Constrain the problem: fixtures, trays and consistent lighting turn an impossible task into an easy one. Calibrate the camera to the arm (hand-eye calibration) before anything else. Always add a check that the grasp worked, and a recovery when it did not. Rehearse in [simulation](/learn/robotics/simulation/), then test slowly with the speed limit low.
+
+## Check yourself
+
+- Why does a stiff position-controlled arm struggle to insert a part with tight tolerance?
+- Which gripper would you choose for flat cardboard boxes, and which for a ripe tomato?
+- What is hand-eye calibration, and what goes wrong without it?
+"""),
+
+    dict(slug="navigation", title="Navigation: getting from here to there",
+         summary="Localising, mapping, planning a route and driving it without hitting anything.",
+         body="""
+## The idea
+
+Navigation answers three questions in a loop: **Where am I? Where do I want to go? How do I get there safely?** It is the core of mobile robots such as warehouse carts, delivery robots, robot vacuums and self-driving vehicles. It builds directly on [perception](/learn/robotics/perception/): localisation and mapping come from sensors.
+
+## The stack
+
+| Layer | Question | Typical methods |
+|---|---|---|
+| Localisation | Where am I on the map? | Wheel odometry and IMU, lidar or visual matching, particle filters, GPS outdoors |
+| Mapping | What is around me? | SLAM building an occupancy grid, or a ready map |
+| Global planner | What is the overall route? | A*, Dijkstra, or sampling methods on the map |
+| Local planner | How do I move right now? | Dynamic window approach, model predictive control, timed elastic band |
+| Controller | How do I turn the plan into wheel speeds? | Path-following control |
+| Recovery | What if I am stuck? | Back up, spin, clear the map, ask for help |
+
+The global planner finds a route on a known map. The local planner follows it while reacting to what the sensors see now: a person stepping out, a box left in the aisle.
+
+## Maps
+
+- **Occupancy grid:** cells marked free, occupied or unknown. Simple and widely used.
+- **Costmap:** the grid plus a cost near obstacles, so the planner keeps a safe distance. The robot's footprint is inflated so it treats itself as a point.
+- **Topological map:** a graph of places (rooms, junctions) joined by routes; good for large areas.
+- **Semantic map:** labels like "kitchen" or "charging station", so commands can be in human terms.
+
+## Localisation
+
+Wheel odometry drifts, so the robot corrects it by comparing its scan with the map. **Monte Carlo localisation** keeps many guesses (particles) of the pose and keeps the ones that match the scan. The **kidnapped robot** problem, being moved without knowing it, tests whether a system can recover.
+
+## Planning for different robots
+
+- **Differential drive** robots turn on the spot, so planning is easy.
+- **Car-like** robots cannot turn in place and need smooth, feasible curves.
+- **Legged and flying** robots add three dimensions and balance.
+- **Multi-robot** fleets add traffic rules, deadlock avoidance and shared maps.
+
+## What goes wrong
+
+| Problem | Cause | Remedy |
+|---|---|---|
+| Robot gets lost | Long featureless corridors, glass walls, changed furniture | Add landmarks, fuse more sensors, update the map |
+| Oscillates or freezes | Planner conflicts, narrow gaps, crowds | Tune costmap inflation, add recovery behaviours, slow down |
+| Collides with the unseen | Blind spots, low obstacles, drop-offs | Add bumpers, cliff sensors and speed limits near people |
+| Drift on slippery floors | Wheel slip | Use lidar and IMU, not only wheel counts |
+
+## In practice
+
+In ROS 2, the Nav2 stack provides localisation, global and local planners, costmaps and recovery behaviours, tuned by parameters; see [ROS 2](/learn/robotics/ros/). Test in [simulation](/learn/robotics/simulation/) with obstacles that appear suddenly, then in the real space at low speed. Always keep an emergency stop and a speed limit, and define what the robot does when it cannot find a path: stop, wait, retry, or call for help.
+
+## Check yourself
+
+- Why do you need both a global planner and a local planner?
+- What does inflating the obstacles in a costmap do?
+- How would a robot recover if it were picked up and moved?
+"""),
+
+    dict(slug="reinforcement-learning", title="Reinforcement learning for robots",
+         summary="Learning behaviour by trial and reward: how it works, why simulation matters, and where it still struggles.",
+         body="""
+## The idea
+
+In reinforcement learning (RL), an **agent** tries actions in an **environment**, receives a **reward** (a number saying how well it is doing), and gradually learns a **policy**: a rule for choosing the action in each situation. Nobody programs the behaviour; the agent finds it. This suits tasks that are hard to write by hand, such as walking on rough ground or in-hand object rotation.
+
+## The loop
+
+1. The robot observes its state (joint angles, camera features, velocities).
+2. The policy, usually a neural network, picks an action (motor targets).
+3. The world changes; the robot receives a reward.
+4. The learning algorithm adjusts the policy to earn more reward over time.
+
+| Term | Meaning in a robot |
+|---|---|
+| State or observation | Sensor readings plus the robot's own state |
+| Action | Torques, joint positions or velocity commands |
+| Reward | A score: distance walked, object placed, minus energy used or falls |
+| Episode | One attempt, from start until success, failure or time out |
+| Policy | The learned mapping from observation to action |
+
+## Why robots use simulation
+
+RL needs huge numbers of attempts: millions or billions of steps. A real robot would take years and break itself. So training happens in [simulation](/learn/robotics/simulation/), often with thousands of copies running in parallel on a GPU, and the learned policy is then transferred to hardware. The gap between simulated and real physics is the main risk, handled with domain randomisation and careful testing.
+
+## Main method families
+
+| Family | Idea | Examples |
+|---|---|---|
+| Policy gradient / actor-critic | Nudge the policy toward actions that earned more reward | PPO (very common for robot locomotion), SAC |
+| Value-based | Learn how good each action is | DQN (mostly discrete actions) |
+| Model-based | Learn a model of the world, plan inside it | Dreamer-style methods; more sample efficient |
+| Imitation learning | Copy demonstrations from a human | Behaviour cloning, diffusion policies |
+| Offline RL | Learn from a fixed dataset, no new trials | Useful when real trials are costly |
+
+**Imitation learning** is often the practical starting point for manipulation: teleoperate the robot to show the task, train a policy to copy it, then improve with RL. Large "foundation" models trained on many robots' data are pushing this further.
+
+## Designing the reward
+
+The reward is the hardest design step. If you reward only the final goal, the agent may never find it (**sparse reward**). If you add hints, it may exploit them (**reward hacking**): a robot rewarded for moving forward might learn to fall forward repeatedly. Good practice:
+
+- Start simple, watch what the agent really does, and fix loopholes.
+- Add penalties for energy, jerky motion and joint limits.
+- Use curriculum learning: easy versions first, harder later.
+
+## Where it works and where it struggles
+
+| Works well | Still hard |
+|---|---|
+| Legged locomotion over rough terrain | Learning on real hardware without breaking it |
+| Drone racing and agile flight | Guarantees: proving the policy is always safe |
+| Dexterous in-hand rotation (in simulation, then transferred) | Long tasks with many steps |
+| Games and simulated control | Explaining why a policy acted as it did |
+
+## Safety and engineering habits
+
+A learned policy can behave strangely outside its training. Wrap it with a **safety layer**: hard limits on speed, torque and position, plus a fallback controller and an emergency stop. Log everything, evaluate on many randomised scenarios, and compare against a simple hand-written baseline: if a PID or a planner does the job, use it.
+
+## Check yourself
+
+- Why is a sparse reward a problem, and how can you help the agent?
+- What is reward hacking? Give an example.
+- Why train in simulation, and what is the main risk when you transfer?
+"""),
 ]

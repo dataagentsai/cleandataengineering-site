@@ -427,6 +427,9 @@ SECTIONS = [
             ("Simulation", "/learn/robotics/simulation/"),
             ("ROS 2", "/learn/robotics/ros/"),
             ("Drones", "/learn/robotics/drones/"),
+            ("Manipulation", "/learn/robotics/manipulation/"),
+            ("Navigation", "/learn/robotics/navigation/"),
+            ("Reinforcement learning", "/learn/robotics/reinforcement-learning/"),
         ]),
         ("Start here", [
             ("Physical AI: the roadmap", "/learn/physical-ai/"),
