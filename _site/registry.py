@@ -255,6 +255,7 @@ SECTIONS = [
             ("Iceberg lakehouse on AWS: who owns the catalog?", "/learn/iceberg-lakehouse-aws-databricks/"),
             ("AWS data services: all 66", "/learn/aws-data-services/"),
             ("Redshift or a lakehouse with Power BI? Three architectures", "/learn/redshift-vs-lakehouse/"),
+            ("Who moved from what to what, and why", "/learn/data-migrations/"),
         ]),
         ("Data Platform Factory (Open Data Platform)", [
             ("The Data Platform Factory", "/learn/software-factories/data-platform-factory/"),
