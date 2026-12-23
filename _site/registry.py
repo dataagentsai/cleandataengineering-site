@@ -336,15 +336,11 @@ SECTIONS = [
         ]),
     ]),
     ("AI engineering", [
-        ("Physical AI", [
-            ("Physical AI: crawl, walk, fly", "/learn/physical-ai/"),
-        ]),
         ("Start with the map", [
             ("The AI Universe", "/learn/ai-universe/"),
             ("AI products: the Lego blocks", "/learn/ai-universe/products/"),
             ("Local LLM: desktop, mobile, offline", "/learn/local-llm/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
-            ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
             ("Microsoft Foundry on one page", "/learn/azure-foundry/"),
             ("Agent patterns on Azure: 16 ways, one table", "/learn/azure-agent-patterns/"),
             ("Pattern 1: Managed prompt agent", "/learn/azure-agent-patterns/managed-prompt-agent/"),
@@ -421,6 +417,18 @@ SECTIONS = [
             ("APIs and contracts", "/concepts/apis/"),
             ("Retries, timeouts and backoff", "/concepts/retries/"),
             ("Ports and adapters", "/concepts/ports-adapters/"),
+        ]),
+    ]),
+    ("Robotics and Physical AI", [
+        ("Start here", [
+            ("Physical AI: the roadmap", "/learn/physical-ai/"),
+            ("Crawl: the basics", "/learn/physical-ai/crawl/"),
+            ("Walk: intermediate", "/learn/physical-ai/walk/"),
+            ("Fly: advanced", "/learn/physical-ai/fly/"),
+        ]),
+        ("Build and practise", [
+            ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
+            ("Robot data benchmark", "/projects/robotics-data-benchmark/"),
         ]),
     ]),
     ("LLM engineering", [
@@ -586,7 +594,6 @@ SECTIONS = [
             ("Hard problems", "/problems/"),
             ("Hard problems by layer", "/learn/hard-problems/"),
             ("Hinglish pre-training data", "/projects/hinglish-pretraining-data/"),
-            ("Robot data benchmark", "/projects/robotics-data-benchmark/"),
         ]),
         ("About", [
             ("Blog", "/writing/"),
@@ -606,6 +613,7 @@ SECTION_BLURBS = {
     "BI engineering": "Turning that data into reports and dashboards that managers use",
     "ML engineering": "Teaching computers to predict things from data, and running that safely",
     "AI engineering": "Building AI assistants and agents that do real work, and keeping them under control",
+    "Robotics and Physical AI": "AI that senses and acts in the real world: robots, cameras, drones and devices, from first steps to advanced",
     "LLM engineering": "How ChatGPT-style language models work, which to pick, and how to use them",
     "Software engineering": "The everyday craft of building and running dependable software",
     "System design": "How to design systems that scale and stay up: one idea per page, worked designs, and the best books summarised",
