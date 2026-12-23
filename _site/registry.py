@@ -336,10 +336,12 @@ SECTIONS = [
         ]),
     ]),
     ("AI engineering", [
+        ("Physical AI", [
+            ("Physical AI: crawl, walk, fly", "/learn/physical-ai/"),
+        ]),
         ("Start with the map", [
             ("The AI Universe", "/learn/ai-universe/"),
             ("AI products: the Lego blocks", "/learn/ai-universe/products/"),
-            ("Physical AI: crawl, walk, fly", "/learn/physical-ai/"),
             ("Local LLM: desktop, mobile, offline", "/learn/local-llm/"),
             ("Agent frameworks: when to use which", "/learn/agent-frameworks/"),
             ("Video, edge and IoT AI: learn by building", "/learn/edge-video-ai/"),
