@@ -511,6 +511,8 @@ SECTIONS = [
             ("Site Reliability Engineering", "/system-design/books/sre/"),
             ("Fundamentals of Software Architecture", "/system-design/books/fundamentals-of-software-architecture/"),
             ("Release It!", "/system-design/books/release-it/"),
+            ("Database Internals", "/system-design/books/database-internals/"),
+            ("Domain-Driven Design", "/system-design/books/domain-driven-design/"),
         ]),
     ]),
     ("Certifications", [

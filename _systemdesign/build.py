@@ -107,7 +107,7 @@ def books_hub():
     items = [(b["title"], f"{BASE}books/{b['slug']}/", f"{b['author']} · {b['year']} · {b['level']}", b["summary"].split(". ")[0] + ".") for b in BOOKS]
     body = (crumbs(("Home", "/"), ("System design", BASE), ("Books", None))
             + '<div class="hero" style="padding-top:28px"><h1>System design books, summarised</h1>'
-            '<p class="lede">Six books that shaped how engineers design systems. Each page gives the big ideas, a chapter-by-chapter map and advice on how to read it. These are study notes in our own words, not a replacement for the books.</p></div>'
+            '<p class="lede">Eight books that shaped how engineers design systems. Each page gives the big ideas, a chapter-by-chapter map and advice on how to read it. These are study notes in our own words, not a replacement for the books.</p></div>'
             + cards(items))
     write(BASE + "books/", "System design books, summarised", "Summaries of Designing Data-Intensive Applications, System Design Interview, Building Microservices, Site Reliability Engineering and more.", body)
 
