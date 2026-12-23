@@ -35,6 +35,7 @@ FEATURED = {
     "LLM engineering": [("Which LLM to use", "/learn/choose-an-llm/"), ("Simulator: Claude API", "/learn/llm-api-sim/"),
                         ("A language model from scratch", "/learn/small-llm-from-scratch/")],
     "Software engineering": [("Python vs Rust", "/learn/python-vs-rust/"), ("The testing pyramid", "/concepts/testing/"), ("CI/CD", "/concepts/ci-cd/")],
+    "System design": [("All topics", "/system-design/"), ("Caching", "/system-design/caching/"), ("A URL shortener, worked", "/system-design/url-shortener/"), ("Book summaries", "/system-design/books/")],
     "Certifications": [("All certifications", "/certifications/"), ("Claude Certified Architect", "/certifications/claude-certified-architect/"),
                        ("Databricks Data Engineer Associate", "/certifications/databricks-data-engineer-associate/"), ("Claude Certified Developer – Foundations", "/certifications/claude-certified-developer/CCDV-F/"), ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"), ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/")],
     "Project delivery": [("The roadmap: 15 topics", "/how-we-work/data-essentials/"), ("Thinking frameworks", "/how-we-work/thinking-frameworks/"),

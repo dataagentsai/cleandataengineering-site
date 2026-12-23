@@ -476,6 +476,40 @@ SECTIONS = [
             ("Identity, secrets and least privilege", "/concepts/least-privilege/"),
         ]),
     ]),
+    ("System design", [
+        ("Start here", [
+            ("System design: all topics", "/system-design/"),
+            ("How to approach any problem", "/system-design/how-to-approach/"),
+            ("Back-of-the-envelope estimation", "/system-design/estimation/"),
+        ]),
+        ("Building blocks", [
+            ("Scalability and statelessness", "/system-design/scalability/"),
+            ("Load balancing", "/system-design/load-balancing/"),
+            ("Caching", "/system-design/caching/"),
+            ("Message queues and streams", "/system-design/queues/"),
+            ("Rate limiting", "/system-design/rate-limiting/"),
+            ("Reliability and retries", "/system-design/reliability/"),
+            ("APIs, microservices, monoliths", "/system-design/api-and-services/"),
+        ]),
+        ("Data", [
+            ("Databases, replication, sharding", "/system-design/replication-sharding/"),
+            ("Consistency, CAP, PACELC", "/system-design/consistency-cap/"),
+            ("Consistent hashing", "/system-design/consistent-hashing/"),
+        ]),
+        ("Worked designs", [
+            ("A URL shortener", "/system-design/url-shortener/"),
+            ("A news feed", "/system-design/news-feed/"),
+        ]),
+        ("Books", [
+            ("All book summaries", "/system-design/books/"),
+            ("Designing Data-Intensive Applications", "/system-design/books/ddia/"),
+            ("System Design Interview (Alex Xu)", "/system-design/books/system-design-interview/"),
+            ("Building Microservices", "/system-design/books/building-microservices/"),
+            ("Site Reliability Engineering", "/system-design/books/sre/"),
+            ("Fundamentals of Software Architecture", "/system-design/books/fundamentals-of-software-architecture/"),
+            ("Release It!", "/system-design/books/release-it/"),
+        ]),
+    ]),
     ("Certifications", [
         ("Certifications and paths", [
             ("Find your path", "/paths/"),
@@ -567,6 +601,7 @@ SECTION_BLURBS = {
     "AI engineering": "Building AI assistants and agents that do real work, and keeping them under control",
     "LLM engineering": "How ChatGPT-style language models work, which to pick, and how to use them",
     "Software engineering": "The everyday craft of building and running dependable software",
+    "System design": "How to design systems that scale and stay up: one idea per page, worked designs, and the best books summarised",
     "Certifications": "Exams that prove your skills, and how to prepare",
     "Project delivery": "How data and AI projects are run: planning, people, leadership, risk",
     "Community": "Open projects, research, and AI used for good causes",
