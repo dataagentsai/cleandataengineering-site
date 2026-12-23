@@ -35,7 +35,7 @@ FEATURED = {
     "LLM engineering": [("Which LLM to use", "/learn/choose-an-llm/"), ("Simulator: Claude API", "/learn/llm-api-sim/"),
                         ("A language model from scratch", "/learn/small-llm-from-scratch/")],
     "Software engineering": [("Python vs Rust", "/learn/python-vs-rust/"), ("The testing pyramid", "/concepts/testing/"), ("CI/CD", "/concepts/ci-cd/")],
-    "Robotics and Physical AI": [("The roadmap", "/learn/physical-ai/"), ("Crawl: the basics", "/learn/physical-ai/crawl/"), ("Video, edge and IoT AI", "/learn/edge-video-ai/"), ("Robot data benchmark", "/projects/robotics-data-benchmark/")],
+    "Robotics and Physical AI": [("The roadmap", "/learn/physical-ai/"), ("Robot basics", "/learn/robotics/robot-basics/"), ("Crawl: the basics", "/learn/physical-ai/crawl/"), ("Video, edge and IoT AI", "/learn/edge-video-ai/"), ("Robot data benchmark", "/projects/robotics-data-benchmark/")],
     "System design": [("All topics", "/system-design/"), ("Caching", "/system-design/caching/"), ("A URL shortener, worked", "/system-design/url-shortener/"), ("Book summaries", "/system-design/books/")],
     "Certifications": [("All certifications", "/certifications/"), ("Claude Certified Architect", "/certifications/claude-certified-architect/"),
                        ("Databricks Data Engineer Associate", "/certifications/databricks-data-engineer-associate/"), ("Claude Certified Developer – Foundations", "/certifications/claude-certified-developer/CCDV-F/"), ("Databricks Data Engineer Professional", "/certifications/databricks-data-engineer-professional/"), ("Azure AI Engineer (AI-103)", "/certifications/azure-ai-engineer/")],

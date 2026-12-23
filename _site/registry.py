@@ -420,6 +420,14 @@ SECTIONS = [
         ]),
     ]),
     ("Robotics and Physical AI", [
+        ("Robotics foundations", [
+            ("All foundations", "/learn/robotics/"),
+            ("Robot basics: sense, think, act", "/learn/robotics/robot-basics/"),
+            ("Perception", "/learn/robotics/perception/"),
+            ("Simulation", "/learn/robotics/simulation/"),
+            ("ROS 2", "/learn/robotics/ros/"),
+            ("Drones", "/learn/robotics/drones/"),
+        ]),
         ("Start here", [
             ("Physical AI: the roadmap", "/learn/physical-ai/"),
             ("Crawl: the basics", "/learn/physical-ai/crawl/"),
