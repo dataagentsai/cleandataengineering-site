@@ -23,6 +23,7 @@ TOPICS = _load(HERE / "topics.py", "sd_topics").TOPICS
 BOOKS = _load(HERE / "books.py", "sd_books").BOOKS
 E, SITE = wb.E, wb.SITE
 GROUPS = ["Start here", "Building blocks", "Data", "Worked designs"]
+PRINC = _load(HERE / "principles.py", "sd_principles")
 BASE = "/system-design/"
 
 CSS = """<style>
@@ -48,7 +49,7 @@ CSS = """<style>
 
 
 def write(rel, title, desc, body):
-    html = wb.page(title, desc, SITE + rel, body, CSS)
+    html = wb.page(title, desc, SITE + rel, body, wb.kit_css() + CSS)
     out = ROOT / rel.strip("/") / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
@@ -76,6 +77,8 @@ def topic_url(t):
 
 def hub():
     parts = []
+    pc = [(p["title"], f'{BASE}{p["slug"]}/', "", p["summary"]) for p in PRINC.PAGES]
+    parts.append(f'<section class="group"><h2>Principles and thinking</h2><p>Why design and systems thinking matter, and the principles behind good designs, each with a picture.</p>{cards(pc)}</section>')
     for g in GROUPS:
         items = [(t["title"], topic_url(t), "", t["summary"]) for t in TOPICS if t["group"] == g]
         parts.append(f'<section class="group"><h2>{E(g)}</h2>{cards(items)}</section>')
@@ -138,6 +141,7 @@ def main():
     topic_pages()
     books_hub()
     book_pages()
+    PRINC.write_pages(crumbs, pager, write)
     print(f"wrote hub, {len(TOPICS)} topics, books hub, {len(BOOKS)} books")
 
 
