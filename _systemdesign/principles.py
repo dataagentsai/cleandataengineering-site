@@ -122,19 +122,48 @@ WHY = dict(
     ],
 )
 
-PAGES = [WHY]
+WHY["group"] = "Why and the ladder"
+
+GROUP_ORDER = ["Why and the ladder", "Keep it simple", "Structure and change", "Failure and operations", "Testing",
+               "Data design", "The My series: worked designs", "MyAnthropic"]
 
 
-def render(blocks):
+def _collect():
+    """WHY plus every pages_*.py next to this file. Each module defines PAGES (dicts: slug, title, summary, group, blocks)."""
+    pages = [WHY]
+    for f in sorted(HERE.glob("pages_*.py")):
+        sp = importlib.util.spec_from_file_location(f"sd_{f.stem}", f)
+        mod = importlib.util.module_from_spec(sp)
+        mod.kit, mod.figure, mod.E = kit, figure, E  # injected, like the blog drawings
+        sp.loader.exec_module(mod)
+        pages += mod.PAGES
+    pages.sort(key=lambda p: (GROUP_ORDER.index(p["group"]), p.get("order", 50)))
+    return pages
+
+
+PAGES = _collect()
+
+
+def linkify(text):
+    """On the ladder page: turn page slugs written in plain text into links to those pages."""
+    import re
+    for pg in sorted(PAGES, key=lambda x: -len(x["slug"])):
+        text = re.sub(rf'(?<![\w/-]){re.escape(pg["slug"])}(?![\w-])', f'<a href="{BASE}{pg["slug"]}/">{E(pg["title"])}</a>', text)
+    return text
+
+
+def render(blocks, links=False):
     out = ""
     for blk in blocks:
         k, v = blk[0], blk[1]
         if k == "p":
-            out += f"<p>{E(v)}</p>"
+            out += f"<p>{linkify(E(v)) if links else E(v)}</p>"
         elif k == "h":
             out += f"<h2>{E(v)}</h2>"
         elif k == "f":
             out += v()
+        elif k == "c":  # code block: ("c", [lines])
+            out += "<pre><code>" + E("\n".join(v)) + "</code></pre>"
         elif k == "l":
             out += "<ul>" + "".join(f"<li>{E(x)}</li>" for x in v) + "</ul>"
         elif k == "t":
@@ -149,5 +178,5 @@ def write_pages(crumbs, pager, write):
         nxt = (PAGES[i + 1]["title"], f"{BASE}{PAGES[i + 1]['slug']}/") if i + 1 < len(PAGES) else None
         body = (crumbs(("Home", "/"), ("System design", BASE), ("Principles and thinking", None))
                 + f'<div class="hero" style="padding-top:28px"><h1>{E(p["title"])}</h1><p class="lede">{E(p["summary"])}</p></div>'
-                + '<div class="page">' + render(p["blocks"]) + "</div>" + pager(prev, nxt))
+                + '<div class="page">' + render(p["blocks"], links=p["slug"] == "zero-to-hero") + "</div>" + pager(prev, nxt))
         write(f"{BASE}{p['slug']}/", p["title"], p["summary"], body)

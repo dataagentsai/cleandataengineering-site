@@ -77,8 +77,10 @@ def topic_url(t):
 
 def hub():
     parts = []
-    pc = [(p["title"], f'{BASE}{p["slug"]}/', "", p["summary"]) for p in PRINC.PAGES]
-    parts.append(f'<section class="group"><h2>Principles and thinking</h2><p>Why design and systems thinking matter, and the principles behind good designs, each with a picture.</p>{cards(pc)}</section>')
+    for g in PRINC.GROUP_ORDER:
+        pc = [(p["title"], f'{BASE}{p["slug"]}/', "", p["summary"]) for p in PRINC.PAGES if p["group"] == g]
+        if pc:
+            parts.append(f'<section class="group"><h2>{E(g)}</h2>{cards(pc)}</section>')
     for g in GROUPS:
         items = [(t["title"], topic_url(t), "", t["summary"]) for t in TOPICS if t["group"] == g]
         parts.append(f'<section class="group"><h2>{E(g)}</h2>{cards(items)}</section>')
@@ -142,6 +144,9 @@ def main():
     books_hub()
     book_pages()
     PRINC.write_pages(crumbs, pager, write)
+    sim = HERE / "simulator.py"
+    if sim.exists():  # the four-lab simulator page; see simulator.py
+        _load(sim, "sd_simulator").write_page(write, crumbs, wb)
     print(f"wrote hub, {len(TOPICS)} topics, books hub, {len(BOOKS)} books")
 
 

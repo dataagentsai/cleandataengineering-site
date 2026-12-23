@@ -503,6 +503,52 @@ SECTIONS = [
             ("How to approach any problem", "/system-design/how-to-approach/"),
             ("Back-of-the-envelope estimation", "/system-design/estimation/"),
         ]),
+        ("Why and the ladder", [
+            ("Zero to hero: the ladder", "/system-design/zero-to-hero/"),
+            ("Why it matters in the AI era", "/system-design/why-it-matters/"),
+        ]),
+        ("Keep it simple", [
+            ("KISS, YAGNI, DRY", "/system-design/kiss-yagni-dry/"),
+            ("Why software gets complex", "/system-design/why-software-gets-complex/"),
+            ("Trade-offs and thinking", "/system-design/trade-offs-and-thinking/"),
+        ]),
+        ("Structure and change", [
+            ("Separation and coupling", "/system-design/separation-and-coupling/"),
+            ("SOLID and friends", "/system-design/solid/"),
+            ("Inversion and abstraction", "/system-design/inversion-and-abstraction/"),
+            ("Monolith, microservices, Conway", "/system-design/monolith-microservices-conway/"),
+        ]),
+        ("Failure and operations", [
+            ("Blast radius and failure", "/system-design/blast-radius-and-failure/"),
+            ("Observability and automation", "/system-design/observability-and-automation/"),
+            ("Security and least privilege", "/system-design/security-least-privilege/"),
+            ("Performance and cost", "/system-design/performance-and-cost/"),
+        ]),
+        ("Testing thinking", [
+            ("Testing thinking", "/system-design/testing-thinking/"),
+            ("Regression and A/B", "/system-design/regression-and-ab/"),
+        ]),
+        ("Data design", [
+            ("Data Mesh", "/system-design/data-mesh/"),
+            ("Data products and contracts", "/system-design/data-products-and-contracts/"),
+        ]),
+        ("The My series", [
+            ("MyYoutube", "/system-design/myyoutube/"),
+            ("MyUber", "/system-design/myuber/"),
+            ("MyKafka", "/system-design/mykafka/"),
+            ("MyClaudeCode", "/system-design/myclaudecode/"),
+            ("MyKnowledgeGraph", "/system-design/myknowledgegraph/"),
+            ("MyLLMServer", "/system-design/myllmserver/"),
+            ("MyLLM", "/system-design/myllm/"),
+        ]),
+        ("MyAnthropic", [
+            ("The map", "/system-design/myanthropic/"),
+            ("Compute, data, training", "/system-design/myanthropic-compute-data-training/"),
+            ("Safety and evals", "/system-design/myanthropic-safety-evals/"),
+            ("Serving and products", "/system-design/myanthropic-serving-products/"),
+            ("Trust, policy, company", "/system-design/myanthropic-trust-policy-company/"),
+            ("What a small team can do", "/system-design/myanthropic-small-team/"),
+        ]),
         ("Building blocks", [
             ("Scalability and statelessness", "/system-design/scalability/"),
             ("Load balancing", "/system-design/load-balancing/"),
