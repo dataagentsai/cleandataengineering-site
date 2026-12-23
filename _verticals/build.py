@@ -14,6 +14,11 @@ SCHEMA of V:
   hard:   [(title, why it is hard)]                6 items
   ai:     [(name, what it does, who it helps, human step, readiness)]  readiness: now / next / later
   data:   [(problem, what goes wrong, where it lives)]  6-8 items
+  Optional "extra" dict (rendered after the Agentic AI table, numbered on): 
+    levers: [(kind rev|cost, lever, how an agent moves it, example agent, evidence grade)]
+    cases:  [(who, what they did, result claimed, grade: independent|company|vendor|failure)]
+    caps:   [(capability, plain meaning, used today, new idea (ours, untested), readiness)]
+    rooms:  {"intro": str, "rows": [(lead time, tactics, where AI plugs in)], "cautions": [str]}
 Plain words, no invented statistics. Say "typically" for ranges and mark anything that varies by country.
 """
 import html
@@ -59,6 +64,8 @@ CSS = """
   .vt-table td small { display:block; color:var(--muted); margin-top:3px; }
   .vt-badge { display:inline-block; font-size:12.5px; font-weight:700; padding:1px 10px; border:1.5px solid var(--ink); border-radius:999px; white-space:nowrap; }
   .vt-fine { font-size:14px; color:var(--muted); } .vt-unit { background:var(--butter-wash); border:var(--line); border-radius:var(--wob); padding:12px 20px; margin:14px 0; }
+  .vt-g { display:inline-block; font-size:12px; font-weight:700; padding:1px 8px; border:1.5px solid var(--ink); border-radius:999px; white-space:nowrap; }
+  .vt-idea { background:var(--lilac-wash); }
   .vt-note { background:var(--peri-wash); border:var(--line); border-radius:var(--wob); padding:14px 22px; margin:18px 0; }
 """
 
@@ -172,6 +179,62 @@ def fig(svg, cap):
     return f'<figure class="vt-fig">{svg}<figcaption>{E(cap)}</figcaption></figure>'
 
 
+GRADE = {"independent": ("Independent", "--mint-wash"), "company": ("Company-reported", "--butter-wash"),
+         "vendor": ("Vendor claim", "--rose-wash"), "failure": ("Failure", "--peri-wash"),
+         "none": ("No evidence found", "#fff"), "inference": ("Our inference", "--lilac-wash")}
+
+
+def gbadge(k):
+    n, w = GRADE[k]
+    return f'<span class="vt-g" style="background:var({w})">{n}</span>'
+
+
+def extras(V, n0):
+    """Optional sections after the AI table. Returns (toc links, html)."""
+    x = V.get("extra")
+    if not x:
+        return "", "", n0
+    toc, out, n = "", "", n0
+    if x.get("levers"):
+        rows = "".join(f'<tr><td><span class="vt-badge" style="background:var({"--mint-wash" if k == "rev" else "--rose-wash"})">{"More money" if k == "rev" else "Lower cost"}</span></td>'
+                       f'<td><b>{E(l)}</b></td><td>{E(h)}</td><td>{E(a)}</td><td>{gbadge(g)}</td></tr>' for k, l, h, a, g in x["levers"])
+        toc += f'<a href="#levers">{n} Agents and the money</a>'
+        out += f"""<section id="levers"><p class="eyebrow">{n} · Agents and the money</p><h2>Where agents can earn or save</h2>
+<p>Every agent has to move one lever from section 2: more rooms sold, a higher rate, more extras, or a lower cost to serve. If you cannot name the lever, do not build the agent. Evidence labels say who measured the result.</p>
+<div class="vt-table"><table><tr><th></th><th>Lever</th><th>How an agent moves it</th><th>Example agent</th><th>Evidence</th></tr>{rows}</table></div></section>
+"""
+        n += 1
+    if x.get("cases"):
+        rows = "".join(f'<tr><td><b>{E(a)}</b></td><td>{E(b)}</td><td>{E(c)}</td><td>{gbadge(g)}</td></tr>' for a, b, c, g in x["cases"])
+        toc += f'<a href="#cases">{n} What others did</a>'
+        out += f"""<section id="cases"><p class="eyebrow">{n} · What others did</p><h2>Agents and automation in real hotels</h2>
+<p>From our <a href="#">research</a> of public sources. Almost every number below was published by the company or vendor that sold the tool. Read them as claims, not proof. We found no independent audit of any voice-AI revenue figure.</p>
+<div class="vt-table"><table><tr><th>Who</th><th>What they did</th><th>Result reported</th><th>Evidence</th></tr>{rows}</table></div></section>
+""".replace('<a href="#">research</a>', 'research')
+        n += 1
+    if x.get("caps"):
+        rows = "".join(f'<tr><td><b>{E(a)}</b><small>{E(b)}</small></td><td>{E(c)}</td><td class="vt-idea">{E(d)}</td>'
+                       f'<td><span class="vt-badge" style="background:var({READY[r][1]})">{READY[r][0]}</span></td></tr>' for a, b, c, d, r in x["caps"])
+        toc += f'<a href="#caps">{n} What AI can do, and new ideas</a>'
+        out += f"""<section id="caps"><p class="eyebrow">{n} · AI capabilities</p><h2>What AI can do, applied to a hotel</h2>
+<p>Summarizing is one skill. A language model has about a dozen. For each, the column <b>Used today</b> is what hotels already do. The shaded column is <b>our new ideas</b>: untested, and meant as a starting list for a build.</p>
+<div class="vt-table"><table><tr><th>Capability</th><th>Used today</th><th>New ideas (ours, untested)</th><th>Readiness</th></tr>{rows}</table></div></section>
+"""
+        n += 1
+    if x.get("rooms"):
+        r = x["rooms"]
+        rows = "".join(f'<tr><td><b>{E(a)}</b></td><td>{E(b)}</td><td>{E(c)}</td></tr>' for a, b, c in r["rows"])
+        cs = "".join(f"<li>{E(c)}</li>" for c in r["cautions"])
+        toc += f'<a href="#rooms">{n} Empty rooms and last-minute</a>'
+        out += f"""<section id="rooms"><p class="eyebrow">{n} · Empty rooms</p><h2>Attacking empty rooms, and where AI plugs in</h2>
+<p>{E(r["intro"])}</p>
+<div class="vt-table"><table><tr><th>Days before the night</th><th>What hotels do</th><th>Where AI plugs in</th></tr>{rows}</table></div>
+<h3>Cautions</h3><ul>{cs}</ul></section>
+"""
+        n += 1
+    return toc, out, n
+
+
 def page(V, vs):
     n = V["name"]
     streams = "".join(f'<div class="vt-tile rev"><b>{E(a)}</b>Paid by: {E(b)}.<br>{E(c)}<small>{E(d)}</small></div>' for a, b, c, d in V["money"]["streams"])
@@ -187,6 +250,7 @@ def page(V, vs):
                     f'<td><span class="vt-badge" style="background:var({wash})">{nm}</span></td></tr>')
     ai_legend = " ".join(f'<span class="vt-badge" style="background:var({w})">{n_}</span> {E(d)}' for n_, w, d in READY.values())
     data = "".join(f'<div class="vt-tile data"><b>{E(a)}</b>{E(b)}<small>Lives in: {E(c)}</small></div>' for a, b, c in V["data"])
+    xtoc, xhtml, nxt = extras(V, 7)
     others = " · ".join(f'<a href="{BASE}{o["id"]}/">{E(o["short"])}</a>' for o in vs if o["id"] != V["id"])
     ag = f'/ai-engineering/vertical-agents/{V["agents_slug"]}/'
     title = f"{n}: how it works, how it makes money, and where AI fits"
@@ -194,7 +258,7 @@ def page(V, vs):
     body = f"""<main class="wrap">
 <div class="hero"><p class="eyebrow"><a href="{BASE}">Vertical</a> · {E(V["short"])}</p><h1>{E(n)}</h1>
 <p class="thesis">{E(V["tagline"])}</p>
-<div class="vt-toc"><a href="#works">1 How it works</a><a href="#money">2 How it makes money</a><a href="#ecosystem">3 The whole ecosystem</a><a href="#hard">4 Hardest problems</a><a href="#data">5 Data problems</a><a href="#ai">6 Agentic AI</a><a href="#start">7 Where to start</a></div></div>
+<div class="vt-toc"><a href="#works">1 How it works</a><a href="#money">2 How it makes money</a><a href="#ecosystem">3 The whole ecosystem</a><a href="#hard">4 Hardest problems</a><a href="#data">5 Data problems</a><a href="#ai">6 Agentic AI</a>{xtoc}<a href="#start">{nxt} Where to start</a></div></div>
 
 <section id="works"><p class="eyebrow">1 · How it works</p><h2>The steps, left to right</h2>
 {fig(flow_svg(V), "The core loop of the industry. Each step hands work to the next.")}
@@ -224,7 +288,8 @@ def page(V, vs):
 <div class="vt-table"><table><tr><th>Agent</th><th>What it does</th><th>Who it helps</th><th>The human step</th><th>Readiness</th></tr>{ai_rows}</table></div>
 <p class="vt-fine">{ai_legend}</p></section>
 
-<section id="start"><p class="eyebrow">7 · Where to start</p><h2>Our plans for this industry</h2>
+{xhtml}
+<section id="start"><p class="eyebrow">{nxt} · Where to start</p><h2>Our plans for this industry</h2>
 <div class="vt-note"><p>The products, sandboxes and the status of the agents we are building are on <a href="{ag}">AI agents for {E(V["short"].lower())}</a>. Pick the agent whose data is cleanest first: data problems above decide the order, not the model.</p></div>
 <p>Want to work on it with us? Write to <a href="mailto:basant@cleandataengineering.ai?subject={E(V["short"])}%20vertical">basant@cleandataengineering.ai</a>.</p>
 <p class="vt-fine">Product and company names belong to their owners. Listing one does not mean we are partners with, or endorsed by, its maker.</p></section>
