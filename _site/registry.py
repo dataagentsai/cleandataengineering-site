@@ -499,6 +499,9 @@ SECTIONS = [
         ("Worked designs", [
             ("A URL shortener", "/system-design/url-shortener/"),
             ("A news feed", "/system-design/news-feed/"),
+            ("A chat system", "/system-design/chat-system/"),
+            ("A distributed rate limiter", "/system-design/rate-limiter-design/"),
+            ("A key-value store", "/system-design/key-value-store/"),
         ]),
         ("Books", [
             ("All book summaries", "/system-design/books/"),

@@ -571,4 +571,165 @@ Push for normal accounts. For celebrities, do not push; at read time merge the p
 - Why is a celebrity post a problem for fan-out on write?
 - Why store post ids rather than post contents in each feed?
 """),
+
+    dict(slug="chat-system", group="Worked designs", title="Worked design: a chat system",
+         summary="Long-lived connections, message ordering, delivery receipts and presence.",
+         body="""
+## Requirements
+
+- One-to-one and group chat (groups up to a few hundred people).
+- Messages arrive in near real time and in order; none are lost.
+- Online status, delivery and read receipts, history sync across a user's devices.
+- Assume 50 million daily users.
+
+## Estimates
+
+If each user sends 40 messages a day, that is 2 billion messages a day, about 23,000 per second, peaking near 70,000. At 100 bytes each that is about 200 GB a day, roughly 70 TB a year before replication. Concurrent connections are the real limit: perhaps 10 million open at peak, so the connection tier is its own problem. See [estimation](/system-design/estimation/).
+
+## Why not plain HTTP?
+
+Chat needs the server to push messages to the client. Polling wastes work and adds delay. Use a **WebSocket**, a long-lived two-way connection, with HTTP long polling as a fallback. Everything else (login, profile, history pages) stays ordinary HTTP.
+
+## Architecture
+
+1. **Connection gateways** hold the WebSockets. They are stateful, so a [load balancer](/system-design/load-balancing/) spreads new connections, but each user then stays on one gateway. A shared **session store** maps user id to gateway.
+2. **Chat service** receives a message from a gateway, assigns it an id, stores it, then routes it.
+3. **Routing:** look up which gateways hold the recipients. If the recipient is online, push through their gateway. If offline, keep the message and send a mobile push notification.
+4. **Group fan-out:** for small groups, deliver to every member (a [queue](/system-design/queues/) per recipient or per gateway keeps it reliable). Very large channels would pull instead of push.
+5. **Message store:** a write-heavy, key-ordered store such as a wide-column database, keyed by conversation id and message id, so a conversation's history is one range read. See [sharding](/system-design/replication-sharding/).
+
+## Ordering and ids
+
+Order matters inside one conversation, not across all of them. Give each message an id that grows within its conversation (a per-conversation sequence, or a time-ordered id). The client shows messages by that id and detects gaps, then asks for the missing ones.
+
+## Delivery guarantees
+
+Use acknowledgements: the sender keeps a message "pending" until the server acks it, and resends with the same id if no ack arrives. The server de-duplicates by id, so retries are safe ([idempotency](/system-design/reliability/)). Receipts are just more small messages.
+
+## Presence
+
+Heartbeat every few seconds; mark a user offline after a missed window. Do not broadcast every flicker: send presence only to friends who have the chat open, and tolerate a little staleness ([eventual consistency](/system-design/consistency-cap/)).
+
+## Failure and extras
+
+When a gateway dies, clients reconnect to another and request messages since their last id. Add end-to-end encryption by encrypting on the device so servers store only ciphertext. Store media in object storage behind a CDN and send only the link.
+
+## Check yourself
+
+- Why is the gateway tier harder to scale than a normal stateless web tier?
+- How does a client discover it missed a message?
+"""),
+
+    dict(slug="rate-limiter-design", group="Worked designs", title="Worked design: a distributed rate limiter",
+         summary="Putting the algorithms to work: rules, shared counters, races and failure choices.",
+         body="""
+## Requirements
+
+- Limit each client (user, API key or IP) to a number of requests per period, with different limits per endpoint.
+- Add under 1 ms to a request, and keep working when one limiter node fails.
+- Tell rejected clients how long to wait.
+- Handle 1 million requests per second across many API servers.
+
+The algorithms themselves are on the [rate limiting](/system-design/rate-limiting/) page; this page builds the service around them.
+
+## Where it sits
+
+| Placement | Good | Bad |
+|---|---|---|
+| In each API server (local counters) | Fastest, no extra service | Each server sees only part of the traffic |
+| Middleware or gateway in front of services | One place to enforce, easy to add | Gateway must be fast and highly available |
+| Separate limiter service | Shared by many teams | Extra network hop |
+
+A common answer: a gateway layer calls a shared counter store directly, with the rules cached locally.
+
+## Rules
+
+Store rules as data, not code: `{key: "api_key", endpoint: "/search", limit: 100, window: "1m", algorithm: "token_bucket"}`. A rules service pushes changes, and each node caches them. Changing a limit then needs no deploy.
+
+## Counting across servers
+
+Use Redis (or similar) as the shared store, one key per client and rule, with an expiry. The bucket check must be **atomic**: read the tokens, refill by elapsed time, take one, write back. Do this in one server-side script so two servers cannot both take the last token. A separate read then write has a race that lets traffic through.
+
+## Scaling the store
+
+[Shard](/system-design/consistent-hashing/) keys across several Redis nodes, with a replica for each. A single very hot key (one big customer) can overload one node; give that customer a local pre-check per server holding a slice of their budget, and reconcile from time to time. You trade a little accuracy for a lot of speed.
+
+## Responses
+
+Return 429 with `Retry-After` and headers showing the limit, the remaining count and the reset time. Let well-behaved clients slow down before they are rejected.
+
+## Failure: open or closed?
+
+If the counter store is down you must choose. **Fail open** (allow traffic) keeps users happy but removes protection. **Fail closed** protects the backend but blocks everyone. Most public APIs fail open for general limits and closed for sensitive ones (login attempts, payments). Whatever you pick, alert on it.
+
+## Observability
+
+Count allowed and rejected requests per rule, so you can tell a real attack from a limit set too low, and see which customers keep hitting their cap.
+
+## Check yourself
+
+- Why must the refill-and-take step be one atomic operation?
+- A customer needs 50,000 requests per second. Where does that break the design, and how do you fix it?
+"""),
+
+    dict(slug="key-value-store", group="Worked designs", title="Worked design: a distributed key-value store",
+         summary="Partitioning, replication, quorums, conflicts and recovery, in the style of Dynamo.",
+         body="""
+## Requirements
+
+- `put(key, value)` and `get(key)`, values up to about 1 MB.
+- Always writable and highly available, with low latency; scale out by adding nodes.
+- Tunable consistency, and automatic recovery when nodes fail.
+
+This is the classic "Dynamo-style" design used by Cassandra and Riak, and a good test of everything in the Data group.
+
+## Single node first
+
+One machine holds a hash table in memory, backed by a **write-ahead log** and files on disk. Writes append to the log, update an in-memory table, and flush to sorted files that are merged in the background (an LSM tree, which favours writes). This is the engine inside each node.
+
+## Spreading across nodes
+
+Use [consistent hashing](/system-design/consistent-hashing/) with virtual nodes. Any node can receive a request and acts as the **coordinator**: it hashes the key, finds the owner nodes and forwards the work. No central master means no single point of failure.
+
+## Replication and quorums
+
+Store each key on N nodes (commonly 3), the next distinct nodes on the ring, ideally in different racks or zones. A write succeeds when W replicas confirm; a read asks R replicas.
+
+| Setting | Behaviour |
+|---|---|
+| W = 1, R = 1 | Fastest, may read stale data |
+| R + W > N (for example N=3, W=2, R=2) | Reads overlap the latest write: strong enough for most uses |
+| W = N | Safest writes, but a single node down blocks writes |
+
+This is the knob from [consistency and CAP](/system-design/consistency-cap/): choose lower latency and availability, or fresher reads.
+
+## Conflicts
+
+Two clients can write the same key on different replicas during a partition. Detect it with **version vectors** (a counter per node attached to each value) which show whether one write came after another or whether they are concurrent. For concurrent writes, either keep both and let the application merge them, or use **last write wins** by timestamp, which is simple but can silently drop data.
+
+## Failures
+
+| Problem | Remedy |
+|---|---|
+| Node briefly down | **Hinted handoff:** another node holds the write and hands it back later |
+| Node down for long | Re-replicate its data to new nodes |
+| Replicas drift apart | **Read repair** on reads, and background **anti-entropy** using Merkle trees to compare data cheaply |
+| Detecting failure | **Gossip:** nodes swap status with random peers, so the cluster agrees without a coordinator |
+| Datacentre lost | Replicas placed across datacentres |
+
+## Read and write paths
+
+Write: coordinator, commit log, in-memory table, replicate, ack after W replicas. Read: coordinator asks R replicas, picks the newest version, repairs stale ones, returns. A Bloom filter per file avoids reading files that cannot hold the key.
+
+## Trade-offs to state
+
+- No joins, no multi-key transactions: you pay for scale with a narrower query model.
+- Eventual consistency by default; strong only at a latency cost.
+- Operating it (compaction, repairs, rebalancing) is real work.
+
+## Check yourself
+
+- With N=3, why do W=2 and R=2 guarantee a read sees the latest write?
+- When is last-write-wins acceptable, and when is it dangerous?
+"""),
 ]

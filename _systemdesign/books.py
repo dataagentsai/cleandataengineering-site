@@ -25,7 +25,7 @@ BOOKS = [
                    ("11. Stream processing", "Event logs, change data capture, event sourcing, windows and time, exactly-once through idempotence."),
                    ("12. The future of data systems", "Unbundling the database into derived views, designing for correctness end to end, and the ethics of data.")],
          use="Read Part I (chapters 1 to 4) first, then pick Part II (distribution) or Part III (derived data) by need. Keep one question open while reading: which trade-off did this system choose, and what does it cost me?",
-         related=["replication-sharding", "consistency-cap", "queues", "consistent-hashing"]),
+         related=["replication-sharding", "consistency-cap", "queues", "consistent-hashing", "key-value-store"]),
 
     dict(slug="system-design-interview", title="System Design Interview: An Insider's Guide", author="Alex Xu", year="2020 (Volume 2 in 2022, with Sahn Lam)", level="Beginner to intermediate",
          who="Anyone preparing for system design interviews, or learning the common building blocks through short worked examples.",
@@ -50,7 +50,7 @@ BOOKS = [
                    ("Design YouTube", "Upload and transcode pipeline, CDN, cost."),
                    ("Design Google Drive", "Block-level sync, versioning, conflict handling.")],
          use="Work each chapter yourself first: write requirements, estimates and a design on paper, then compare with the book. Pair it with Designing Data-Intensive Applications for the why behind the blocks.",
-         related=["how-to-approach", "estimation", "url-shortener", "news-feed", "rate-limiting"]),
+         related=["how-to-approach", "estimation", "url-shortener", "news-feed", "rate-limiting", "chat-system", "rate-limiter-design", "key-value-store"]),
 
     dict(slug="building-microservices", title="Building Microservices", author="Sam Newman", year="2021 (2nd edition)", level="Intermediate",
          who="Engineers and architects deciding whether and how to split a system into services.",
