@@ -40,7 +40,7 @@ PAGES = [  # slug, title, one line, length
     ("one-pager", "One page", "The whole idea, the proof and the status on a single printable page.", "1 minute"),
     ("story", "The story in five minutes", "Problem, idea, how it works, proof, next industry, in plain words with pictures.", "5 minutes"),
     ("usp", "Our USP: what we do differently", "Three things we do that the other routes do not do together, rated on 18 criteria for every persona, with our weak spots shown.", "10 minutes"),
-    ("simulation", "Simulation: a week of the platform", "A three-minute interactive week in a simulated company. Flip protection off and on and watch what reaches the dashboard, with all 22 concerns shown working.", "3 minutes"),
+    ("simulation", "Simulation: a week of the platform", "A three-minute interactive week in a simulated company. Flip protection off and on and watch what reaches the dashboard, with all 68 concerns shown working.", "3 minutes"),
     ("deck", "The slide deck", "One deck, cut to 5, 15, 30 or 60 minutes. Presenter notes on every slide.", "5 to 60 minutes"),
     ("architecture", "Architecture", "The factory's parts, the platform it builds, ports and adapters, clouds, and what is built.", "25 minutes"),
     ("big-picture", "The big picture: every concern", "One drawing of every functional and non-functional concern, coloured by how much is built, with the tables behind it.", "10 minutes"),
@@ -934,10 +934,11 @@ def p_sim():
 <ul>
 <li><b>Without protection</b> the dashboard is confidently wrong on several days, and nobody is told.</li>
 <li><b>With protection</b> each problem is stopped at the layer that should catch it, an alert says what happened in plain words, and the dashboard shows the right number or shows nothing rather than a wrong one.</li>
-<li><b>Two of the 22 concerns are not built</b> (self-healing and the assistant). They are shown dashed so you can see where they would help.</li>
+<li><b>Five of the 68 concerns are not built</b>: agent assistance, self-healing, the agent harness framework, guardrails and evals, and apps and agents. They are shown dashed so you can see where they would help.</li>
+<li><b>68 concerns, not 22.</b> The grid shows the client-deck list. Each one takes its behaviour and proof level from the cross-cutting concerns it serves, and shows the weakest.</li>
 </ul>
 <p>Next: <a href="{BASE}platform-coverage/">what the cloud already does</a> · <a href="{BASE}testing/">how it is really proved</a> · <a href="{BASE}usp/">our USP</a>.</p></section>"""
-    page("simulation", "Simulation: a week of the platform, with and without protection", "A three-minute interactive simulation for executives: a week in a simulated company, four real planted incidents, protection off and on, and all 22 cross-cutting concerns shown working.",
+    page("simulation", "Simulation: a week of the platform, with and without protection", "A three-minute interactive simulation for executives: a week in a simulated company, four real planted incidents, protection off and on, and all 68 concerns shown working.",
          "A simulated week. Flip protection off and on and see what the leadership team is told.", inner, "Data Platform Factory · simulation")
 
 

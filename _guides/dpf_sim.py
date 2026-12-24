@@ -26,12 +26,19 @@ GROUPS = [("Run it", ["X1", "X2", "X15", "X16", "X17", "X18"]), ("Trust it", ["X
 CHIP = {"DB": "Proven on Databricks", "Laptop": "Built, tested locally", "Offline": "Tested offline only", "Partial": "Partly built", "None": "Not built: designed only"}
 
 
-def data(levels):
+def data(levels, deck=None):
+    """68 deck concerns; each inherits behaviour from the cross-cutting concerns (X ids) it serves."""
+    import pathlib
+    deck = deck or json.load(open(pathlib.Path(__file__).parent / "dpf_deck68.json"))
     lv = {c: (n, l) for c, n, l in levels}
+    rank = {"None": 0, "Partial": 1, "Offline": 1, "Laptop": 2, "DB": 3}
+    LEAD = {"X": "The platform provides it", "Y": "Our reusable library", "Z": "Every project still does it"}
     out = []
-    for g, ids in GROUPS:
-        for c in ids:
-            out.append({"id": c, "name": lv[c][0], "group": g, "line": PLAIN[c][0], "normal": PLAIN[c][1], "level": lv[c][1], "chip": CHIP[lv[c][1]]})
+    for c in deck:
+        xs = c["concerns"]
+        worst = min((lv[x][1] for x in xs), key=lambda l: rank[l])
+        out.append({"id": c["deck"], "name": c["name"], "group": c["group"], "xs": xs, "lead": c["lead"], "line": LEAD[c["lead"]],
+                    "normal": PLAIN[xs[0]][1], "level": worst, "chip": CHIP[worst]})
     return json.dumps(out)
 
 
@@ -74,8 +81,8 @@ HTML = r'''
 <div><div class="card"><h3>The executive dashboard</h3><div class="kpi"><div id="k1"><span class="small">Sales today</span><b>-</b><span class="small"></span></div><div id="k2"><span class="small">Open orders</span><b>-</b><span class="small"></span></div></div>
 <h3 style="margin-top:12px">What anyone was told</h3><div class="log" id="log"></div></div></div></div>
 <div class="sum" id="sum"></div>
-<h2 style="margin-top:26px">The 22 concerns, working</h2>
-<p class="small">Green = doing the main work today. Blue = supporting. Dashed = designed, not built: shown so you can see where it would help.</p>
+<h2 style="margin-top:26px">The 68 concerns, working</h2>
+<p class="small">Green = doing the main work today. Blue = supporting. Dashed = designed, not built: shown so you can see where it would help. Each of the 68 takes its behaviour and its proof level from the cross-cutting concerns it serves, and shows the weakest. The line under each name says who leads it: the platform, our reusable library, or every project.</p>
 <div id="grid"></div>
 <p class="small" style="margin-top:16px"><b>This is an illustrative model, not the real platform running.</b> The company, the numbers and the pipeline are made up. The four incidents on days 3 to 6 are the ones planted in the shop-orders slice of the real simulated world; the late file and replayed stream come from the tyre world. Which concern catches which incident is simplified here. The real behaviour is proved by running the platform against an answer key: see <a href="/data-platform-factory/testing/">testing and DataTwin</a>.</p>
 </div>
@@ -162,13 +169,14 @@ function story(){var d=st.day;var el=$('story');
  if(!r.k){el.innerHTML='<b>Day '+(d+1)+': a normal day.</b> Every concern does its quiet daily job. Nothing reaches the leadership team that is not true. '+(st.protect?'':'<i>(Without protection the same checks are simply not there, so a normal day looks the same. The difference shows when something goes wrong.)</i>');return;}
  var I=INC[r.k];
  el.innerHTML='<b>Day '+(d+1)+': '+I.name+'.</b> '+(st.protect?'With protection: '+r.msg+' '+(r.status==='held'?'The dashboard shows nothing rather than a wrong number.':'The dashboard is right.'):'Without protection: '+r.msg+' The dashboard shows the wrong number and nobody is told.');}
+function pick(arr,c){for(var i=0;i<c.xs.length;i++){if(arr.indexOf(c.xs[i])>=0)return c.xs[i];}return null;}
 function grid(){var d=st.day,r=d>=0?outcome(d,st.protect):null;var I=r&&r.k?INC[r.k]:null;var h='';
  C.forEach(function(c,idx){if(idx===0||C[idx-1].group!==c.group){if(idx>0)h+='</div>';h+='<div class="grp">'+c.group.toUpperCase()+'</div><div class="cg">';}
-  var cls='c',today='';var nb=(c.level==='None');
+  var cls='c',today='';var nb=(c.level==='None');var m=I&&st.protect?pick(I.on.main,c):null,sp=I&&st.protect?pick(I.on.sup,c):null;
   if(nb)cls+=' nb';
-  if(I&&st.protect){if(I.on.main.indexOf(c.id)>=0){cls+=' on';today=I.on.text[c.id];}else if(I.on.sup.indexOf(c.id)>=0){cls+=' sup';today=I.on.text[c.id];}
-   else if(nb&&(c.id==='X20')&&(r.status==='held')){cls+=' nbhint';today='Would draft a fix for a person to approve. Not built.';}
-   else if(nb&&c.id==='X21'&&r.status==='held'){cls+=' nbhint';today='Would suggest an updated contract. Not built.';}}
+  if(I&&st.protect){if(m){cls+=' on';today=I.on.text[m];}else if(sp){cls+=' sup';today=I.on.text[sp];}
+   else if(nb&&c.xs.indexOf('X20')>=0&&(r.status==='held')){cls+=' nbhint';today='Would draft a fix for a person to approve. Not built.';}
+   else if(nb&&c.xs.indexOf('X21')>=0&&r.status==='held'){cls+=' nbhint';today='Would suggest an updated contract. Not built.';}}
   else if(d>=0&&!nb&&st.protect){today=c.normal;}
   else if(d>=0&&!st.protect){today='On a hand-built platform: only if someone built it';}
   h+='<div class="'+cls+'"><b>'+c.id+' '+c.name+'</b><br>'+c.line+'<br><span class="chip">'+c.chip+'</span>'+(today?'<span class="today">'+today+'</span>':'')+'</div>';});
@@ -179,7 +187,7 @@ function summary(){var wrong=0,caught=0,held=0,n=Math.max(st.day+1,0);
   (st.protect?'<div><span class="small">Problems caught before the business saw them</span><b>'+caught+'</b></div><div><span class="small">Wrong numbers shown as true</span><b>0</b></div><div><span class="small">Days held rather than wrong</span><b>'+held+'</b></div>'
   :'<div class="bad"><span class="small">Wrong numbers shown as true</span><b>'+wrong+'</b></div><div class="bad"><span class="small">Problems anyone was told about</span><b>0</b></div>');}
 function render(){dayCards();pipe();chart();dash();log();story();grid();summary();$('pOn').classList.toggle('on',st.protect);$('pOff').classList.toggle('on',!st.protect);$('step').disabled=st.day>=6;
- $('hint').textContent=st.protect?'Protection on: the 22 concerns are in place.':'Protection off: a platform built by hand, without the factory.';}
+ $('hint').textContent=st.protect?'Protection on: the 68 concerns are in place.':'Protection off: a platform built by hand, without the factory.';}
 $('step').onclick=function(){if(st.day<6){st.day++;render();}};
 $('reset').onclick=function(){clearInterval(st.timer);st.day=-1;render();};
 $('play').onclick=function(){clearInterval(st.timer);st.day=-1;render();st.timer=setInterval(function(){if(st.day<6){st.day++;render();}else clearInterval(st.timer);},2600);};
