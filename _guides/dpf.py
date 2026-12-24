@@ -52,6 +52,7 @@ PAGES = [  # slug, title, one line, length
     ("status", "Status and roadmap", "What is built, what is not, and the six checks for whether this is truly a factory.", "10 minutes"),
     ("options", "Your options for a data platform", "Seven ways a company can get a data platform, compared on time, cost, quality and risk, with ours rated honestly.", "10 minutes"),
     ("why-projects-fail", "Why data platform projects fail, and how we win", "What goes wrong at every phase, which routes suffer most, what the factory does about each, and what it cannot fix.", "15 minutes"),
+    ("measures", "Measures: how a platform proves itself", "195 candidate measures across every concern, persona and lifecycle stage, with a rating approach where raw values and evidence come before any grade.", "15 minutes"),
     ("roi", "ROI calculator", "Put in your own numbers and see build cost, run cost and payback. Nothing leaves your browser.", "10 minutes"),
 ]
 TITLES = {s: t for s, t, _, _ in PAGES}
@@ -1012,8 +1013,40 @@ def p_big():
          "Specs in, a tested agentic platform out; every concern has an owner and a proof.", inner, "Data Platform Factory · big picture")
 
 
+def p_measures():
+    import yaml, html as H
+    M = yaml.safe_load(open(Path.home() / "data-platform-catalog" / "measures" / "measures.yaml"))
+    ms = M["measures"]; fam = M["families"]; per = M["personas"]
+    e = H.escape
+    order = []
+    for m in ms:
+        if m["family"] not in order: order.append(m["family"])
+    ptab = "".join(f"<tr><td><b>{k}</b></td><td>{v['name']}</td><td>{e(v['asks'])}</td><td>{sum(1 for m in ms if k in m['personas'])}</td></tr>" for k, v in per.items())
+    lt = "".join(f"<tr><td>{k}</td><td>{v}</td><td>{sum(1 for m in ms if m['lifecycle'] == k)}</td></tr>" for k, v in M["lifecycle"].items())
+    at = "".join(f"<tr><td>{k}</td><td>{v}</td><td>{sum(1 for m in ms if m['automation'] == k)}</td></tr>" for k, v in M["automation"].items())
+    def block(f):
+        rows = "".join(f"<tr><td>{m['id']}</td><td><b>{e(m['name'])}</b><br>{e(m['question'])}</td><td>{e(m['formula'])}</td><td>{e(m['unit'])}</td><td>{m['better']}</td><td>{', '.join(m['personas'])}</td><td>{m['automation']}</td></tr>" for m in ms if m["family"] == f)
+        n = sum(1 for m in ms if m["family"] == f)
+        return f"<details><summary><b>{f} {e(fam.get(f, f))}</b> ({n})</summary><div class='sd-table'><table><tr><th>Id</th><th>Measure</th><th>Formula</th><th>Unit</th><th>Better</th><th>Who asks</th><th>Auto</th></tr>{rows}</table></div></details>"
+    inner = f"""<section><div class="sd-answer"><p><b>Status.</b> This is a corpus of <b>candidates</b>. All {len(ms)} are marked proposed and none has a measured value yet. Nothing here is a certification claim. A measure becomes measured only when a run produces the value and links the evidence.</p></div>
+<h2>Why a corpus first</h2>
+<p>When a data platform is largely automated, a person cannot watch every pipeline. The platform has to show, for every concern, how well it is doing, in terms each stakeholder understands. So we list the measures before choosing any rating: restore time, throughput, cost per unit, freshness, erasure proof, agent override rate and more, each tied to a concern, a persona and a stage of life.</p>
+<h2>How a measure is written</h2>
+<p>Each has a question it answers, a formula, a unit, whether higher or lower is better, a kind (outcome, health or effort), who asks, the stage (build, run, change, recover, prove), a published standard where one exists, and how it is produced.</p></section>
+<section><h2>Who asks what</h2><div class="sd-table"><table><tr><th>Code</th><th>Persona</th><th>Their question</th><th>Measures</th></tr>{ptab}</table></div></section>
+<section><h2>Stage and how it is produced</h2><div class="sd-table"><table><tr><th>Stage</th><th>Meaning</th><th>Measures</th></tr>{lt}</table></div>
+<div class="sd-table"><table><tr><th>Code</th><th>Produced by</th><th>Measures</th></tr>{at}</table></div></section>
+<section><h2>Rating approach, to be calibrated</h2>
+<ol><li>Publish raw values with evidence links first, never only a grade.</li><li>Bands come from measured runs across platforms, except where a standard already defines them (DORA, for example).</li><li>Each platform page shows the same measures, so platforms can be compared fairly.</li><li>Where a measure is not yet measured, the page says so.</li></ol>
+<p>Standards drawn on: DORA, Google SRE, ISO/IEC 25012, DAMA-DMBOK, the FinOps Framework, OpenLineage, NIST AI RMF, and the privacy law duties named in the <a href="{BASE}platform-coverage/">coverage page</a>.</p></section>
+<section><h2>All {len(ms)} measures by family</h2>{''.join(block(f) for f in order)}
+<p>Source: the public <a href="https://github.com/dataagentsai/data-platform-catalog/tree/main/measures">data platform catalog</a> (measures folder).</p></section>"""
+    page("measures", "Measures: how a platform proves itself", "A corpus of candidate measures for every concern, persona and lifecycle stage of a data platform, with a rating approach based on raw values and evidence.",
+         "What a future, largely automated data platform should show, for every stakeholder.", inner, "Data Platform Factory · measures")
+
+
 def main():
-    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_options(); p_fail(); p_usp(); p_sim(); p_big(); p_roi()
+    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_options(); p_fail(); p_usp(); p_sim(); p_big(); p_measures(); p_roi()
 
 
 if __name__ == "__main__":
