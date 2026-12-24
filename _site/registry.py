@@ -14,10 +14,13 @@ are generated from it.
 # (section, [(group, [(title, href)])]); a group of one page is shown as a plain link
 SECTIONS = [
     ("Forward deployed engineering", [
-        ("The role and roadmap", [
-            ("Start here: the roadmap", "/forward-deployed/"),
+        ("Start here", [
+            ("The FDE series: ocean to pond", "/forward-deployed/series/"),
+        ]),
+        ("The role: why and evidence", [
             ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"),
             ("What the industry says", "/forward-deployed/industry/"),
+            ("Earlier roadmap: eight tracks", "/forward-deployed/"),
         ]),
         ("Training", [
             ("Training: 12 weeks", "/forward-deployed/training/"),

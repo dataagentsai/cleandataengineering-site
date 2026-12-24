@@ -17,7 +17,7 @@ import registry as REG  # noqa: E402
 
 WASH = ["rose", "butter", "peri", "mint", "lilac", "sky"]
 FEATURED = {
-    "Forward deployed engineering": [("The roadmap", "/forward-deployed/"), ("Training: 12 weeks", "/forward-deployed/training/"),
+    "Forward deployed engineering": [("The FDE series: ocean to pond", "/forward-deployed/series/"), ("Training: 12 weeks", "/forward-deployed/training/"),
                                      ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"), ("Claude FDE learning path", "/forward-deployed/claude-fde-path/")],
     "Spec-driven engineering": [("Software factories: start here", "/learn/software-factories/"), ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
                                 ("The Agent Factory", "/learn/software-factories/agent-factory/"), ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/")],
