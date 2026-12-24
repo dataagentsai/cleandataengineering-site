@@ -40,8 +40,10 @@ PAGES = [  # slug, title, one line, length
     ("one-pager", "One page", "The whole idea, the proof and the status on a single printable page.", "1 minute"),
     ("story", "The story in five minutes", "Problem, idea, how it works, proof, next industry, in plain words with pictures.", "5 minutes"),
     ("usp", "Our USP: what we do differently", "Three things we do that the other routes do not do together, rated on 18 criteria for every persona, with our weak spots shown.", "10 minutes"),
+    ("simulation", "Simulation: a week of the platform", "A three-minute interactive week in a simulated company. Flip protection off and on and watch what reaches the dashboard, with all 22 concerns shown working.", "3 minutes"),
     ("deck", "The slide deck", "One deck, cut to 5, 15, 30 or 60 minutes. Presenter notes on every slide.", "5 to 60 minutes"),
     ("architecture", "Architecture", "The factory's parts, the platform it builds, ports and adapters, clouds, and what is built.", "25 minutes"),
+    ("big-picture", "The big picture: every concern", "One drawing of every functional and non-functional concern, coloured by how much is built, with the tables behind it.", "10 minutes"),
     ("inputs-outputs", "Inputs, libraries and outputs", "What goes into the factory, what is reused and never regenerated, and what comes out.", "10 minutes"),
     ("platform-coverage", "What the cloud already does", "All 22 cross-cutting concerns: what the platform covers, what our libraries add, what is left per platform.", "15 minutes"),
     ("testing", "Testing, production readiness and DataTwin", "The 17 kinds of test, what blocks a release, and the ordered list of what stands between today and production.", "20 minutes"),
@@ -98,7 +100,7 @@ STATUS_NOTE = ("<div class='dpf-note'><b>Read this first.</b> The platform, the 
 # ================================================================== hub
 def p_hub():
     rows = "".join(f'<div class="sd-card {c}"><span class="lbl">{ln}</span><h3><a href="{BASE}{s}/">{ti}</a></h3><p>{one}</p></div>'
-                   for (s, ti, one, ln), c in zip(PAGES, ["butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter"]))
+                   for (s, ti, one, ln), c in zip(PAGES, ["butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri"]))
     inner = fig(F.factory(), "The whole idea: specs in, a data platform out, a simulated company that tests it, and every gap fixed in the spec.") + f"""
 <section><p class="eyebrow">The idea in four lines</p><h2>Every company builds the same platform again. A factory builds it once, then adapts it.</h2>
 <ul>
@@ -922,8 +924,75 @@ def p_usp():
          "Three things we do together that the other routes do not, rated honestly against them.", inner, "Data Platform Factory · our USP")
 
 
+# ================================================================== executive simulation
+def p_sim():
+    import dpf_sim as SIM
+    body = SIM.HTML.replace("__CONCERNS__", SIM.data(LEVELS))
+    inner = f"""<div class="dpf-note"><b>Three minutes, no jargon.</b> A simulated clothing retailer's platform runs for a week. Four things go wrong on days 3 to 6, the same four that are planted in our real simulated shop. Watch what reaches the leadership dashboard with <b>protection off</b>, then with it <b>on</b>. This is an illustrative model, labelled as one below.</div>
+{body}
+<section><p class="eyebrow">What to take from it</p><h2>The same week, two outcomes</h2>
+<ul>
+<li><b>Without protection</b> the dashboard is confidently wrong on several days, and nobody is told.</li>
+<li><b>With protection</b> each problem is stopped at the layer that should catch it, an alert says what happened in plain words, and the dashboard shows the right number or shows nothing rather than a wrong one.</li>
+<li><b>Two of the 22 concerns are not built</b> (self-healing and the assistant). They are shown dashed so you can see where they would help.</li>
+</ul>
+<p>Next: <a href="{BASE}platform-coverage/">what the cloud already does</a> · <a href="{BASE}testing/">how it is really proved</a> · <a href="{BASE}usp/">our USP</a>.</p></section>"""
+    page("simulation", "Simulation: a week of the platform, with and without protection", "A three-minute interactive simulation for executives: a week in a simulated company, four real planted incidents, protection off and on, and all 22 cross-cutting concerns shown working.",
+         "A simulated week. Flip protection off and on and see what the leadership team is told.", inner, "Data Platform Factory · simulation")
+
+
+# ================================================================== big picture
+NFR = [
+    ("Trust and traceability", "X7, X14", "A run id on every verdict; lineage events before the catalog; a run log on every batch; a configuration fingerprint", "Can any number be traced to its source files?", "built"),
+    ("Visibility and timeliness", "X8, X9", "Run id is the trace id; every hop stamps its time; freshness targets in each contract; breach tiles", "Is the gold layer ready by the promised hour?", "part"),
+    ("Reliability and recovery", "X18", "Retry with backoff, circuit breaker, connection cap; void a batch and rerun from bronze", "Can a bad load be withdrawn with nothing else changed?", "part"),
+    ("Performance and scale", "X19", "File layout, compaction and snapshot expiry; hop timing", "Does it finish in time at full volume?", "none"),
+    ("Security", "X11", "A secret port; keys; grants as code with a drift check", "Are secrets and access kept as declared?", "part"),
+    ("Privacy", "X12", "Tokens and masks at landing; personal-data archive capped; erasure on request not built", "Did any clear personal value get through?", "part"),
+    ("Cost", "X10", "Tags per job in the bundle; budgets and waste detection in a separate product", "Who spent what against which budget?", "part"),
+    ("Change and maintainability", "X16, X17", "Dev and prod as code; checks to a deploy gate; a test or waiver for every rule; a release gate on clones", "Can a change ship without moving a number nobody expected?", "part"),
+    ("Provability", "X22", "A simulated company with an oracle at every layer; planted faults; a compressed calendar", "Is each failure caught at the layer we say catches it?", "built"),
+    ("Self-help", "X20, X21", "Designed: agents propose, gates decide", "Can the platform draft its own fixes safely?", "none"),
+    ("Portability", "By design", "Products named only in the binding; open formats (ODCS, OpenLineage); plain tables", "Can the same description run on a second stack?", "part"),
+    ("Understandability", "By design", "Five specs in plain words; a guided explainer and plain-text explanations ship with the code", "Can a new engineer explain a run without us?", "built"),
+    ("Extensibility", "By design", "A new industry is a description plus gold models; industry packs are proposed", "How much is new for the next industry?", "plan"),
+]
+FUNC = [
+    ("Connect and land", "Sources, landing", "X1, X2", "Push sources land files; pull sources go to bronze through a mover; one metadata store says what to load", "built"),
+    ("Promise and check", "Bronze to silver", "X3, X4, X5", "A contract per table; 13 standard stages; bad rows quarantined by severity; drift in a profile", "built"),
+    ("Keep history right", "Silver", "X15", "History by change sequence; deletes soft; duplicates refused; rerun never doubles a number", "part"),
+    ("Reconcile", "Every layer", "X6", "Counts and sums agree from source to gold against an answer key", "built"),
+    ("Shape for the business", "Silver to gold", "X13", "Hash keys; as-of joins; facts rebuilt by window; metrics and owners from the manifest", "part"),
+    ("Serve", "Semantic, experiences", "X13", "Metrics defined once, certified before chat uses them; dashboards over the run tables", "part"),
+]
+
+
+def p_big():
+    nrows = "".join(f"<tr><td><b>{a}</b></td><td>{c}</td><td>{h}</td><td>{q}</td><td>{st(k)}</td></tr>" for a, c, h, q, k in NFR)
+    frows = "".join(f"<tr><td><b>{a}</b></td><td>{s_}</td><td>{c}</td><td>{h}</td><td>{st(k)}</td></tr>" for a, s_, c, h, k in FUNC)
+    inner = f"""<section>{fig(F.bigpicture(LEVELS), "Every concern on one page. Functional: what the platform does. Non-functional: how well it does it. Colour is how much is built.")}
+<div class="sd-answer"><p><b>How to read it.</b> The top is the functional spine, source to experience, plus eight concerns that must be handled at every stage. The bottom is nine bands of non-functional qualities. The 22 numbered concerns sit in the picture once each; three more qualities are handled by design and are not numbered. Colour is the state from the engine check of 13 November 2026.</p></div></section>
+
+<section><p class="eyebrow">Functional</p><h2>What the platform does</h2>
+<div class="sd-table"><table><tr><th>Capability</th><th>Where</th><th>Concerns</th><th>How</th><th>State</th></tr>{frows}</table></div></section>
+
+<section><p class="eyebrow">Non-functional</p><h2>How well it does it, and the question that tests it</h2>
+<div class="sd-table"><table><tr><th>Quality</th><th>Concerns</th><th>How we meet it</th><th>The test question</th><th>State</th></tr>{nrows}</table></div>
+<p class="small">The split between functional and non-functional is a reading aid; several concerns (contracts, replay) are both. A concern's state is its worst proven case, so "partly built" means some of it is proven and some is not.</p></section>
+
+<section><p class="eyebrow">What the picture shows</p><h2>Where we are strong, and where we are not</h2>
+<div class="sd-cards">
+<div class="sd-card mint"><h3>Strong</h3><p>Trust: contracts, quality, reconciliation, lineage, audit, replay. Proof by rehearsal. Understandability.</p></div>
+<div class="sd-card butter"><h3>Partly there</h3><p>Reliability, security, privacy, cost, change safety, portability. Each has something built and something not yet proven on a real account.</p></div>
+<div class="sd-card rose"><h3>Not yet</h3><p>Performance at scale, self-healing and the assistant, industry packs. Said plainly, with an ordered list on the <a href="{BASE}testing/">testing page</a>.</p></div>
+</div>
+<p>See also: <a href="{BASE}platform-coverage/">what the cloud already does</a> · <a href="{BASE}simulation/">the simulation</a> · <a href="{BASE}architecture/">architecture</a>.</p></section>"""
+    page("big-picture", "The big picture: every functional and non-functional concern", "One drawing of every functional and non-functional concern of a data platform, coloured by how much the Data Platform Factory has built, with tables of how each is met and tested.",
+         "Every concern on one page, coloured by how much is built.", inner, "Data Platform Factory · big picture")
+
+
 def main():
-    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_options(); p_fail(); p_usp(); p_roi()
+    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_options(); p_fail(); p_usp(); p_sim(); p_big(); p_roi()
 
 
 if __name__ == "__main__":

@@ -230,4 +230,61 @@ def radar(axes, series, n=62):
     return svg(n, 1000, 574, b, "Radar chart comparing the Data Platform Factory with a configured platform, in-house build and AI-built on eight axes, scored one to five by our judgment")
 
 
-FIGS = dict(radar=radar, factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)
+# ---------------------------------------------------------------- 10. the big picture: functional and non-functional concerns
+def bigpicture(levels, n=63):
+    lv = {c: (nm, l) for c, nm, l in levels}
+    fill = lambda l: "#DDF0E4" if l == "DB" else ("#FFF0CC" if l != "None" else "#FFFFFF")
+    word = lambda l: {"DB": "proven on Databricks", "Laptop": "built, tested locally", "Offline": "tested offline", "Partial": "partly built", "None": "not built"}[l]
+    SHORT = {"X1": "Metadata", "X2": "Orchestration", "X3": "Contracts", "X4": "Data quality", "X5": "Profiling", "X6": "Reconciliation", "X13": "Governance", "X15": "Replay", "X7": "Lineage", "X14": "Audit",
+             "X8": "Observability", "X9": "Freshness", "X18": "Resilience", "X19": "Performance", "X11": "Security", "X12": "Privacy", "X10": "Cost", "X16": "CI/CD", "X17": "Testing", "X22": "Simulation", "X20": "Self-healing", "X21": "Agents"}
+    def chip(x, y, w, cid):
+        nm, l = SHORT[cid], lv[cid][1]
+        d = ' stroke-dasharray="5 4"' if l == "None" else ""
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="34" rx="9" fill="{fill(l)}" stroke="{INK}" stroke-width="1.4"{d}/>'
+                + t(x + 8, y + 15, f"{cid} {nm}", 12, anchor="start", bold=True) + t(x + 8, y + 28, word(l), 10.5, anchor="start", fill="#555"))
+    b = ""
+    # personas
+    people = ["Executives", "Analysts", "Domain owners", "Engineers", "Operators", "Security", "Auditors"]
+    b += t(14, 22, "WHO IT SERVES", 12, anchor="start", bold=True, fill="#555")
+    x = 130
+    for p in people:
+        w = 20 + 7 * len(p)
+        b += rect(x, 6, w, 26, "#F4F4F2", r=13) + t(x + w / 2, 24, p, 12.5)
+        x += w + 8
+    # functional spine
+    b += t(14, 62, "FUNCTIONAL: what the platform does", 15, anchor="start", hand=True)
+    stages = [("Sources", "databases, files,", "APIs, streams", "#F4F4F2"), ("Landing", "keep files as", "received", "#FFFFFF"), ("Bronze", "raw, append-only,", "replayable", "#F3E3D3"),
+              ("Silver", "13 standard stages,", "history, quarantine", "#ECEDEF"), ("Gold", "facts, dimensions,", "data products", "#FFF4D9"), ("Semantic", "metrics defined", "once", "#F8EBF1"), ("Experiences", "dashboards, chat,", "APIs, ML", "#E9EDF8")]
+    for i, (nm, a, c, col) in enumerate(stages):
+        x = 14 + i * 140
+        b += box(n, x, 72, 128, 84, col) + t(x + 64, 100, nm, 18, hand=True) + t(x + 64, 124, a, 12) + t(x + 64, 140, c, 12)
+        if i < 6:
+            b += arrow(n, f"M{x + 131},114 L{x + 139},114")
+    b += t(14, 184, "FUNCTIONAL, ACROSS EVERY STAGE: what must be handled", 15, anchor="start", hand=True)
+    fx = ["X1", "X2", "X3", "X4", "X5", "X6", "X13", "X15"]
+    for i, c in enumerate(fx):
+        b += chip(14 + i * 122, 194, 116, c)
+    # non functional
+    b += t(14, 262, "NON-FUNCTIONAL: how well it does it", 15, anchor="start", hand=True)
+    bands = [("Trust and traceability", ["X7", "X14"], "a run id on every verdict; lineage of every table"), ("Visibility and timeliness", ["X8", "X9"], "one run followed end to end; freshness against promise"),
+             ("Reliability and recovery", ["X18"], "retries, circuit breaker, void and rerun"), ("Performance and scale", ["X19"], "file layout, compaction, hop timing"),
+             ("Security and privacy", ["X11", "X12"], "access as code, keys, masking at landing"), ("Cost", ["X10"], "tags per job; budgets in a separate product"),
+             ("Change and maintainability", ["X16", "X17"], "dev and prod as code; a test or waiver per rule"), ("Proof by rehearsal", ["X22"], "a simulated company with an answer key"),
+             ("Self-help", ["X20", "X21"], "propose fixes and drafts; the gate decides")]
+    for i, (lab, ids, how) in enumerate(bands):
+        y = 272 + i * 42
+        b += rect(14, y, 960, 38, "#FCFCFD", r=10) + t(24, y + 24, lab, 14, anchor="start", hand=True)
+        for k, c in enumerate(ids):
+            b += chip(210 + k * 196, y + 2, 188, c)
+        b += t(600 if len(ids) == 2 else 408, y + 24, how, 12, anchor="start", fill="#444")
+    y = 272 + 9 * 42 + 4
+    b += rect(14, y, 960, 38, "#FFFFFF", r=10, dash=True) + t(24, y + 24, "By design, not numbered", 14, anchor="start", hand=True)
+    b += t(210, y + 24, "Portability: products named only in the binding · Understandability: a guided explainer ships with the code · Extensibility: industry packs", 12, anchor="start", fill="#444")
+    y += 52
+    for i, (lab, col, d) in enumerate([("Proven on Databricks", "#DDF0E4", ""), ("Built or partly built", "#FFF0CC", ""), ("Not built: designed only", "#FFFFFF", ' stroke-dasharray="5 4"')]):
+        b += f'<rect x="{14 + i * 230}" y="{y}" width="22" height="14" rx="4" fill="{col}" stroke="{INK}" stroke-width="1.4"{d}/>' + t(42 + i * 230, y + 12, lab, 12.5, anchor="start")
+    b += t(970, y + 12, "Levels from the 13 Nov 2026 engine check", 11.5, anchor="end", fill="#555")
+    return svg(n, 1000, y + 28, b, "The big picture: the functional spine from sources to experiences, eight functional concerns across it, and fourteen non-functional concerns in nine bands, each coloured by how much is built")
+
+
+FIGS = dict(bigpicture=bigpicture, radar=radar, factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)

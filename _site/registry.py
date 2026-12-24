@@ -60,9 +60,11 @@ SECTIONS = [
             ("On one page", "/data-platform-factory/one-pager/"),
             ("The story in five minutes", "/data-platform-factory/story/"),
             ("Our USP: specs in, proof out", "/data-platform-factory/usp/"),
+            ("Simulation: a week of the platform", "/data-platform-factory/simulation/"),
             ("The slide deck: 5, 15, 30 or 60 minutes", "/data-platform-factory/deck/"),
         ]),
         ("Architecture", [
+            ("The big picture: every concern", "/data-platform-factory/big-picture/"),
             ("Architecture", "/data-platform-factory/architecture/"),
             ("Inputs, libraries and outputs", "/data-platform-factory/inputs-outputs/"),
             ("What the cloud already does: 22 concerns", "/data-platform-factory/platform-coverage/"),
