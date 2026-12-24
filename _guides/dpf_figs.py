@@ -200,4 +200,34 @@ def io(n=61):
     return svg(n, 1000, 424, b, "Inputs: a company description, an industry pack and a stack choice. Reusable libraries are imported, not regenerated. Outputs: a bundle, table definitions, metric views, evidence and docs.")
 
 
-FIGS = dict(factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)
+# ---------------------------------------------------------------- 9. radar: our coverage at a glance
+def radar(axes, series, n=62):
+    """axes: list of labels; series: list of (name, values 1..5, stroke, fill, width)."""
+    import math
+    cx, cy, R = 500, 282, 205
+    k = len(axes)
+    pt = lambda i, v: (cx + R * v / 5 * math.sin(2 * math.pi * i / k), cy - R * v / 5 * math.cos(2 * math.pi * i / k))
+    b = ""
+    for ring in (1, 2, 3, 4, 5):
+        b += '<polygon points="' + " ".join("%.1f,%.1f" % pt(i, ring) for i in range(k)) + f'" fill="none" stroke="#C9CCD8" stroke-width="{1.4 if ring == 5 else 1}"/>'
+        b += t(cx + 6, cy - R * ring / 5 + 4, str(ring), 10.5, anchor="start", fill="#777")
+    for i, a in enumerate(axes):
+        x, y = pt(i, 5)
+        b += f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="#C9CCD8"/>'
+        lx, ly = pt(i, 5.6)
+        anc = "middle" if abs(lx - cx) < 20 else ("start" if lx > cx else "end")
+        parts = a.split("|")
+        for j, ptxt in enumerate(parts):
+            b += t(lx, ly + 4 + j * 15, ptxt, 13, anchor=anc, bold=(j == 0))
+    for name, vals, stroke, fill, w in series:
+        pts = " ".join("%.1f,%.1f" % pt(i, v) for i, v in enumerate(vals))
+        b += f'<polygon points="{pts}" fill="{fill}" fill-opacity="0.55" stroke="{stroke}" stroke-width="{w}" stroke-linejoin="round"/>'
+    x0 = 30
+    for name, vals, stroke, fill, w in series:
+        b += f'<rect x="{x0}" y="548" width="18" height="12" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="{w}"/>' + t(x0 + 26, 559, name, 13, anchor="start")
+        x0 += 26 + 8 * len(name) + 34
+    b += t(970, 559, "5 = best on every axis (low cost, low risk, easy)", 12, anchor="end", fill="#555")
+    return svg(n, 1000, 574, b, "Radar chart comparing the Data Platform Factory with a configured platform, in-house build and AI-built on eight axes, scored one to five by our judgment")
+
+
+FIGS = dict(radar=radar, factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)

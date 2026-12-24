@@ -59,6 +59,7 @@ SECTIONS = [
             ("Data Platform Factory: all materials", "/data-platform-factory/"),
             ("On one page", "/data-platform-factory/one-pager/"),
             ("The story in five minutes", "/data-platform-factory/story/"),
+            ("Our USP: specs in, proof out", "/data-platform-factory/usp/"),
             ("The slide deck: 5, 15, 30 or 60 minutes", "/data-platform-factory/deck/"),
         ]),
         ("Architecture", [
@@ -72,6 +73,8 @@ SECTIONS = [
         ]),
         ("Industries and business", [
             ("One factory, many industries", "/data-platform-factory/industries/"),
+            ("Your options: time, cost, quality", "/data-platform-factory/options/"),
+            ("Why projects fail, and how we win", "/data-platform-factory/why-projects-fail/"),
             ("ROI calculator", "/data-platform-factory/roi/"),
             ("Status and roadmap", "/data-platform-factory/status/"),
         ]),

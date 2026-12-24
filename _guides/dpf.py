@@ -39,6 +39,7 @@ hub.CSS += EXTRA_CSS
 PAGES = [  # slug, title, one line, length
     ("one-pager", "One page", "The whole idea, the proof and the status on a single printable page.", "1 minute"),
     ("story", "The story in five minutes", "Problem, idea, how it works, proof, next industry, in plain words with pictures.", "5 minutes"),
+    ("usp", "Our USP: what we do differently", "Three things we do that the other routes do not do together, rated on 18 criteria for every persona, with our weak spots shown.", "10 minutes"),
     ("deck", "The slide deck", "One deck, cut to 5, 15, 30 or 60 minutes. Presenter notes on every slide.", "5 to 60 minutes"),
     ("architecture", "Architecture", "The factory's parts, the platform it builds, ports and adapters, clouds, and what is built.", "25 minutes"),
     ("inputs-outputs", "Inputs, libraries and outputs", "What goes into the factory, what is reused and never regenerated, and what comes out.", "10 minutes"),
@@ -47,6 +48,8 @@ PAGES = [  # slug, title, one line, length
     ("design", "Design", "How a platform is made, how a release is judged, ten decisions that shape every platform.", "25 minutes"),
     ("industries", "One factory, many industries", "What stays and what changes for retail, hospitality, manufacturing and clinical.", "15 minutes"),
     ("status", "Status and roadmap", "What is built, what is not, and the six checks for whether this is truly a factory.", "10 minutes"),
+    ("options", "Your options for a data platform", "Seven ways a company can get a data platform, compared on time, cost, quality and risk, with ours rated honestly.", "10 minutes"),
+    ("why-projects-fail", "Why data platform projects fail, and how we win", "What goes wrong at every phase, which routes suffer most, what the factory does about each, and what it cannot fix.", "15 minutes"),
     ("roi", "ROI calculator", "Put in your own numbers and see build cost, run cost and payback. Nothing leaves your browser.", "10 minutes"),
 ]
 TITLES = {s: t for s, t, _, _ in PAGES}
@@ -95,7 +98,7 @@ STATUS_NOTE = ("<div class='dpf-note'><b>Read this first.</b> The platform, the 
 # ================================================================== hub
 def p_hub():
     rows = "".join(f'<div class="sd-card {c}"><span class="lbl">{ln}</span><h3><a href="{BASE}{s}/">{ti}</a></h3><p>{one}</p></div>'
-                   for (s, ti, one, ln), c in zip(PAGES, ["butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter"]))
+                   for (s, ti, one, ln), c in zip(PAGES, ["butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter", "mint", "peri", "rose", "lilac", "butter"]))
     inner = fig(F.factory(), "The whole idea: specs in, a data platform out, a simulated company that tests it, and every gap fixed in the spec.") + f"""
 <section><p class="eyebrow">The idea in four lines</p><h2>Every company builds the same platform again. A factory builds it once, then adapts it.</h2>
 <ul>
@@ -673,8 +676,254 @@ def p_test():
          "How it is proved, how a release is judged, and what is still between today and production.", inner, "Data Platform Factory · testing")
 
 
+# ================================================================== options
+OPTS = [
+    ("A", "Build in-house on the cloud's own services", "Your engineers write the pipelines, quality, history, lineage and operations on the cloud's tools."),
+    ("B", "Buy a platform and configure it", "A lakehouse or warehouse product (Databricks, Snowflake, Fabric and similar) set up by your team."),
+    ("C", "Hire a systems integrator for a custom build", "A consultancy designs and builds it for you, then hands it over."),
+    ("D", "Assemble popular tools", "Managed ingestion, a transformation tool, an orchestrator and a quality tool, stitched together."),
+    ("E", "Start from a vendor or partner accelerator", "Templates and reference code from the platform vendor or a partner."),
+    ("F", "Let AI build it, with your engineers", "A coding assistant such as Claude writes pipelines from prompts; your engineers review."),
+    ("G", "Adopt the Data Platform Factory " + st("part"), "Specs in, platform out: reusable libraries, your description, one binding, proved in a simulated company first."),
+]
+
+
+def p_options():
+    inner = f"""<div class="dpf-note"><b>How to read this.</b> Ratings and time bands are our judgment of typical outcomes, not quotes or measurements. Get quotes for any route you take seriously. For option G we separate what is <b>evidenced today</b> from what is a <b>hypothesis a pilot must measure</b>.</div>
+
+<section><p class="eyebrow">The seven routes</p><h2>What each one is</h2>
+{table(["", "Route", "What it means"], [[a, b, c] for a, b, c in OPTS])}</section>
+
+<section><p class="eyebrow">Time, cost, quality</p><h2>The comparison</h2>
+{table(["", "Time to a first trusted dataset", "Time to a full platform", "Cost shape", "Quality and proof", "Next platform or domain"], [
+    ["A In-house", "Months", "Many months to over a year", "High build, high run: you own all of it", "As good as your team and tests; proof is whatever you build", "Starts nearly again unless you built reusable parts"],
+    ["B Platform, configured", "Weeks", "Months", "Licence plus compute; moderate build", "Platform quality is high; trust work (contracts, reconciliation, replay) is still yours", "Reuses the platform, not your pipelines"],
+    ["C Integrator", "Months", "Months to a year", "High up front; run cost depends on hand-over", "Depends on the firm; proof is a sign-off, not a test bench", "Often a new project each time"],
+    ["D Assembled tools", "Weeks", "Months", "Moderate; several tools to license and run", "Strong parts; the integrated proof is yours to build", "Good reuse of tools, less of the design"],
+    ["E Accelerators", "Weeks to months", "Months", "Low to moderate", "Generic templates; domain and assurance are yours", "Reuses templates, not specs or proof"],
+    ["F AI-built", "Days to weeks for a draft", "Fast to draft, slow to trust", "Low to write; review and fix cost is the hidden part", "Varies run to run; no answer key unless you supply one", "Fast to redo, and redone differently each time"],
+    ["G Factory " + st("part"), "Hypothesis: weeks once the stack is bound. Not yet measured", "Hypothesis: months for a domain. Not yet measured", "Hypothesis: lower build cost per dataset after the first; support or licence terms are yours to negotiate", "Strongest on proof: planted faults, answer key, release gate. Weakest on production track record", "Designed to cost much less each time. The ratio is the claim we must measure"],
+])}</section>
+
+<section><p class="eyebrow">What you get from ours, honestly</p><h2>Evidenced today, hypothesis, and what would prove it</h2>
+{table(["", "Today, with evidence", "Hypothesis", "How a pilot would settle it"], [
+    ["Time", "A tyre maker and a clinical trial run end to end on a laptop and on Databricks Free Edition", "A new dataset is a description, so days not weeks after the first domain", "Time one dataset family the way you timed your last three"],
+    ["Cost", "Reusable libraries exist; the generator produces only thin files", "Lower build and incident cost than routes A, C and F over three years", "Replace the ROI calculator's factory columns with measured values"],
+    ["Quality", "11 of 11 planted faults caught; release gate blocks unexplained differences; about 90 testable rules", "Fewer wrong numbers reach the business", "Compare incidents reaching users, before and after, on your domain"],
+    ["Risk", "Open specs and code; explicit gap list; second cloud bound before portability is claimed", "No lock-in to one cloud", "Run the same manifest on a second stack"],
+])}
+<p><b>Not there yet, and you should weigh it:</b> no production run at any company, no paid customer, full-scale and 30-day unattended runs not done, no licence chosen for the public code, one builder behind it. See <a href="{BASE}status/">status</a>.</p></section>
+
+<section><p class="eyebrow">Fit and risk</p><h2>When each is the right choice</h2>
+{table(["", "Best when", "Main risk", "Lock-in"], [
+    ["A In-house", "You have a strong platform team and unusual needs", "Slow, key-person dependence, repeating known traps", "Low to your cloud, high to your own code"],
+    ["B Platform, configured", "You want infrastructure solved and have engineers for the rest", "Thinking the platform covers trust work it does not (see <a href='" + BASE + "platform-coverage/'>coverage</a>)", "To the vendor"],
+    ["C Integrator", "You lack engineers and need a delivery owner", "Dependency on the firm; hand-over gaps", "To the firm and its design"],
+    ["D Assembled tools", "A small team that knows these tools", "Integration and upgrades are yours", "Moderate, per tool"],
+    ["E Accelerators", "You want a head start on one platform", "Generic; you still design the hard parts", "To that platform"],
+    ["F AI-built", "Prototypes, small platforms, drafting inside a stronger process", "Unproven output reaching production", "Low, but you own all the code"],
+    ["G Factory", "Several datasets or domains, a cost for wrong numbers, a need for evidence, or more than one cloud or industry ahead", "Early-stage: no production track record, small team behind it", "Low by design: open specs, standard formats, plain tables; the framework itself is a dependency"],
+])}
+<p>These can be combined. A common good mix is B for the platform, G for the trust and reuse layer, and F inside G as an assistant whose output the gate checks.</p></section>
+
+<section><p class="eyebrow">Choose</p><h2>Five questions that decide it</h2>
+<ol>
+<li><b>How many datasets and domains in the next two years?</b> One or two: A, B or D may be enough. Many, across industries or business units: reuse starts to pay.</li>
+<li><b>What does a wrong number cost?</b> If it is cheap, speed wins. If it is expensive or audited, proof wins.</li>
+<li><b>How strong is your team?</b> Strong and idle: A or D. Thin: C or G with a delivery partner.</li>
+<li><b>Will you run on more than one cloud, or might you move?</b> If yes, a binding beats a rebuild.</li>
+<li><b>How much track record do you need today?</b> If you need a production-proven vendor with support terms now, choose B or C and ask us for a pilot later.</li>
+</ol>
+<div class="dpf-note"><b>Where we would say no.</b> A single small dataset, no engineers to own it, or a hard requirement for a vendor with years of production history. Choose B or D, and come back when the domain count grows.</div>
+<p>Put your own numbers into the <a href="{BASE}roi/">ROI calculator</a>; it compares route A or C against G.</p></section>"""
+    page("options", "Your options for a data platform: time, cost, quality", "Seven ways to get a data platform (build in-house, buy a platform, integrator, assembled tools, accelerators, AI-built, or the Data Platform Factory) compared on time, cost, quality, risk and lock-in, with an honest rating of ours.",
+         "Seven routes to a data platform, compared on time, cost, quality and risk, with ours rated honestly.", inner, "Data Platform Factory · options")
+
+
+# ================================================================== why projects fail
+FAILS = [  # phase, failure, why, routes hit hardest, factory answer, status
+    ("People and scope", "No business owner or no agreed measure of success", "The platform is a technology project with no one accountable for the numbers", "All", "Metrics and owners are written as manifests before building; a dataset has an owner field", "part"),
+    ("People and scope", "Scope: boil the ocean, then run out of time", "Everything is built at once, nothing is trusted", "A, C", "Thin slice first: one domain, source to metric, judged against an answer key", "part"),
+    ("People and scope", "Key people leave, knowledge goes with them", "How the platform behaves is in heads and old code", "A, C, D", "Rules and decisions are written (36 decision records); a guided explainer ships in the repository", "built"),
+    ("People and scope", "Skills gap", "The team cannot build ingestion, history, quality and operations well at once", "A, D", "Reusable libraries carry the hard parts; the team writes descriptions. Engineers are still needed", "part"),
+    ("People and scope", "Hand-over fails after an integrator leaves", "The client inherits code and not the reasons", "C", "The client owns the specs and the twin's worlds, and can regenerate everything", "part"),
+    ("Design", "Source systems are not understood", "Quirks, late files and undocumented changes surface in production", "All", "The simulated company plants those quirks before go-live; source questionnaire first", "part"),
+    ("Design", "Two teams define the same metric differently", "Two dashboards, two numbers", "A, B, D, E", "Each metric defined once, certified with known answers before chat or dashboards use it", "part"),
+    ("Design", "Wrong grain or history model", "Facts cannot be joined to history as it was", "A, F", "As-of joins, deterministic keys, history kind follows dataset kind (ADR-004, 005, 016)", "built"),
+    ("Build", "Pipelines hand-written, each different", "Quality depends on who wrote it", "A, C, D, F", "Same libraries run every dataset; a new dataset is a description", "built"),
+    ("Build", "Schema changes break pipelines silently", "No contract between source and platform", "A, B, D, E", "A contract per table checked before silver; a renamed column stops the load and names the column", "built"),
+    ("Build", "A rerun doubles a number", "No batch key; no idempotency", "A, C, D, F", "Duplicate delivery refused; void and rerun from bronze (ADR-025)", "built"),
+    ("Build", "Late and out-of-order data", "History built on arrival order", "A, B, D, F", "History by change sequence; late changes handled; one known open case on a late change after a flip back", "part"),
+    ("Build", "No tests, or tests that only the author understands", "No answer key", "A, C, D, E, F", "Planted faults against a world with an answer key; every rule needs a test or a waiver", "built"),
+    ("Build", "Dev and prod drift", "Environments built by hand", "A, C", "Infrastructure as code, dev and prod separate; no production deployed yet", "part"),
+    ("Run", "Wrong numbers reach the business with no alert", "Nobody reconciles layers", "All", "Reconciliation every layer against the answer key; checks inside every run", "built"),
+    ("Run", "Nobody can say where a number came from", "No lineage or run log", "A, C, D, F", "One run id is the trace id; lineage events; run log on every batch", "built"),
+    ("Run", "Cost runs away", "No budget per job, idle compute", "All", "Tags generated into the bundle; cost handled by a separate product, not by the factory", "part"),
+    ("Run", "Does not scale", "Tested only on small data", "All", "Not proven: full-scale run has not completed", "none"),
+    ("Run", "Personal data leaks or cannot be erased", "Privacy added late", "All", "Tokens and masks at landing; erasure on request is not built; no scan in CI yet", "part"),
+    ("Run", "A bad load cannot be undone cleanly", "Manual repair of tables", "A, C, D", "Void the batch, rerun from bronze; proven on Free Edition, withdraw not yet on Databricks", "part"),
+    ("Change", "Moving cloud or vendor means a rebuild", "Products named everywhere", "A, B, C, E", "Products named only in the binding; second cloud bound on paper, tested against fakes", "part"),
+    ("Change", "A change breaks numbers nobody expected", "No comparison with production", "All", "Release gate compares with the answer key and with production, per day", "part"),
+    ("Adoption", "Nobody uses it, spreadsheets win", "Trust lost after early wrong numbers; slow answers", "All", "Trust is built by evidence: an evidence report per run. Adoption itself is a delivery job, not code", "none"),
+    ("AI-built code", "Confident, wrong, and different each time", "No spec, no oracle, no gate", "F", "Agents propose, gates decide; the agent plane is designed, not built", "none"),
+]
+WIN = [
+    ("Win the first 90 days, not the first slide", "One domain, one thin slice from source to metric, judged against an answer key built with the client. A trusted number in front of a real manager early is worth more than a perfect design."),
+    ("Make trust visible every week", "Send the evidence, not a status colour: faults caught, layers reconciled, what the gate blocked, what changed. The client sees why to believe the number."),
+    ("Say the gaps first", "We list what is not built. Buyers who have been burned by platform projects trust the supplier that says so."),
+    ("Fix the spec, never only the code", "When a number is wrong, the spec changes first so no later dataset repeats it. Show the client the list of misses turned into rules."),
+    ("Design for hand-over from day one", "The client owns the specs, the twin's worlds and the explainer. They can regenerate and run without us. That also lowers their risk of lock-in to us."),
+    ("Measure and publish the reuse ratio", "Time every package on every domain. The second domain's cost against the first is the number that wins the next client."),
+    ("Choose clients where a wrong number is expensive", "Several domains, audits, more than one cloud or industry ahead. That is where reuse and proof pay for themselves; a single small dataset does not need us."),
+]
+
+
+def p_fail():
+    rows = "".join(f"<tr><td>{ph}</td><td><b>{f}</b></td><td>{why}</td><td>{r}</td><td>{ans}</td><td>{st(k)}</td></tr>" for ph, f, why, r, ans, k in FAILS)
+    win = "".join(f"<div class='sd-card {c}'><h3>{h}</h3><p>{p}</p></div>" for (h, p), c in zip(WIN, ["mint", "peri", "butter", "rose", "lilac", "mint", "peri"]))
+    inner = f"""<div class="dpf-note"><b>Letters are the routes from <a href="{BASE}options/">your options</a>:</b> A in-house, B platform configured, C integrator, D assembled tools, E accelerators, F AI-built. "All" means every route. This is our reading of common failure causes, not survey data; we quote no failure rates.</div>
+<section><div class="sd-answer"><p><b>The pattern.</b> Data platform projects rarely fail because the cloud tool was wrong. They fail because the numbers could not be trusted, the knowledge lived in a few heads, a change broke something nobody saw, or nobody owned the result. The factory is built against the first three. It cannot fix the fourth alone.</p></div></section>
+
+<section><p class="eyebrow">What goes wrong</p><h2>{len(FAILS)} failure modes, by phase</h2>
+<div class="sd-table"><table><tr><th>Phase</th><th>What fails</th><th>Why</th><th>Routes hit hardest</th><th>What the factory does</th><th>State</th></tr>{rows}</table></div></section>
+
+<section><p class="eyebrow">Read the pattern</p><h2>What the table says</h2>
+<ul>
+<li><b>Most failures are about trust and change,</b> not infrastructure. That is why a strong platform (route B) does not remove them, and why we show the platform's coverage separately.</li>
+<li><b>Routes A and C fail on repetition and hand-over;</b> D and E on the integrated proof; F on unverified output.</li>
+<li><b>The factory is strongest where the state says Built:</b> contracts, replay, reconciliation, lineage, tests, written rules.</li>
+<li><b>It is weakest where it says Not built:</b> scale, adoption, AI-assisted generation. We say so.</li>
+</ul></section>
+
+<section><p class="eyebrow">What we cannot fix</p><h2>Failures that no tool removes</h2>
+<div class="sd-cards">
+<div class="sd-card rose"><h3>No sponsor, no owner</h3><p>If no one on the business side owns the metrics, the platform will be judged by whoever shouts. We can ask for named owners; we cannot supply them.</p></div>
+<div class="sd-card butter"><h3>Adoption</h3><p>People use what they trust and what answers fast. Training, change management and the first few good dashboards are delivery work.</p></div>
+<div class="sd-card peri"><h3>A team that is not there</h3><p>The libraries reduce the skill needed. Someone must still own the descriptions and read the evidence.</p></div>
+</div></section>
+
+<section><p class="eyebrow">How we win</p><h2>Seven moves</h2>
+<div class="sd-cards">{win}</div>
+<p>Where these show up in practice: the <a href="/concepts/discovery/">discovery</a>, <a href="/concepts/success-measure/">success measure</a> and <a href="/concepts/scope-out/">scope</a> concepts for the early phase; <a href="{BASE}testing/">testing and production readiness</a> for proof; <a href="{BASE}roi/">the ROI calculator</a> for the business case.</p></section>"""
+    page("why-projects-fail", "Why data platform projects fail, and how we win", "What goes wrong in data platform projects at every phase, which routes (build, buy, integrator, tools, accelerators, AI-built) suffer most, what the Data Platform Factory does about each, and what it cannot fix.",
+         "Most failures are about trust and change, not tools. Here is each one, and where we stand against it.", inner, "Data Platform Factory · why projects fail")
+
+
+# ================================================================== USP
+# criterion, group, scores for routes A..G (5 = best for the client), note on G, G is a hypothesis (h)
+MATRIX = [
+    ("Simple to understand", "Simplicity", [2, 4, 2, 3, 3, 3, 4], "Specs are plain words and data; a guided explainer ships with the code. The vocabulary (ports, five specs) is a learning curve", False),
+    ("Easy to maintain: one change in one place", "Simplicity", [2, 3, 2, 3, 2, 1, 4], "A fix goes in the spec or one library; products are named only in the binding", False),
+    ("Low skills needed", "Simplicity", [1, 3, 5, 3, 3, 3, 3], "Libraries carry the hard parts; someone must still own the descriptions", False),
+    ("Time to first trusted dataset", "Speed", [1, 4, 2, 4, 3, 3, 3], "Hypothesis: weeks once the stack is bound. Not yet measured", True),
+    ("Time to the next domain or industry", "Speed", [2, 3, 2, 3, 3, 3, 5], "Hypothesis: a new description, not a new pipeline. This is the claim to measure", True),
+    ("Predictable delivery", "Speed", [2, 3, 3, 3, 3, 2, 3], "Six fixed steps with a proof at the end of each; untested on a client yet", True),
+    ("Low cost to build", "Cost", [1, 3, 1, 3, 4, 4, 3], "Hypothesis: falls with each domain after the first", True),
+    ("Low cost to run and fix", "Cost", [2, 3, 3, 2, 3, 2, 4], "Hypothesis: fewer wrong numbers reach the business", True),
+    ("Proof of quality: answer key and release gate", "Quality", [2, 2, 2, 3, 2, 1, 5], "Planted faults against an answer key; 11 of 11 caught; gate blocks unexplained differences", False),
+    ("Covers the 22 cross-cutting concerns", "Quality", [3, 2, 3, 3, 2, 1, 4], "9 proven on Databricks, 11 partly, 2 not built; the platform's own coverage is 39% full", False),
+    ("Evidence for auditors", "Quality", [2, 3, 2, 3, 2, 1, 4], "A run id on every verdict; evidence per run", False),
+    ("Portability and low lock-in", "Risk", [3, 2, 2, 3, 2, 4, 4], "Products named only in the binding; a second cloud is bound on paper, not run for real", False),
+    ("Hand-over and low key-person risk", "Risk", [2, 3, 2, 3, 3, 2, 3], "Rules and decisions are written; but one builder stands behind the factory today", False),
+    ("Extends to new industries and business units", "Growth", [2, 3, 2, 3, 3, 3, 5], "Two industries on one engine; some runners still name them", False),
+    ("Production track record", "Maturity", [5, 5, 4, 5, 4, 2, 1], "No company's production runs on it yet", False),
+    ("Supplier viability", "Maturity", [5, 5, 4, 4, 4, 4, 1], "A small team; open specs and code reduce, not remove, the dependency", False),
+    ("Proven at scale", "Maturity", [4, 5, 3, 4, 3, 2, 1], "Full-scale run not done", False),
+    ("Security and compliance readiness", "Maturity", [3, 4, 3, 3, 3, 1, 2], "Secrets, keys and masking exist; erasure on request, CI scans and access-as-code are not done", False),
+]
+ROUTE_SHORT = ["A In-house", "B Platform", "C Integrator", "D Tools", "E Accelerators", "F AI-built", "G Factory"]
+SHADE = {1: "#F3C9C9", 2: "#F8E1EC", 3: "#FFF0CC", 4: "#E4F3EA", 5: "#BFE3CC"}
+PERSONAS = [
+    ("Executive sponsor", "A trusted number sooner, no surprises, no lock-in", "Proof before go-live; a weekly evidence report instead of a status colour", "Evidence report, release gate", "part", "No production track record yet"),
+    ("Program owner", "Predictable scope, clear milestones, few dependencies, early warning", "Six steps, each ending in a proof; thin slice first; a gap list we publish", "Testing page, ordered gap list", "part", "Delivery pattern untested on a client; depends on source access and accounts"),
+    ("Investor", "Large problem, a moat, traction, margins that improve with reuse", "Reuse across industries; specs, assurance rules, simulated worlds and evidence as assets that compound", "Three built slices, 36 decisions", "part", "No traction, unit economics unmeasured, one builder"),
+    ("Domain and business owner", "Numbers they can trust, in their own words", "Metrics defined once with owners; the industry's incidents are written into the world", "Metric known answers 8 of 8", "part", "Semantic layer is the thinnest stage"),
+    ("Data architect", "Clear layers, standards, no hidden coupling", "Five specs, 36 decision records, ports and adapters, open formats (ODCS, OpenLineage)", "Architecture and design pages", "built", "Own vocabulary to learn"),
+    ("Data engineer", "Less repetitive plumbing, tests that mean something, fast fixes", "A dataset is a description; planted-fault tests; fix the spec once", "Unit tests, conformance cases, contract tests", "built", "Gold models still written per industry"),
+    ("Platform and operations", "Runs unattended, recoverable, observable", "Run id as trace id, hop timing, void and rerun, operations page", "Run log, lineage, recovery tests", "part", "30-day unattended run not done"),
+    ("Analyst and BI consumer", "One number per question, fast answers", "Metrics certified before dashboards or chat use them", "Metric views against the world", "part", "Adoption is delivery work, not code"),
+    ("Security and compliance", "Least privilege, personal data protected, erasure", "Secrets port, keys, masking at landing", "Secret port, token and mask stages", "part", "Erasure on request not built; CI scans pending"),
+    ("Auditor", "Trace any number to its source, with evidence", "Lineage, run log, a run id on every verdict", "Evidence view per run", "built", "Evidence from simulation, pilot data to follow"),
+    ("Finance and procurement", "Predictable cost, no surprise bills, exit options", "Cost tags in the bundle; open specs and plain tables; ROI model with your numbers", "ROI calculator", "part", "Pricing not set; cost handled by a separate product"),
+    ("Partner or integrator", "A repeatable method they can sell and deliver", "A factory they can reuse across clients; packs per industry", "Industries page", "plan", "Industry packs not formalised"),
+]
+INVESTOR = [
+    ("Problem and why now", "Every company rebuilds the same platform; AI makes code cheap and moves the bottleneck to proof; platforms commoditise infrastructure", "Market size unmeasured; do not quote one", "part"),
+    ("Moat", "Specs and assurance rules; simulated worlds per industry; evidence; industry packs. All compound with each client", "Open specs mean the moat is execution and accumulated worlds, not secrecy", "part"),
+    ("Traction", "Three slices built; two industries end to end", "No customer, no revenue, no production run", "none"),
+    ("Unit economics", "Hypothesis: build cost per domain falls after the first", "Not measured; the reuse ratio is the first number to publish", "none"),
+    ("Go to market", "Services-led fixed-scope builds through a local partner; open adoption of the specs; later packs, support and a hosted twin and gate", "Not tested", "plan"),
+    ("Capital efficiency", "A working platform exists already; money buys proof, not an idea", "Plan the spend by milestone, not by headcount", "part"),
+    ("Team and bus factor", "Everything is written down and public", "One builder today", "none"),
+    ("Risks", "Vendors absorb the gap; simulation gap; sales cycle", "See the playbook and the 'why projects fail' page", "part"),
+]
+
+
+def p_usp():
+    keys = lambda name: next(r for r in MATRIX if r[0].startswith(name))[2]
+    avg = lambda *rows: [round(sum(x) / len(x), 1) for x in zip(*rows)]
+    axes = ["Simple to|understand", "Easy to|maintain", "Time to|market", "Proof of|quality", "Reuse across|industries", "Portability", "Production|track record", "Low cost"]
+    ax = [keys("Simple"), keys("Easy to maintain"), avg(keys("Time to first"), keys("Time to the next")), keys("Proof"), keys("Extends"), keys("Portability"), keys("Production"), avg(keys("Low cost to build"), keys("Low cost to run"))]
+    col = lambda r: [a[r] for a in ax]  # route index -> eight values
+    series = [("A In-house", col(0), "#B79A3C", "#FFF0CC", 1.6), ("B Platform configured", col(1), "#6A7FB5", "#E4EAF8", 1.6), ("F AI-built", col(5), "#B8658F", "#F8E1EC", 1.6), ("G The Factory", col(6), "#1F1F1F", "#BFE3CC", 3)]
+    head = "".join(f"<th>{r}</th>" for r in ROUTE_SHORT)
+    body, grp = "", ""
+    for name, g, vals, note, hyp in MATRIX:
+        if g != grp:
+            body += f'<tr><td colspan="9" style="background:#f4f5f9"><b>{g}</b></td></tr>'
+            grp = g
+        cells = "".join(f'<td style="background:{SHADE[v]};text-align:center;font-weight:{700 if i == 6 else 400}{";border-left:2px solid #1F1F1F" if i == 6 else ""}">{v}{"†" if (i == 6 and hyp) else ""}</td>' for i, v in enumerate(vals))
+        body += f"<tr><td style='min-width:170px'>{name}</td>{cells}<td class='small'>{note}</td></tr>"
+    key = "".join(f'<span style="display:inline-block;background:{SHADE[v]};border:1px solid #1F1F1F;border-radius:4px;padding:0 10px;margin-right:6px">{v} {lbl}</span>' for v, lbl in [(1, "weak"), (2, "below average"), (3, "average"), (4, "good"), (5, "strongest")])
+    tot = {r: round(sum(m[2][i] for m in MATRIX) / len(MATRIX), 2) for i, r in enumerate(ROUTE_SHORT)}
+    per = "".join(f"<tr><td><b>{p}</b></td><td>{c}</td><td>{a}</td><td>{e}</td><td>{st(k)}</td><td>{w}</td></tr>" for p, c, a, e, k, w in PERSONAS)
+    inv = "".join(f"<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td><td>{st(k)}</td></tr>" for a, b, c, k in INVESTOR)
+    inner = f"""<section><div class="sd-answer"><p class="big" style="font-size:22px"><b>Specs in. Proof out.</b> A data platform that a client can understand, change in one place, and trust before it goes live, and that costs less each time it is built for the next industry.</p></div>
+<div class="sd-cards">
+<div class="sd-card mint"><h3>1 · Proof before go-live</h3><p>A simulated company with an answer key plants the failures that really happen. A release gate blocks any number it cannot explain. No other route we compared gives you this as part of the build.</p></div>
+<div class="sd-card peri"><h3>2 · Reuse across industries</h3><p>The engine, the 22 concerns, the rules and the gate stay. A new industry changes the description, the metrics and the incidents. The second platform should cost far less than the first: <b>our claim to measure</b>.</p></div>
+<div class="sd-card butter"><h3>3 · Simple to understand, easy to change</h3><p>Specs are plain words and data. Products are named in one place. A fix goes in the spec once, so the same failure is not repeated. The complexity is real, and it lives in libraries behind ports, not in your files.</p></div>
+</div>
+<p class="small">"No other route we compared" means the six routes on the <a href="{BASE}options/">options page</a>. We have not surveyed every product in the market. Where the factory is weaker, the sections below say so.</p></section>
+
+<section><p class="eyebrow">Our coverage at a glance</p><h2>Eight things a buyer weighs, drawn on one chart</h2>
+{fig(F.radar(axes, series), "Scored 1 to 5 by our judgment from the matrix below. The Factory is strongest on proof, reuse, maintenance and understanding, and weakest on production track record. A configured platform wins on track record and speed; AI-built wins on speed to a draft.")}
+<p><b>Read the dip.</b> The thick outline falls inward on production track record. That is true today and it is why a pilot comes first. The chart will change when pilots are done, and we will re-score it with the evidence.</p></section>
+
+<section><p class="eyebrow">The full matrix</p><h2>18 criteria, seven routes</h2>
+<p>{key}</p>
+<div class="sd-table"><table><tr><th>Criterion</th>{head}<th style="min-width:300px">Why we scored the Factory this way</th></tr>{body}</table></div>
+<p class="small">† A hypothesis a pilot must measure; it is scored on design and partial evidence, not on a client result. Ratings are our judgment of typical outcomes for each route, not measurements or quotes. Plain average across the 18 criteria: {", ".join(f"{k} {v}" for k, v in tot.items())}. An average hides what matters to you; weight the criteria you care about. The <a href="{BASE}options/">options page</a> describes each route.</p></section>
+
+<section><p class="eyebrow">Complexity against simplicity</p><h2>Complexity is moved, not removed</h2>
+{table(["Route", "Where the complexity lives", "What you see and maintain"], [
+    ["A In-house", "In your own code and operations", "Everything"], ["B Platform", "In the vendor, and in your configuration", "Configuration plus the trust work the platform does not do"],
+    ["C Integrator", "In the firm's design", "Code and a design you did not write"], ["D Tools", "In the glue between several tools", "Each tool and the integration"],
+    ["E Accelerators", "In generic templates you must adapt", "Templates plus your changes"], ["F AI-built", "In generated code that differs each time", "Code nobody designed"],
+    ["G Factory", "In reusable libraries behind ports, written once and tested", "Descriptions of your company and a binding. The libraries are a dependency to understand, with a guided explainer"],
+])}
+<p>That is the honest simplicity claim: not "it is simple", but "the complexity sits in tested libraries, and what you maintain is a description." The cost is that you depend on the libraries and on the team behind them.</p></section>
+
+<section><p class="eyebrow">Every persona</p><h2>What each person cares about, and our answer</h2>
+<div class="sd-table"><table><tr><th>Persona</th><th>Cares about</th><th>Our answer</th><th>Evidence</th><th>State</th><th>Honest caution</th></tr>{per}</table></div></section>
+
+<section><p class="eyebrow">Investor lens</p><h2>What an investor weighs, and where we stand</h2>
+<div class="sd-table"><table><tr><th>Question</th><th>Our answer</th><th>What is missing</th><th>State</th></tr>{inv}</table></div>
+<p>The business case for a client is on the <a href="{BASE}roi/">ROI calculator</a>; the failures we guard against are on <a href="{BASE}why-projects-fail/">why projects fail</a>.</p></section>
+
+<section><p class="eyebrow">Where we lose</p><h2>Say it before they do</h2>
+{table(["We lose on", "Who wins", "Our answer"], [
+    ["Production track record, scale, supplier size", "B Platform, A In-house, C Integrator", "Start with a pilot on one non-critical domain; combine: platform for infrastructure, factory for trust and reuse"],
+    ["Speed to a first draft", "F AI-built", "Use AI inside the factory; the gate decides. Draft fast, trust with proof"],
+    ["Security and compliance readiness", "B Platform", "The gaps are listed and ordered; regulated domains wait until they are closed"],
+    ["Simple for a single small dataset", "B, D, E", "We say no for that case"],
+])}</section>"""
+    page("usp", "Our USP: specs in, proof out", "What makes the Data Platform Factory different: proof before go-live, reuse across industries, and easy to understand and change. Rated on 18 criteria against six other routes, for every persona, with weaknesses shown.",
+         "Three things we do together that the other routes do not, rated honestly against them.", inner, "Data Platform Factory · our USP")
+
+
 def main():
-    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_roi()
+    p_hub(); p_one(); p_story(); p_arch(); p_io(); p_platform(); p_test(); p_design(); p_ind(); p_status(); p_options(); p_fail(); p_usp(); p_roi()
 
 
 if __name__ == "__main__":

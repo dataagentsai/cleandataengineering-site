@@ -38,6 +38,19 @@ per, TOT = D.coverage("aws-databricks")
 N = sum(TOT.values())
 PCT = {k: round(100 * TOT[k] / N) for k in TOT}
 
+
+def _radar_data():
+    keys = lambda name: next(r for r in D.MATRIX if r[0].startswith(name))[2]
+    avg = lambda *rows: [round(sum(x) / len(x), 1) for x in zip(*rows)]
+    ax = [keys("Simple"), keys("Easy to maintain"), avg(keys("Time to first"), keys("Time to the next")), keys("Proof"), keys("Extends"), keys("Portability"), keys("Production"), avg(keys("Low cost to build"), keys("Low cost to run"))]
+    col = lambda r: [a[r] for a in ax]
+    axes = ["Simple to|understand", "Easy to|maintain", "Time to|market", "Proof of|quality", "Reuse across|industries", "Portability", "Production|track record", "Low cost"]
+    ser = [("A In-house", col(0), "#B79A3C", "#FFF0CC", 1.6), ("B Platform configured", col(1), "#6A7FB5", "#E4EAF8", 1.6), ("F AI-built", col(5), "#B8658F", "#F8E1EC", 1.6), ("G The Factory", col(6), "#1F1F1F", "#BFE3CC", 3)]
+    return axes, ser
+
+
+D_AX, D_SERIES = _radar_data()
+
 S = []  # (m, section, title, body, notes)
 
 
@@ -54,6 +67,10 @@ s(5, "Story", "Every company builds the same platform again", f"""{ul(["Bring da
     "What the platform must do lives in a few people's heads. When they leave, or the cloud changes, much of it goes too.",
     "Two dashboards show two numbers for the same thing, and nobody can say why."])}""",
   "Make it concrete with one story from the audience's world, not ours. Ask: how many of you have seen a number change after a rerun?")
+s(5, "Story", "What we do differently", f"""{cards([("mint", "Proof before go-live", "<p>A simulated company with an answer key breaks it on purpose; a gate blocks any number it cannot explain.</p>"),
+    ("peri", "Reuse across industries", "<p>The engine and rules stay; the description, metrics and incidents change. The second platform should cost far less: our claim to measure.</p>"),
+    ("butter", "Simple to understand, easy to change", "<p>Plain specs, products named in one place, a fix made once in the spec.</p>")])}<p class="big">Specs in. Proof out.</p>""",
+  "State the three together. Then say what we lose on: production track record, scale, supplier size. Detail on the USP page.")
 s(5, "Story", "Do what a car factory does", f"""{fg(F.factory(71))}<p>A workshop builds each product by hand. A factory writes the rules, the drawings and the tooling down once, so the second product costs less.</p>""",
   "Walk the picture left to right: three kinds of spec in, one platform out, a twin that tests it, gaps flow back to the specs.")
 s(5, "Story", "Three things go in. A platform comes out.", f"""{cards([("peri", "Common specs", "<p>What every platform must have and must guarantee. Written once.</p>"),
@@ -81,6 +98,21 @@ s(15, "What", "The platform it builds", f"""{fg(F.spine(75))}""",
   "Seven stages, three services, one control plane, 22 concerns across every stage. Silver is a faithful copy of each source; conforming happens in gold.")
 s(15, "What", "Inputs, reusable libraries, outputs", f"""{fg(F.io(76))}<p>The big parts are libraries, written once and versioned. Only the small right-hand side is generated per company, so it is safe to regenerate.</p>""",
   "Answer the question every engineer asks: what is generated every time? Only job definitions, table definitions, views and documents.")
+s(15, "Why", "What goes wrong in data platform projects", f"""{tb(["Failure", "Factory answer", "State"], [
+    ["Wrong numbers reach the business, no alert", "Reconciliation every layer; checks in every run", D.st("built")], ["Schema change breaks a load silently", "Contract checked first; load stops and names the column", D.st("built")],
+    ["A rerun doubles a number", "Batch key; void and rerun from bronze", D.st("built")], ["Knowledge leaves with people", "Written rules, 36 decisions, shipped explainer", D.st("built")],
+    ["Moving cloud means a rebuild", "Products named only in the binding", D.st("part")], ["Does not scale", "Not proven yet", D.st("none")], ["Nobody uses it", "Evidence builds trust; adoption is delivery work", D.st("none")]])}
+<p class="small">Most failures are about trust and change, not tools. Full list of 23 by phase: /data-platform-factory/why-projects-fail/</p>""",
+  "Name the failures the audience has lived through. Then show which the factory addresses and which it cannot.")
+s(30, "Why", "How we win: seven moves", f"""{ul(["Win the first 90 days: one thin slice, judged against an answer key.", "Make trust visible every week: evidence, not a status colour.", "Say the gaps first.",
+    "Fix the spec, never only the code.", "Design for hand-over from day one: the client owns specs, worlds and explainer.", "Measure and publish the reuse ratio.", "Choose clients where a wrong number is expensive."])}""",
+  "These are delivery rules, not features. The last one matters: a single small dataset does not need us.")
+s(15, "Why", "Our coverage at a glance", f"""{fg(D.F.radar(D_AX, D_SERIES, 81))}<p class="small">Scored 1 to 5 by our judgment; the thick line is the Factory. It dips on production track record: true today, and why a pilot comes first.</p>""",
+  "Read the dip aloud before anyone asks. Full matrix of 18 criteria and every persona: /data-platform-factory/usp/")
+s(15, "What", "Your options for a data platform", f"""{tb(["Route", "Time to first trusted data", "Proof of quality"], [["Build in-house", "Months", "What you build"], ["Buy a platform, configure it", "Weeks", "Platform strong; trust work still yours"],
+    ["Integrator", "Months", "A sign-off"], ["Assembled tools", "Weeks", "Parts strong; integrated proof yours"], ["AI-built", "Days to draft", "Varies; no answer key"],
+    ["Factory " + D.st("part"), "Hypothesis: weeks once bound", "Planted faults, answer key, release gate"]])}<p class="small">Indicative bands, our judgment, not quotes. Ours is unmeasured; a pilot settles it. Full comparison: /data-platform-factory/options/</p>""",
+  "Be fair to every option, then say where ours is weaker: no production track record. A pilot turns the hypothesis rows into measurements.")
 s(15, "What", "Can the cloud do all of this itself?", f"""<p class="big">No. The platform does its own jobs. The cross-cutting jobs that make numbers trustworthy are the factory's.</p>
 <div class="sd-table"><table><tr><th>Databricks on AWS: {N} concern-and-port pairs</th><th>Share</th></tr>
 <tr><td>Platform covers it fully</td><td><b>{PCT['full']}%</b></td></tr><tr><td>Platform covers part; our library fills the gap</td><td><b>{PCT['part']}%</b></td></tr><tr><td>Platform has nothing; our library supplies it</td><td><b>{PCT['none']}%</b></td></tr></table></div>
