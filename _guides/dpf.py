@@ -873,7 +873,7 @@ def p_usp():
             body += f'<tr><td colspan="9" style="background:#f4f5f9"><b>{g}</b></td></tr>'
             grp = g
         cells = "".join(f'<td style="background:{SHADE[v]};text-align:center;font-weight:{700 if i == 6 else 400}{";border-left:2px solid #1F1F1F" if i == 6 else ""}">{v}{"†" if (i == 6 and hyp) else ""}</td>' for i, v in enumerate(vals))
-        body += f"<tr><td style='min-width:170px'>{name}</td>{cells}<td class='small'>{note}</td></tr>"
+        body += f"<tr><td style='min-width:140px'>{name}</td>{cells}<td class='small'>{note}</td></tr>"
     key = "".join(f'<span style="display:inline-block;background:{SHADE[v]};border:1px solid #1F1F1F;border-radius:4px;padding:0 10px;margin-right:6px">{v} {lbl}</span>' for v, lbl in [(1, "weak"), (2, "below average"), (3, "average"), (4, "good"), (5, "strongest")])
     tot = {r: round(sum(m[2][i] for m in MATRIX) / len(MATRIX), 2) for i, r in enumerate(ROUTE_SHORT)}
     per = "".join(f"<tr><td><b>{p}</b></td><td>{c}</td><td>{a}</td><td>{e}</td><td>{st(k)}</td><td>{w}</td></tr>" for p, c, a, e, k, w in PERSONAS)
@@ -892,7 +892,7 @@ def p_usp():
 
 <section><p class="eyebrow">The full matrix</p><h2>18 criteria, seven routes</h2>
 <p>{key}</p>
-<div class="sd-table"><table><tr><th>Criterion</th>{head}<th style="min-width:300px">Why we scored the Factory this way</th></tr>{body}</table></div>
+<div class="sd-table"><table><tr><th>Criterion</th>{head}<th style="min-width:200px">Why we scored the Factory this way</th></tr>{body}</table></div>
 <p class="small">† A hypothesis a pilot must measure; it is scored on design and partial evidence, not on a client result. Ratings are our judgment of typical outcomes for each route, not measurements or quotes. Plain average across the 18 criteria: {", ".join(f"{k} {v}" for k, v in tot.items())}. An average hides what matters to you; weight the criteria you care about. The <a href="{BASE}options/">options page</a> describes each route.</p></section>
 
 <section><p class="eyebrow">Complexity against simplicity</p><h2>Complexity is moved, not removed</h2>
