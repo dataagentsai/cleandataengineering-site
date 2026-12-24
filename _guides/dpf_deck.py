@@ -96,7 +96,7 @@ s(15, "Why", "Why a factory beats a project", f"""{fg(F.cost_curve(74))}{tb(["",
   "The picture is a shape, not data: say so. The table is the real argument. The measured ratio will replace the picture.")
 s(15, "What", "The platform it builds", f"""{fg(F.spine(75))}""",
   "Seven stages, three services, one control plane, 22 concerns across every stage. Silver is a faithful copy of each source; conforming happens in gold.")
-s(15, "What", "The big picture: every concern", f"""{fg(F.bigpicture(D.LEVELS, 82))}""", "One page: functional on top, non-functional below, colour is how much is built. Point at the not-yet items yourself.")
+s(15, "What", "The big picture: the whole idea", f"""{fg(F.poster(__import__("json").load(open(__import__("pathlib").Path(__file__).parent/"dpf_deck68.json")), D.LEVELS))}""", "One page: specs in, platform out. Colour is who leads each concern (X platform, Y ours, Z every project); circles are proof. Point at the white circles and the dashed benchmark tile yourself.")
 s(15, "What", "Inputs, reusable libraries, outputs", f"""{fg(F.io(76))}<p>The big parts are libraries, written once and versioned. Only the small right-hand side is generated per company, so it is safe to regenerate.</p>""",
   "Answer the question every engineer asks: what is generated every time? Only job definitions, table definitions, views and documents.")
 s(15, "Why", "What goes wrong in data platform projects", f"""{tb(["Failure", "Factory answer", "State"], [

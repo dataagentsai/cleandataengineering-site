@@ -287,4 +287,143 @@ def bigpicture(levels, n=63):
     return svg(n, 1000, y + 28, b, "The big picture: the functional spine from sources to experiences, eight functional concerns across it, and fourteen non-functional concerns in nine bands, each coloured by how much is built")
 
 
-FIGS = dict(bigpicture=bigpicture, radar=radar, factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)
+# ---------------------------------------------------------------- 11. THE one big picture: inputs, spine, 68 concerns (X / Y1 / Y2 / Z), proof, outputs
+def poster(concerns, levels, n=64):
+    import re
+    lv = {c: l for c, _, l in levels}
+    rank = {"None": 0, "Partial": 1, "Offline": 1, "Laptop": 2, "DB": 3}
+    SHORT = {"Configuration as code (YAML)": "Config as code (YAML)", "Pre-CI checks (pre-commit)": "Pre-commit checks", "Shift-left checks in CI/CD": "Shift-left checks (CI)",
+             "Agent Harness Framework": "Agent harness framework", "Data Expectation Services": "Data expectations", "Cost and Performance Engineering": "Cost and performance",
+             "Monitoring and Observability": "Monitoring and observability", "Metadata Store and Config": "Metadata store and config", "In Port: Ingestion": "In port: ingestion"}
+    LEAD = {"X": "#DDF0E4", "Y": "#E6DDF5", "Z": "#F8E1EC"}
+    proof = lambda c: min((lv[x] for x in c["concerns"]), key=lambda l: rank[l])
+    groups = {}
+    for c in concerns:
+        groups.setdefault(c["group"], []).append(c)
+    W = 1000
+    b = ""
+    # ---- title strip and legend
+    b += t(500, 30, "The Data Platform Factory: the whole idea in one picture", 25, hand=True)
+    b += t(500, 52, "Specs in. A generated, agentic data platform out. Every concern has an owner (X, Y or Z) and a proof.", 13.5, fill="#444")
+    lg = [("#DDF0E4", "X  The platform provides it"), ("#E6DDF5", "Y1  We provide it: reusable, deterministic library"), ("#F8E1EC", "Z  Every platform still does it")]
+    x = 14
+    for col, lab in lg:
+        b += rect(x, 66, 18, 14, col, r=4) + t(x + 24, 78, lab, 11.5, anchor="start")
+        x += 24 + 6.1 * len(lab) + 14
+    # second legend row
+    b += '<polygon points="22,100 30,108 22,116 14,108" fill="#7E5BB5" stroke="#1F1F1F" stroke-width="1"/>' + t(38, 112, "Y2  an agent helps (designed; none built yet)", 11.5, anchor="start")
+    b += '<circle cx="330" cy="108" r="6" fill="#2F7D4F" stroke="#1F1F1F"/>' + t(342, 112, "proven on Databricks", 11.5, anchor="start")
+    b += '<circle cx="470" cy="108" r="6" fill="#E3A63A" stroke="#1F1F1F"/>' + t(482, 112, "partly proven", 11.5, anchor="start")
+    b += '<circle cx="570" cy="108" r="6" fill="#fff" stroke="#1F1F1F"/>' + t(582, 112, "not yet proven", 11.5, anchor="start")
+    b += t(986, 112, "proof level inherited from the cross-cutting concerns it serves", 10.5, anchor="end", fill="#666")
+    # ---- row 1: specs in -> factory -> platform
+    y = 130
+    b += t(14, y + 14, "SPECS IN", 12, anchor="start", bold=True, fill="#555")
+    ins = [("Common specs", "rules and ports", WASH["peri"]), ("Company", "contracts, manifests", WASH["rose"]), ("Industry pack", "gold, incidents", WASH["rose"]), ("Binding", "cloud and tools", WASH["mint"])]
+    for i, (a, c, col) in enumerate(ins):
+        xx = 14 + i * 110
+        b += box(n, xx, y + 22, 102, 58, col, r=10) + t(xx + 51, y + 46, a, 12, bold=True) + t(xx + 51, y + 64, c, 10.5, fill="#444")
+    b += arrow(n, f"M458,{y + 51} L496,{y + 51}")
+    b += box(n, 500, y + 14, 330, 74, WASH["lilac"], r=12)
+    b += t(665, y + 36, "THE FACTORY", 13, bold=True) + t(665, y + 54, "Y1 deterministic libraries: imported, not regenerated", 11.5)
+    b += t(665, y + 70, "Y2 agents help · a release gate decides", 11.5)
+    b += arrow(n, f"M834,{y + 51} L868,{y + 51}")
+    b += box(n, 872, y + 22, 116, 58, WASH["butter"], r=10) + t(930, y + 46, "Generated", 12, bold=True) + t(930, y + 62, "agentic platform", 12, bold=True)
+    # ---- row 2: the data spine
+    y = 232
+    b += t(14, y + 12, "THE DATA FLOWS LEFT TO RIGHT", 12, anchor="start", bold=True, fill="#555")
+    sp = [("Sources", "databases, files, APIs", "#F4F4F2"), ("In port", "pull, push, event", "#F4F4F2"), ("Landing, bronze", "as received, raw", "#F3E3D3"),
+          ("Silver", "13 stages; history", "#ECEDEF"), ("Gold", "facts, dimensions", "#FFF4D9"), ("Semantic", "metrics, once", "#F8EBF1"), ("Out ports", "BI, Q&A, APIs, events", "#E9EDF8")]
+    for i, (a, c, col) in enumerate(sp):
+        xx = 14 + i * 140
+        b += box(n, xx, y + 20, 128, 54, col, r=10) + t(xx + 64, y + 42, a, 13, hand=True)
+        c1 = c.split(", ")
+        b += t(xx + 64, y + 58, c if len(c) < 28 else c[:27], 10.5, fill="#444")
+        if i < 6:
+            b += arrow(n, f"M{xx + 131},{y + 47} L{xx + 139},{y + 47}")
+    b += ""
+    # ---- chip groups
+    CW, CH, GAP = 236, 25, 10
+    def chip(xx, yy, c):
+        col = LEAD[c["lead"]]
+        nm = SHORT.get(c["name"], c["name"])
+        s = rect(xx, yy, CW - 8, CH - 3, col, r=7)
+        s += t(xx + 6, yy + 15, c["deck"], 10.5, anchor="start", fill="#555") + t(xx + 32, yy + 15, nm, 11, anchor="start", bold=(c["lead"] == "Y"))
+        p = proof(c)
+        pc = "#2F7D4F" if p == "DB" else ("#E3A63A" if p != "None" else "#FFFFFF")
+        cxx = xx + CW - 22
+        s += f'<circle cx="{cxx}" cy="{yy + 10}" r="5.5" fill="{pc}" stroke="#1F1F1F" stroke-width="1"/>'
+        if c["lead"] == "Y":
+            s += f'<polygon points="{cxx - 16},{yy + 4} {cxx - 10},{yy + 10} {cxx - 16},{yy + 16} {cxx - 22},{yy + 10}" fill="#7E5BB5" stroke="#1F1F1F" stroke-width="1"/>'
+        return s
+    def block(col, y0, names, title, tone):
+        out = ""
+        for i, g in enumerate(names):
+            items = groups[g]
+            xx = 14 + i * (CW + GAP - 2)
+            h = 24 + len(items) * CH + 4
+            out += rect(xx - 4, y0, CW - 2, h, tone, r=10)
+            nx = sum(1 for c in items if c["lead"] == "X"); ny = sum(1 for c in items if c["lead"] == "Y"); nz = sum(1 for c in items if c["lead"] == "Z")
+            out += t(xx + 2, y0 + 16, SHORT.get(g, g), 12, anchor="start", bold=True) + t(xx + CW - 12, y0 + 16, f"X{nx} Y{ny} Z{nz}", 10.5, anchor="end", fill="#555")
+            for k, c in enumerate(items):
+                out += chip(xx, y0 + 22 + k * CH, c)
+        return out
+    def rowh(names):
+        return max(24 + len(groups[g]) * CH + 4 for g in names)
+    fn1 = ["In Port: Ingestion", "Core Services", "Data Expectation Services", "Semantic layer"]
+    fn2 = ["BI Engineering", "AI Engineering", "ML Engineering", "Out Port"]
+    nf1 = ["Metadata Store and Config", "Monitoring and Observability", "Agentic Solutions", "Data Governance"]
+    nf2 = ["Security and Privacy", "Testing", "DevOps and CI/CD", "Cost and Performance Engineering"]
+    y = 322
+    b += rect(0, y, W, 26, "#EEF3FA", r=0) + t(14, y + 18, "FUNCTIONAL CONCERNS: what the platform does to the data and how it serves it (29)", 13.5, anchor="start", hand=True)
+    y += 32
+    b += block(0, y, fn1, "", "#FCFDFF"); y += rowh(fn1) + 8
+    b += block(0, y, fn2, "", "#FCFDFF"); y += rowh(fn2) + 14
+    b += rect(0, y, W, 26, "#F3EEFA", r=0) + t(14, y + 18, "NON-FUNCTIONAL AND CROSS-CUTTING CONCERNS: how well it does it, and how it is run (39)", 13.5, anchor="start", hand=True)
+    y += 32
+    b += block(0, y, nf1, "", "#FDFCFF"); y += rowh(nf1) + 8
+    b += block(0, y, nf2, "", "#FDFCFF"); y += rowh(nf2) + 8
+    # foundation band
+    fnd = groups["Platform foundation"]
+    b += rect(10, y, W - 20, 54, "#F6FBF8", r=10) + t(18, y + 16, "Platform foundation", 12, anchor="start", bold=True) + t(990 - 12, y + 16, "X5 Y0 Z0", 10.5, anchor="end", fill="#555")
+    for i, c in enumerate(fnd):
+        xx = 18 + i * 193
+        col = LEAD[c["lead"]]
+        p = proof(c); pc = "#2F7D4F" if p == "DB" else ("#E3A63A" if p != "None" else "#FFFFFF")
+        b += rect(xx, y + 24, 186, 24, col, r=7) + t(xx + 6, y + 40, c["deck"], 10.5, anchor="start", fill="#555") + t(xx + 32, y + 40, c["name"], 11, anchor="start")
+        b += f'<circle cx="{xx + 174}" cy="{y + 36}" r="5.5" fill="{pc}" stroke="#1F1F1F" stroke-width="1"/>'
+    y += 66
+    # ---- proof and evidence band
+    b += rect(0, y, W, 26, "#FFF6DD", r=0) + t(14, y + 18, "PROOF AND EVIDENCE: automated and deterministic wherever possible, all the way to the output ports", 13.5, anchor="start", hand=True)
+    y += 32
+    ev = [("Unit and contract tests", "1,269 pass; one case table per port", "#DDF0E4"), ("Engine conformance", "143 cases, Spark and DuckDB agree", "#DDF0E4"), ("The twin", "simulated company, answer key, 11 of 11 planted faults", "#DDF0E4"),
+          ("Release gate", "clone, run, compare with answer key and prod", "#FFF0CC"), ("Benchmarks at scale", "designed: 14 BI worst cases, 105 maintenance runs; not run", "#FFFFFF"), ("Evidence per run", "a run id on every verdict; report per run", "#DDF0E4")]
+    for i, (a, c, col) in enumerate(ev):
+        xx = 14 + i * 163
+        d = ' stroke-dasharray="5 4"' if col == "#FFFFFF" else ""
+        b += f'<rect x="{xx}" y="{y}" width="156" height="78" rx="10" fill="{col}" stroke="#1F1F1F" stroke-width="1.4"{d}/>'
+        b += t(xx + 78, y + 20, a, 12, bold=True)
+        words = c.split(" "); line = ""; k = 0
+        for wd in words:
+            if len(line) + len(wd) + 1 > 24:
+                b += t(xx + 78, y + 38 + k * 14, line, 10.5, fill="#333"); k += 1; line = wd
+            else:
+                line = (line + " " + wd).strip()
+        b += t(xx + 78, y + 38 + k * 14, line, 10.5, fill="#333")
+    y += 92
+    # ---- outputs strip and counts
+    b += rect(0, y, W, 34, "#E9EDF8", r=0) + t(14, y + 22, "OUTPUT PORTS (to benchmark end to end):", 12.5, anchor="start", bold=True) + t(420, y + 22, "dashboards (BI) · plain-word Q&A · APIs · events · feeds · sharing · ML serving · retrieval", 12, anchor="start")
+    y += 46
+    cnt = {k: sum(1 for c in concerns if c["lead"] == k) for k in "XYZ"}
+    tot = sum(cnt.values())
+    bx = 14
+    for k, col, lab in [("X", "#DDF0E4", "X the platform provides"), ("Y", "#E6DDF5", "Y we provide: deterministic now, agents designed"), ("Z", "#F8E1EC", "Z still yours")]:
+        w = (W - 28) * cnt[k] / tot
+        b += rect(bx, y, w, 30, col, r=6) + t(bx + w / 2, y + 20, f"{cnt[k]} {lab}", 11.5 if k != "Z" else 10.5, bold=True)
+        bx += w
+    y += 40
+    b += t(500, y + 8, "Counts are the client deck's 68 concerns, each tagged by who leads. They sit on 22 cross-cutting concerns, which set the proof levels.", 11, fill="#555")
+    return svg(n, W, y + 20, b, "The whole idea in one picture: specs in, a generated agentic data platform out; 68 concerns grouped as functional and non-functional, each tagged as provided by the platform, by our reusable deterministic libraries with agent helpers, or left to every platform, with proof markers, an evidence layer and output ports")
+
+
+FIGS = dict(poster=poster, bigpicture=bigpicture, radar=radar, factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)

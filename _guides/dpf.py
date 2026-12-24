@@ -968,27 +968,47 @@ FUNC = [
 
 
 def p_big():
-    nrows = "".join(f"<tr><td><b>{a}</b></td><td>{c}</td><td>{h}</td><td>{q}</td><td>{st(k)}</td></tr>" for a, c, h, q, k in NFR)
-    frows = "".join(f"<tr><td><b>{a}</b></td><td>{s_}</td><td>{c}</td><td>{h}</td><td>{st(k)}</td></tr>" for a, s_, c, h, k in FUNC)
-    inner = f"""<section>{fig(F.bigpicture(LEVELS), "Every concern on one page. Functional: what the platform does. Non-functional: how well it does it. Colour is how much is built.")}
-<div class="sd-answer"><p><b>How to read it.</b> The top is the functional spine, source to experience, plus eight concerns that must be handled at every stage. The bottom is nine bands of non-functional qualities. The 22 numbered concerns sit in the picture once each; three more qualities are handled by design and are not numbered. Colour is the state from the engine check of 13 November 2026.</p></div></section>
+    import json
+    C = json.load(open(ROOT / "_guides" / "dpf_deck68.json"))
+    lv = {c: l for c, _, l in LEVELS}
+    rank = {"None": 0, "Partial": 1, "Offline": 1, "Laptop": 2, "DB": 3}
+    worst = lambda c: min((lv[x] for x in c["concerns"]), key=lambda l: rank[l])
+    svg = F.poster(C, LEVELS)
+    (ROOT / "data-platform-factory").mkdir(exist_ok=True)
+    (ROOT / "data-platform-factory" / "big-picture.svg").write_text('<?xml version="1.0" encoding="UTF-8"?>' + svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1) if "xmlns" not in svg[:200] else svg)
+    order = []
+    for c in C:
+        if c["group"] not in order: order.append(c["group"])
+    FUNCG = ["In Port: Ingestion", "Core Services", "Data Expectation Services", "Semantic layer", "BI Engineering", "AI Engineering", "ML Engineering", "Out Port"]
+    pl = {"DB": "proven", "Laptop": "laptop", "Offline": "partly", "Partial": "partly", "None": "not yet"}
+    def row(g):
+        it = [c for c in C if c["group"] == g]
+        xs = ", ".join(c["name"] for c in it if c["lead"] == "X") or "none"
+        ys = ", ".join(c["name"] for c in it if c["lead"] == "Y") or "none"
+        zs = ", ".join(c["name"] for c in it if c["lead"] == "Z") or "none"
+        ports = sorted({p for c in it for p in c["ports"]})
+        pr = [worst(c) for c in it]
+        n3 = sum(1 for p in pr if p == "DB"); n0 = sum(1 for p in pr if p == "None")
+        pf = f"{n3} of {len(it)} proven on Databricks" + (f"; {n0} not yet" if n0 else "")
+        return f"<tr><td><b>{g}</b></td><td>{xs}</td><td>{ys}</td><td>{zs}</td><td>{pf}</td></tr>"
+    def tbl(gs):
+        return '<div class="sd-table"><table><tr><th>Group</th><th>X: the platform provides</th><th>Y: we provide (reusable)</th><th>Z: every platform still does</th><th>Proof today</th></tr>' + "".join(row(g) for g in gs) + "</table></div>"
+    nf = [g for g in order if g not in FUNCG]
+    lst = "".join(f"<tr><td>{c['deck']}</td><td>{c['name']}</td><td>{c['group']}</td><td>{ {'X':'platform','Y':'ours','Z':'every project'}[c['lead']] }</td><td>{', '.join(c['ports'])}</td><td>{pl[worst(c)]}</td></tr>" for c in C)
+    inner = f"""<section>{fig(svg, "The whole idea: specs in, a generated agentic platform out; 68 concerns, each owned by the platform (X), our reusable libraries (Y) or every project (Z); proof under each; output ports at the end.")}
+<p><a href="{BASE}big-picture.svg">Open the picture full size (SVG)</a></p>
+<div class="sd-answer"><p><b>How to read it.</b> Top: specs go into the factory, reusable deterministic libraries do the work, agents help, a release gate decides, and a platform comes out. Middle: the data flows left to right. Below: 68 concerns, functional first and then non-functional, each coloured by who leads it: <b>X</b> the platform already provides it, <b>Y</b> we provide it as a reusable library (a purple diamond marks where an agent helper is designed), <b>Z</b> every project still has to do it. The circle on each is how much is proven. At the bottom is the evidence we run, and the output ports.</p></div>
+<div class="sd-answer"><p><b>Honest status.</b> The deterministic libraries are built; the agent helpers (the diamonds) are designed and none is built yet. Benchmarks at scale are designed, not run: the plan has 14 worst cases for dashboards and 105 table-maintenance runs, and no benchmark yet exists for the API, events, feeds, sharing or Q&amp;A output ports. Proof circles are inherited from the 22 cross-cutting concerns each of the 68 serves, using the weakest one.</p></div></section>
 
-<section><p class="eyebrow">Functional</p><h2>What the platform does</h2>
-<div class="sd-table"><table><tr><th>Capability</th><th>Where</th><th>Concerns</th><th>How</th><th>State</th></tr>{frows}</table></div></section>
+<section><p class="eyebrow">Functional</p><h2>What the platform does to the data and how it serves it</h2>{tbl(FUNCG)}</section>
+<section><p class="eyebrow">Non-functional</p><h2>How well it does it, and how it is run</h2>{tbl(nf)}</section>
 
-<section><p class="eyebrow">Non-functional</p><h2>How well it does it, and the question that tests it</h2>
-<div class="sd-table"><table><tr><th>Quality</th><th>Concerns</th><th>How we meet it</th><th>The test question</th><th>State</th></tr>{nrows}</table></div>
-<p class="small">The split between functional and non-functional is a reading aid; several concerns (contracts, replay) are both. A concern's state is its worst proven case, so "partly built" means some of it is proven and some is not.</p></section>
-
-<section><p class="eyebrow">What the picture shows</p><h2>Where we are strong, and where we are not</h2>
-<div class="sd-cards">
-<div class="sd-card mint"><h3>Strong</h3><p>Trust: contracts, quality, reconciliation, lineage, audit, replay. Proof by rehearsal. Understandability.</p></div>
-<div class="sd-card butter"><h3>Partly there</h3><p>Reliability, security, privacy, cost, change safety, portability. Each has something built and something not yet proven on a real account.</p></div>
-<div class="sd-card rose"><h3>Not yet</h3><p>Performance at scale, self-healing and the assistant, industry packs. Said plainly, with an ordered list on the <a href="{BASE}testing/">testing page</a>.</p></div>
-</div>
-<p>See also: <a href="{BASE}platform-coverage/">what the cloud already does</a> · <a href="{BASE}simulation/">the simulation</a> · <a href="{BASE}architecture/">architecture</a>.</p></section>"""
-    page("big-picture", "The big picture: every functional and non-functional concern", "One drawing of every functional and non-functional concern of a data platform, coloured by how much the Data Platform Factory has built, with tables of how each is met and tested.",
-         "Every concern on one page, coloured by how much is built.", inner, "Data Platform Factory · big picture")
+<section><p class="eyebrow">Two lists, one idea</p><h2>68 concerns and 22 cross-cutting concerns</h2>
+<p>The 68 are the concerns a client sees, grouped in 17 groups. The 22 cross-cutting concerns are the qualities underneath them, such as replay, lineage and cost; each of the 68 serves one or more. Proof levels are measured on the 22 and shown on the 68. See also <a href="{BASE}platform-coverage/">what the cloud already does</a>, <a href="{BASE}testing/">testing and the gap list</a> and <a href="{BASE}simulation/">the simulation</a>.</p>
+<details><summary><b>All 68 concerns</b></summary>
+<div class="sd-table"><table><tr><th>Id</th><th>Concern</th><th>Group</th><th>Led by</th><th>Ports</th><th>Proof</th></tr>{lst}</table></div></details></section>"""
+    page("big-picture", "The big picture: the whole idea in one drawing", "One drawing of the Data Platform Factory: specs in, a generated agentic data platform out, 68 concerns each owned by the platform, our reusable libraries or every project, with proof and output ports.",
+         "Specs in, a tested agentic platform out; every concern has an owner and a proof.", inner, "Data Platform Factory · big picture")
 
 
 def main():
