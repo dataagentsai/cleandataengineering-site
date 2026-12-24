@@ -54,6 +54,33 @@ SECTIONS = [
             ("One framework, many customers", "/concepts/reusable-assets/"),
         ]),
     ]),
+    ("Data Platform Factory", [
+        ("Start here", [
+            ("Data Platform Factory: all materials", "/data-platform-factory/"),
+            ("On one page", "/data-platform-factory/one-pager/"),
+            ("The story in five minutes", "/data-platform-factory/story/"),
+            ("The slide deck: 5, 15, 30 or 60 minutes", "/data-platform-factory/deck/"),
+        ]),
+        ("Architecture", [
+            ("Architecture", "/data-platform-factory/architecture/"),
+            ("Inputs, libraries and outputs", "/data-platform-factory/inputs-outputs/"),
+            ("What the cloud already does: 22 concerns", "/data-platform-factory/platform-coverage/"),
+        ]),
+        ("Design and proof", [
+            ("Design: how a platform is made", "/data-platform-factory/design/"),
+            ("Testing, production readiness and DataTwin", "/data-platform-factory/testing/"),
+        ]),
+        ("Industries and business", [
+            ("One factory, many industries", "/data-platform-factory/industries/"),
+            ("ROI calculator", "/data-platform-factory/roi/"),
+            ("Status and roadmap", "/data-platform-factory/status/"),
+        ]),
+        ("Background", [
+            ("Software factories: the idea", "/learn/software-factories/"),
+            ("Our platform, picture to code", "/learn/data-platform-suite/"),
+            ("DataTwin", "/learn/datatwin/"),
+        ]),
+    ]),
     ("Spec-driven engineering", [
         ("The idea", [
             ("Software factories: start here", "/learn/software-factories/"),
@@ -667,6 +694,7 @@ SECTIONS = [
 # One plain-English line under each section name in the menu, for people who don't know the jargon.
 SECTION_BLURBS = {
     "Forward deployed engineering": "Working inside a customer's business to make data and AI actually work for them",
+    "Data Platform Factory": "A data platform built from specs, proved in a simulated company, reused for every industry: materials from one page to a full deck",
     "Spec-driven engineering": "Write the spec, then let a software factory build from it: agents, data platforms, cost control",
     "Vertical": "How each industry works, makes money and where AI fits, in pictures",
     "Domain and business": "Start from your industry or your business question, in plain language, no code",

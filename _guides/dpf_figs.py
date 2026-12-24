@@ -1,0 +1,203 @@
+"""Drawings for the Data Platform Factory pages and deck (shared, so the page and the deck show the same pictures).
+
+Uses the Software Factories kit (sf_kit.py). Every figure has its own number n so SVG filter ids never clash when
+several sit on one page. Figures return an <svg> string.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sf_kit as sd  # noqa: E402
+
+box, t, arrow, svg, WASH, INK = sd.box, sd.t, sd.arrow, sd.svg, sd.WASH, sd.INK
+
+
+def rect(x, y, w, h, fill="#fff", r=12, dash=False):
+    d = ' stroke-dasharray="6 6"' if dash else ""
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{INK}" stroke-width="1.5"{d}/>'
+
+
+# ---------------------------------------------------------------- 1. the factory, with data names
+def factory(n=51):
+    b = t(150, 36, "Specs in", 24, hand=True) + t(520, 36, "The factory", 24, hand=True) + t(860, 36, "A platform out", 24, hand=True)
+    specs = [("Common specs", "true for every platform", "what must exist, what must be true", WASH["peri"], 56),
+             ("Company description", "this business only", "sources, datasets, metrics, world", WASH["rose"], 176),
+             ("Binding", "which cloud, which tools", "the only place products are named", WASH["mint"], 296)]
+    for title, sub, sub2, fill, y in specs:
+        b += box(n, 30, y, 250, 102, fill)
+        b += t(155, y + 36, title, 22, hand=True) + t(155, y + 62, sub, 13.5, fill="#444") + t(155, y + 82, sub2, 12.5, fill="#444")
+        b += arrow(n, f"M285,{y + 51} L372,{200 + (y - 176) // 4}")
+    b += box(n, 376, 56, 290, 342, WASH["lilac"])
+    steps = [("1", "Read and check the specs"), ("2", "Generate pipelines"), ("3", "Run and observe")]
+    for k, (no, label) in enumerate(steps):
+        y = 88 + k * 100
+        b += rect(398, y, 246, 66, "#fff")
+        b += sd.num(424, y + 33, no) + t(540, y + 39, label, 15.5)
+        if k < 2:
+            b += arrow(n, f"M521,{y + 68} L521,{y + 98}")
+    b += arrow(n, "M670,150 L732,150")
+    b += box(n, 736, 56, 236, 150, WASH["butter"])
+    b += t(854, 100, "A working", 22, hand=True) + t(854, 124, "data platform", 22, hand=True)
+    b += t(854, 152, "source to dashboard", 14) + t(854, 172, "on your cloud", 14)
+    b += arrow(n, "M854,214 L854,252")
+    b += box(n, 736, 258, 236, 140, WASH["sky"])
+    b += t(854, 296, "The twin and gate", 20, hand=True) + t(854, 322, "a simulated company", 14) + t(854, 342, "breaks it on purpose;", 14) + t(854, 362, "a bad release is blocked", 14)
+    b += arrow(n, "M732,330 L670,330", dash=True) + t(700, 320, "proof", 12.5, fill="#444")
+    b += arrow(n, "M854,404 C854,446 155,446 155,404", dash=True)
+    b += t(500, 470, "A gap the twin finds is fixed in the spec first, then the factory runs again", 15, hand=True)
+    return svg(n, 1000, 486, b, "Three kinds of spec go into the factory, which produces a data platform; a twin and release gate test it and send gaps back to the specs")
+
+
+# ---------------------------------------------------------------- 2. the spine
+STAGE = [("Sources", "databases, files,\nAPIs, streams", "#F4F4F2"), ("Landing", "files as\nreceived", "#FFFFFF"), ("Bronze", "raw, append-only,\nreplayable", "#F3E3D3"),
+         ("Silver", "typed, deduped,\nhistory kept", "#ECEDEF"), ("Gold", "business shape:\nfacts, dimensions", "#FFF4D9"), ("Semantic", "metrics defined\nonce", "#F8EBF1"),
+         ("Experiences", "dashboards, chat,\nAPIs, ML", "#E9EDF8")]
+
+
+def spine(n=52):
+    b = ""
+    w, gap, x0 = 118, 26, 14
+    for i, (nm, sub, fill) in enumerate(STAGE):
+        x = x0 + i * (w + gap)
+        b += box(n, x, 96, w, 118, fill)
+        b += t(x + w / 2, 132, nm, 19, hand=True)
+        for k, ln in enumerate(sub.split("\n")):
+            b += t(x + w / 2, 160 + k * 20, ln, 12.5)
+        if i < len(STAGE) - 1:
+            b += arrow(n, f"M{x + w + 3},155 L{x + w + gap - 3},155")
+    for x1, x2, label, fill in [(14, 14 + 4 * (w + gap) - gap, "Service A: acquire (sources to silver)", WASH["peri"]), (14 + 4 * (w + gap), 14 + 5 * (w + gap) + w, "Service B: model", WASH["rose"]),
+                                (14 + 6 * (w + gap), 14 + 6 * (w + gap) + w, "C: serve", WASH["mint"])]:
+        b += f'<path d="M{x1},84 v-10 h{x2 - x1} v10" fill="none" stroke="{INK}" stroke-width="1.5"/>' + t((x1 + x2) / 2, 66, label, 15, hand=True)
+    b += rect(14, 244, 972, 46, WASH["mint"]) + t(500, 264, "Control plane: one metadata store says what to load and how to treat it; the same code runs every dataset", 14, bold=True)
+    b += t(500, 282, "manifest, validator, metadata database, generators, run log, orchestration", 12.5, fill="#444")
+    b += rect(14, 304, 972, 70, WASH["butter"])
+    b += t(500, 326, "22 concerns cut across every stage", 14, bold=True)
+    b += t(500, 348, "quality, contracts, lineage, freshness, cost, security, privacy, audit, replay, testing, recovery, performance, simulation", 12.5, fill="#444")
+    return svg(n, 1000, 392, b, "The platform the factory builds: seven stages from sources to experiences in three services, with a control plane and 22 cross-cutting concerns")
+
+
+# ---------------------------------------------------------------- 3. the line: a new industry in six steps
+LINE = [("1", "Discover", "sources, owners,\nthe questions asked"), ("2", "Describe", "contracts and\nmanifests (data)"), ("3", "Bind", "pick cloud and\nengine profile"),
+        ("4", "Build", "generate pipelines;\nwrite only the gap"), ("5", "Twin", "simulate the company,\nplant its incidents"), ("6", "Release", "gate on clones,\nthen operate")]
+
+
+def line(n=53):
+    b = ""
+    w, gap = 140, 22
+    for i, (no, nm, sub) in enumerate(LINE):
+        x = 14 + i * (w + gap)
+        fill = [WASH["rose"], WASH["rose"], WASH["mint"], WASH["lilac"], WASH["sky"], WASH["butter"]][i]
+        b += box(n, x, 50, w, 150, fill)
+        b += sd.num(x + 24, 78, no) + t(x + w / 2 + 12, 84, nm, 20, hand=True)
+        for k, ln in enumerate(sub.split("\n")):
+            b += t(x + w / 2, 130 + k * 20, ln, 12.5)
+        if i < 5:
+            b += arrow(n, f"M{x + w + 3},125 L{x + w + gap - 3},125")
+    b += arrow(n, "M870,206 C870,260 90,260 90,206", dash=True)
+    b += t(480, 284, "Every miss goes back to the spec, so the next company starts with it already fixed", 15, hand=True)
+    b += rect(14, 308, 972, 40, "#fff", dash=True) + t(500, 333, "Steps 1 and 2 are where an industry's knowledge goes. Steps 3 to 6 are the same every time.", 14, bold=True)
+    return svg(n, 1000, 362, b, "Six steps to a platform for a new industry: discover, describe, bind, build, twin, release; misses flow back to the spec")
+
+
+# ---------------------------------------------------------------- 4. the release gate
+def gate(n=54):
+    b = ""
+    items = [("A change", "new code or a\nchanged manifest", WASH["butter"]), ("Clone prod", "shallow clones;\nno data copied", WASH["sky"]), ("Run the change", "on the clones only", WASH["lilac"]),
+             ("Compare", "with the oracle\nand with prod", WASH["rose"])]
+    for i, (nm, sub, fill) in enumerate(items):
+        x = 14 + i * 190
+        b += box(n, x, 54, 160, 110, fill)
+        b += t(x + 80, 92, nm, 19, hand=True)
+        for k, ln in enumerate(sub.split("\n")):
+            b += t(x + 80, 120 + k * 19, ln, 12.5)
+        if i < 3:
+            b += arrow(n, f"M{x + 163},109 L{x + 187},109")
+    b += arrow(n, "M884,109 L920,109")
+    b += box(n, 800, 190, 190, 70, WASH["mint"]) + t(895, 222, "Pass: release", 19, hand=True) + t(895, 244, "every number explained", 12.5)
+    b += box(n, 800, 280, 190, 70, "#F9D6D6") + t(895, 312, "Block", 19, hand=True) + t(895, 334, "an unexplained difference", 12.5)
+    b += arrow(n, "M884,168 L895,186") + arrow(n, "M860,168 C820,230 760,300 796,314", dash=True)
+    b += t(380, 214, "The gate checks three things", 17, hand=True)
+    for k, ln in enumerate(["1. Row counts and sums equal the simulated world's known answer, within tolerance", "2. Keys and totals equal production, unless the change says it moves them",
+                            "3. Differences are also checked per day, so a row moved between days still shows"]):
+        b += t(40, 246 + k * 30, ln, 14, anchor="start")
+    b += t(380, 360, "The clones are dropped whatever happens", 14, hand=True)
+    return svg(n, 1000, 380, b, "The release gate: a change runs on clones of production, is compared with the oracle and with production, and is passed or blocked")
+
+
+# ---------------------------------------------------------------- 5. what stays, what changes
+def swap(n=55):
+    b = t(250, 34, "Stays the same for every industry", 21, hand=True) + t(760, 34, "Changes for each industry", 21, hand=True)
+    stay = ["The spine: sources to experiences", "The 22 concerns and the assurance rules", "The engine and the control plane",
+            "The twin and the release gate", "The ports; the adapters per cloud", "The method of building and proving"]
+    chg = [("Sources and their quirks", "POS, booking engine, ERP, lab system"), ("The business model", "what a sale, a stay, a batch is"),
+           ("Metrics and their definitions", "margin, RevPAR, scrap rate, query rate"), ("Incidents the world plants", "what goes wrong in this trade"),
+           ("Rules from the regulator", "card data, guest data, patient data"), ("Sometimes: a new connector", "the one thing that is real code")]
+    b += box(n, 20, 52, 460, 330, WASH["peri"])
+    for k, s in enumerate(stay):
+        b += t(40, 96 + k * 50, "✓ " + s, 15.5, anchor="start")
+    b += box(n, 510, 52, 470, 330, WASH["rose"])
+    for k, (a, c) in enumerate(chg):
+        b += t(530, 90 + k * 50, a, 15.5, anchor="start", bold=True) + t(530, 110 + k * 50, c, 13, anchor="start", fill="#444")
+    b += arrow(n, "M484,217 L506,217")
+    return svg(n, 1000, 398, b, "What stays the same and what changes when the factory builds a platform for a different industry")
+
+
+# ---------------------------------------------------------------- 6. workshop vs factory
+def cost_curve(n=56):
+    b = rect(40, 30, 920, 300, "#fff", r=14)
+    b += t(500, 56, "What each new platform costs to build (illustrative shape, not measured)", 16, hand=True)
+    # workshop: flat bars; factory: falling bars
+    bars_w = [200, 200, 200, 200]
+    bars_f = [200, 140, 100, 80]
+    for i, (a, c) in enumerate(zip(bars_w, bars_f)):
+        x = 120 + i * 200
+        b += f'<rect x="{x}" y="{300 - a}" width="64" height="{a}" rx="6" fill="{WASH["butter"]}" stroke="{INK}" stroke-width="1.5"/>'
+        b += f'<rect x="{x + 74}" y="{300 - c}" width="64" height="{c}" rx="6" fill="{WASH["mint"]}" stroke="{INK}" stroke-width="1.5"/>'
+        b += t(x + 70, 322, f"Platform {i + 1}", 13)
+    b += rect(700, 66, 14, 14, WASH["butter"], r=3) + t(722, 78, "Built by hand each time", 13, anchor="start")
+    b += rect(700, 90, 14, 14, WASH["mint"], r=3) + t(722, 102, "Built in a factory", 13, anchor="start")
+    b += t(500, 356, "The claim to test: the second and third platforms cost far less. We will report the measured ratio, not this picture.", 14, hand=True)
+    return svg(n, 1000, 372, b, "Illustrative shape: building by hand costs the same each time; a factory's cost falls with each platform. Not measured.")
+
+
+# ---------------------------------------------------------------- 7. layers of the specs
+def spec_stack(n=57):
+    rows = [("Why", "ADRs", "36 decision records: why it is shaped this way", WASH["lilac"], "no products"),
+            ("True", "DAC", "about 90 testable rules: what must always hold", WASH["peri"], "no products"),
+            ("Exist", "DPC", "44 ports and about 100 capabilities: what must be there", WASH["peri"], "no products"),
+            ("Faced", "DWD", "the world: sources and the incidents they throw", WASH["rose"], "this company"),
+            ("Does", "DPM", "this company's datasets, gold tables, metrics, platform settings", WASH["rose"], "this company"),
+            ("Which", "DBS", "which product fills each port: engine layer plus cloud layer", WASH["mint"], "names products")]
+    b = ""
+    for i, (q, nm, sub, fill, tag) in enumerate(rows):
+        y = 10 + i * 66
+        b += box(n, 20, y, 960, 56, fill)
+        b += t(70, y + 36, q, 20, hand=True) + t(150, y + 36, nm, 20, bold=True, anchor="start") + t(250, y + 34, sub, 14.5, anchor="start") + t(960, y + 34, tag, 13, anchor="end", fill="#444")
+    return svg(n, 1000, 410, b, "The specs: decision records say why, DAC says what must be true, DPC what must exist, DWD what must be faced, DPM what this company does, DBS which product")
+
+# ---------------------------------------------------------------- 8. inputs, reusable libraries, outputs
+def io(n=61):
+    b = t(150, 30, "Inputs", 24, hand=True) + t(520, 30, "Reusable libraries and a thin generator", 24, hand=True) + t(860, 30, "Outputs", 24, hand=True)
+    ins = [("Company description", "contracts, manifests,\nmetrics, the world", WASH["rose"], 52), ("Industry pack", "gold models and rules\nreused by every company\nin one industry", WASH["rose"], 168),
+           ("Stack choice", "engine and cloud\n(the binding)", WASH["mint"], 306)]
+    for nm, sub, fill, y in ins:
+        h = 100 if nm != "Industry pack" else 118
+        b += box(n, 24, y, 250, h, fill) + t(149, y + 32, nm, 20, hand=True)
+        for k, ln in enumerate(sub.split("\n")):
+            b += t(149, y + 56 + k * 18, ln, 12.5)
+        b += arrow(n, f"M279,{y + h // 2} L338,{200}")
+    b += box(n, 342, 44, 340, 330, WASH["lilac"])
+    b += t(512, 74, "Written once, versioned, imported", 16, hand=True) + t(512, 92, "never regenerated per company", 13, fill="#444")
+    libs = ["Stages: 13 standard silver stages", "Gold harness: dimensions and facts", "Adapters: 48 modules behind 44 ports", "Assurance tests: every rule", "Twin engine and release gate", "Run log, lineage, freshness"]
+    for k, l in enumerate(libs):
+        b += rect(362, 108 + k * 40, 300, 32, "#fff", r=9) + t(512, 129 + k * 40, l, 13)
+    b += arrow(n, "M686,210 L748,210")
+    b += box(n, 752, 44, 230, 330, WASH["butter"])
+    outs = ["Deployable bundle", "Table definitions, metadata", "Metric views and dashboards", "Run evidence and proof report", "Generated documentation"]
+    for k, l in enumerate(outs):
+        b += rect(766, 62 + k * 52, 202, 42, "#fff", r=9) + t(867, 88 + k * 52, l, 12)
+    b += t(867, 340, "Small, per company,", 13, hand=True) + t(867, 358, "safe to regenerate", 13, hand=True)
+    return svg(n, 1000, 424, b, "Inputs: a company description, an industry pack and a stack choice. Reusable libraries are imported, not regenerated. Outputs: a bundle, table definitions, metric views, evidence and docs.")
+
+
+FIGS = dict(factory=factory, spine=spine, line=line, gate=gate, swap=swap, cost=cost_curve, specs=spec_stack, io=io)

@@ -19,6 +19,7 @@ WASH = ["rose", "butter", "peri", "mint", "lilac", "sky"]
 FEATURED = {
     "Forward deployed engineering": [("The FDE series: ocean to pond", "/forward-deployed/series/"), ("Training: 12 weeks", "/forward-deployed/training/"),
                                      ("The FDE T: depth, breadth, ownership", "/forward-deployed/t-shape/"), ("Claude FDE learning path", "/forward-deployed/claude-fde-path/")],
+    "Data Platform Factory": [("All materials", "/data-platform-factory/"), ("The story in five minutes", "/data-platform-factory/story/"), ("The slide deck", "/data-platform-factory/deck/"), ("ROI calculator", "/data-platform-factory/roi/")],
     "Spec-driven engineering": [("Software factories: start here", "/learn/software-factories/"), ("The whole thing on one page", "/learn/software-factories/on-one-page/"),
                                 ("The Agent Factory", "/learn/software-factories/agent-factory/"), ("Spec-driven development and the AI SDLC", "/learn/software-factories/ai-sdlc/")],
     "Vertical": [("All verticals", "/verticals/"), ("Hospitality", "/verticals/hospitality/"), ("Retail and e-commerce", "/verticals/retail/"), ("Banking", "/verticals/banking/")],
