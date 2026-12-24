@@ -84,7 +84,7 @@ s(15, "What", "Inputs, reusable libraries, outputs", f"""{fg(F.io(76))}<p>The bi
 s(15, "What", "Can the cloud do all of this itself?", f"""<p class="big">No. The platform does its own jobs. The cross-cutting jobs that make numbers trustworthy are the factory's.</p>
 <div class="sd-table"><table><tr><th>Databricks on AWS: {N} concern-and-port pairs</th><th>Share</th></tr>
 <tr><td>Platform covers it fully</td><td><b>{PCT['full']}%</b></td></tr><tr><td>Platform covers part; our library fills the gap</td><td><b>{PCT['part']}%</b></td></tr><tr><td>Platform has nothing; our library supplies it</td><td><b>{PCT['none']}%</b></td></tr></table></div>
-<p class="small">A count of pairs, not an estimate of effort. Source: the stack's coverage file, generated from the binding.</p>""",
+{D.LEGEND}<p class="small">A count of pairs, not an estimate of effort. Source: the stack's coverage file, generated from the binding.</p>""",
   "Green: orchestration, secrets, keys, network. Pink: contract enforcement, reconciliation, replay clock, evidence, simulation. This is why a good platform does not make the factory unnecessary.")
 s(15, "What", "Five specs, one rule: only the binding names products", f"""{fg(F.spec_stack(77))}""",
   "Read the rows top to bottom: why, true, exist, faced, does, which. The linter fails the build if a product name appears outside a binding file.")
@@ -182,9 +182,9 @@ s(60, "Deep dive", "The six steps a change climbs", f"""{ul(["1 Commit: static c
   "Cheap tests catch most problems first.")
 s(60, "Deep dive", "All 22 concerns, by group, on Databricks on AWS", "".join(
     f'<p class="grp"><b>{g}</b></p><div class="sd-table"><table>' + "".join(f"<tr><td>{c}</td><td>{D.CONCERN_NAME[c]}</td><td>{D.bar(per[c])}</td></tr>" for c in ids) + "</table></div>" for g, q, ids in D.GROUPS[:3]) +
-  '<p class="small">Green: platform. Yellow: platform in part, our library fills the gap. Pink: our library. Continued on the next slide.</p>', "")
+  D.LEGEND + '<p class="small">Continued on the next slide.</p>', "")
 s(60, "Deep dive", "All 22 concerns, continued", "".join(
-    f'<p class="grp"><b>{g}</b></p><div class="sd-table"><table>' + "".join(f"<tr><td>{c}</td><td>{D.CONCERN_NAME[c]}</td><td>{D.bar(per[c])}</td></tr>" for c in ids) + "</table></div>" for g, q, ids in D.GROUPS[3:]), "")
+    f'<p class="grp"><b>{g}</b></p><div class="sd-table"><table>' + "".join(f"<tr><td>{c}</td><td>{D.CONCERN_NAME[c]}</td><td>{D.bar(per[c])}</td></tr>" for c in ids) + "</table></div>" for g, q, ids in D.GROUPS[3:]) + D.LEGEND, "")
 s(60, "Deep dive", "Assurance: rules that can fail", f"""{ul(["About 90 obligations; each names how it is enforced.", "The build refuses a rule with no test and no recorded waiver.", "47 of 89 were named in tests on 13 November; the target is all, with a waiver where a test is not possible.",
     "The catalog begins from the tested checks of an earlier open project, keeping their ids."])}""", "")
 s(60, "Deep dive", "Agents propose, gates decide", f"""{ul(["Agents may draft manifests, suggest rules, triage failures and write documents.", "They open changes that the release gate judges; they never touch production.", "They follow the same kernel as everything else (ADR-023).",

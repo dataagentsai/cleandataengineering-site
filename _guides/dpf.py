@@ -555,6 +555,12 @@ def coverage(stack):
     return per, tot
 
 
+LEGEND = ('<p style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:14px">'
+          '<span><i style="display:inline-block;width:22px;height:14px;background:#DDF0E4;border:1.5px solid #1F1F1F;border-radius:4px;vertical-align:-2px"></i> <b>Green</b>: the platform does it</span>'
+          '<span><i style="display:inline-block;width:22px;height:14px;background:#FFF0CC;border:1.5px solid #1F1F1F;border-radius:4px;vertical-align:-2px"></i> <b>Yellow</b>: the platform does part, our library fills the gap</span>'
+          '<span><i style="display:inline-block;width:22px;height:14px;background:#F8E1EC;border:1.5px solid #1F1F1F;border-radius:4px;vertical-align:-2px"></i> <b>Pink</b>: the platform has nothing, our library supplies it</span></p>')
+
+
 def bar(c):
     n = sum(c.values()) or 1
     seg = lambda k, col: f'<span style="display:inline-block;height:20px;width:{100 * c[k] / n:.1f}%;background:{col};border-right:1px solid #1F1F1F"></span>' if c[k] else ""
@@ -581,11 +587,12 @@ def p_platform():
 <p>The third question, <b>what is left per platform</b>, is the adapter. Our library's gap-filling code sits behind a port, so on a new platform the part to write is the adapter for each port, plus the binding. The two other stacks show how the bars move.</p></section>
 
 <section><p class="eyebrow">Across platforms</p><h2>The same ports, three stacks</h2>
-<div class="sd-table"><table><tr><th>Stack</th><th>Who does it</th><th>Ports: platform · part · ours</th></tr>{comp}</table></div>
+{LEGEND}<div class="sd-table"><table><tr><th>Stack</th><th>Who does it</th><th>Ports: platform · part · ours</th></tr>{comp}</table></div>
 <p class="small">Azure is bound on paper and tested against fakes. The Free Edition has no account-level groups and fewer cloud services, so more falls to our libraries. Counts are generated from each stack's coverage file; each row is one concern on one port. A count is not an effort estimate: one pink row can be small and one yellow row large.</p></section>
 
 <section><p class="eyebrow">All 22 cross-cutting concerns</p><h2>Concern by concern, on Databricks on AWS</h2>
-<p>A concern is "cross-cutting" because it touches every stage of the spine, from source to dashboard. These are the 22 that every platform must handle.</p>
+<p>A concern is "cross-cutting" because it touches every stage of the spine, from source to dashboard. These are the 22 that every platform must handle. Each bar is split by the colours below; the numbers are ports in each colour.</p>
+{LEGEND}
 {groups}</section>
 
 <section><p class="eyebrow">What this means</p><h2>Why the factory is still needed on a good platform</h2>
