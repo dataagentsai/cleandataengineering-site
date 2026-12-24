@@ -410,6 +410,7 @@ SECTIONS = [
             ("AI governance: running AI you can trust", "/learn/ai-governance/"),
             ("AI governance as code", "/learn/ai-governance-as-code/"),
             ("AI governance frameworks, summarised", "/learn/ai-governance-frameworks/"),
+            ("AI audit roadmap: three routes", "/learn/ai-audit-roadmap/"),
             ("AI gateways: which one to use", "/learn/ai-gateways/"),
             ("AI ops dashboard: seven sample views", "/learn/ai-ops-dashboard/"),
         ]),
