@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCA-P Trap: Size for the busiest conversation, not the window</title>
+<meta name="description" content="CCA-P exam trap 29: The window is a hard ceiling, not a target: measure real token counts, budget for the busiest realistic conversation plus the reply, and do not guess from characters or hope a bigger window helps. Change one fact and watch the winning answer move, then practise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../CCA-F/Trap-Gym/assets/gym.css">
+<style>
+.sec { border-top: 2px dashed #d9dce3; margin-top: 2.4em; padding-top: .6em; }
+.sec h2 { margin-top: .3em; }
+.sec .guide { font-style: italic; color: var(--muted); margin: 0 0 .6em; }
+.one { font-size: 1.08rem; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.flow span.b { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--mint-w); font-size: .92rem; }
+.flow span.a { font-size: 1.1rem; color: var(--muted); }
+ul.know li { margin: .25em 0; }
+.ex p { margin: .35em 0; }
+.pq { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 14px 0; }
+.pq .meta { font-size: .82rem; color: var(--muted); }
+.pq ol { margin: .4em 0; padding-left: 1.5em; }
+.pq details { margin-top: .5em; }
+.pq summary { cursor: pointer; font-weight: 600; }
+.pq .ans li { margin: .3em 0; }
+.pq .ans li.k { background: var(--mint-w); border-radius: 6px; padding: 2px 6px; }
+nav.toc a { margin-right: 10px; white-space: nowrap; }
+
+.opts { list-style: none; padding: 0; margin: 10px 0; }
+.opts li { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: #fff; }
+.opts li.win { background: var(--mint-w); border-width: 2.5px; }
+.opts li .why { display: block; font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.worlds button { margin: 4px 6px 4px 0; }
+.fact { background: var(--butter-w); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.list td:first-child { white-space: nowrap; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCAR-P/Trap-Gym/budget-the-peak/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-P start here</a> · <a href="../">Trap gym</a> · Trap 29</div>
+  <h1>Size for the busiest conversation, not the window</h1>
+  <p><span class="chip peri">D2 · Models, Prompting &amp; Context</span><span class="chip">Guide lines 2.4, 4.5, 3.3</span></p>
+  <div class="box butter"><b>At a glance:</b> The window is a hard ceiling, not a target: measure real token counts, budget for the busiest realistic conversation plus the reply, and do not guess from characters or hope a bigger window helps.</div>
+  <p>The <b>context window</b> is the most text, counted in <b>tokens</b> (small chunks of text), that the model can handle in one call. Everything counts toward it: the system prompt, the whole history, retrieved documents, tool results and the model's own reply. It is a hard ceiling. Treat it as the limit you must stay under, not the amount you should aim to fill.</p><p>Size for the <b>busiest realistic conversation</b>, not the average one. Add the system prompt, the longest history you expect, the retrieved material, some room for the reply, and a growth margin. Then <b>measure</b> instead of guessing. Every response reports its real token counts in a usage field, and a token-counting feature lets you check a request before you send it. Characters per token changes with the model generation, the tokenizer and the language, so a character-count estimate can be well off, especially in a new language.</p><p>Two different failures happen at the edge. A request that is too big is rejected before any answer is produced, with an invalid-request error for too many tokens or a request-too-large error for too many bytes. A request that fits but leaves too little room for the reply runs into the ceiling and stops early, with a context-window-exceeded stop reason and a cut-off answer. There is also silent growth: a chat that begins small can carry many times more tokens by turn 30, so each call costs more with no warning until the bill arrives.</p>
+  <h2>Change one fact</h2>
+  <p>A language-learning company runs a tutoring chat on Claude. Each turn resends the whole conversation, plus a fixed lesson prompt and any retrieved exercises. The architect must decide how to handle the size of the conversation as it grows, and the right choice depends on one fact about the situation. Which approach should the architect take?</p>
+  <div class="worlds"><button class="btn">Cost balloons in long chats</button><button class="btn">A request too big for any window</button><button class="btn">An early feasibility check</button><button class="btn">Independent questions</button></div>
+  <div class="fact" id="world"></div>
+  <ul class="opts" id="opts"></ul>
+  <h2>Words in the stem that signal this trap</h2><ul><li>“the bill is much higher than forecast”</li><li>“the answer stops mid-sentence” or a context-window stop reason</li><li>“rejected as too large” (tokens or bytes)</li><li>a launch in a new language, estimated from the old one</li><li>“it worked in testing” with short chats</li></ul>
+  <div class="box butter"><b>Rule to remember:</b> Treat the window as a ceiling. Measure real tokens, budget the busiest realistic conversation plus the reply and a margin, and choose a bigger window or deliberate trimming only after the measurement says so.</div>
+  <h2>Practice</h2><div class="pq"><div class="meta">Practice 29.1 · Choose one.</div>
+<p>A legal-aid charity's summariser sends case files to Claude and receives reports. Reports often end mid-sentence, and the response shows a context-window-exceeded stop reason. The team measured the inputs and found they use about 97 percent of the window, leaving little room for the reply. What should the architect change?</p><ol type="A"><li>Retry the same request, since a cut-off is likely a temporary fault.</li><li>Split each file into smaller uploads, because the request was too many bytes.</li><li>Budget room for the reply, by trimming the input or moving to a larger window.</li><li>Add a line to the prompt asking the model to finish its sentences.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: C.</b> The deciding fact: the request fits but leaves almost no room for output, so the reply hits the ceiling. The budget must include the reply.</p>
+<ul class="ans"><li><b>A ❌</b> Works for temporary faults, but the same sizes will cut off again.</li><li><b>B ❌</b> Works for a request rejected as too large, but this one was accepted and ran.</li><li class="k"><b>C ✅</b> Budget room for the reply, by trimming the input or moving to a larger window.</li><li><b>D ❌</b> Works for style, but the model cannot write past the ceiling.</li></ul></details></div><div class="pq"><div class="meta">Practice 29.2 · Choose one.</div>
+<p>A meal-kit company's English chat assistant averages 3,000 tokens per conversation. It is about to launch in Thai. The planner proposes the same token budget, scaled by character counts. Thai text is tokenised differently. What should the architect do before sizing the launch?</p><ol type="A"><li>Run real Thai conversations through token counting and size from the measured numbers.</li><li>Keep the English budget and add a margin to cover the likely difference.</li><li>Choose the largest window available so that tokenisation no longer matters.</li><li>Cap Thai conversations at the English average and drop older turns beyond it.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: A.</b> The deciding fact: a new language tokenises differently, so character ratios from English may be well off. Measure real samples instead.</p>
+<ul class="ans"><li class="k"><b>A ✅</b> Run real Thai conversations through token counting and size from the measured numbers.</li><li><b>B ❌</b> Works when languages behave alike, but here the gap is unknown, so a margin is a guess.</li><li><b>C ❌</b> Works to avoid rejections, but cost per call still follows the real token count.</li><li><b>D ❌</b> Works to limit size, but it would truncate Thai chats for a reason nobody has measured.</li></ul></details></div><div class="pq"><div class="meta">Practice 29.3 · Choose two.</div>
+<p>A fitness app's coaching chat has grown. By turn 30, calls carry about eight times the tokens of turn 1, and finance is surprised by the bill. The team wants to see growth early and avoid rejected requests. Which two practices fit best?</p><ol type="A"><li>Switch to the largest window available so that history never needs managing.</li><li>Read the usage field on each response to track real token growth per turn.</li><li>Estimate cost from the average message length measured at launch.</li><li>Count the next request's tokens before sending and compare with a set budget.</li><li>Delete the oldest turns after turn ten without telling anyone.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: B and D.</b> The deciding facts: growth is silent, and the team wants early sight. The usage field shows actual growth, and pre-send counting checks each request against a budget.</p>
+<ul class="ans"><li><b>A ❌</b> Works for headroom, but cost still rises with each resent turn.</li><li class="k"><b>B ✅</b> Read the usage field on each response to track real token growth per turn.</li><li><b>C ❌</b> Works as a first guess, but average launch-day messages miss how history grows.</li><li class="k"><b>D ✅</b> Count the next request's tokens before sending and compare with a set budget.</li><li><b>E ❌</b> Works to cut size, but silent deletion drops context nobody chose to lose.</li></ul></details></div>
+  <p style="margin-top:2em"><a href="../who-holds-it/">Next trap: The model remembers nothing between calls →</a> · <a href="../">All traps</a></p>
+</main>
+<script>window.TRAP = {"options": [{"id": "A", "t": "Estimate token counts from character counts, with a safety factor."}, {"id": "B", "t": "Measure real token counts and budget for the busiest realistic conversation."}, {"id": "C", "t": "Switch to the model with the largest context window available."}, {"id": "D", "t": "Drop the oldest turns once the conversation nears the limit."}], "worlds": [{"name": "Cost balloons in long chats", "fact": "The monthly bill is far above forecast. Chats that start small carry many times more tokens by turn 30, and every call resends all of it.", "winner": "B", "why": "Real counts in the usage field show how tokens grow per turn. With those measured, the team can budget for the longest realistic chat and see the cost before the bill.", "losers": {"A": "A character-based guess hides the growth that caused the surprise and may be off by a wide margin.", "C": "A bigger window raises the ceiling but does nothing to the cost of resending a growing history.", "D": "Dropping turns cuts cost but quietly loses what the learner said earlier, with no one deciding what to keep."}}, {"name": "A request too big for any window", "fact": "A measured request is 1.4 times the current window, even after trimming the exercises. The textbook chapter must be read as one piece, and a larger window would hold it with room for the reply.", "winner": "C", "why": "The measured peak does not fit and cannot be reduced without losing the whole-chapter view. Moving to a model with a bigger window, with the reply's room included, is the fix.", "losers": {"A": "A better guess would only confirm what the measurement already shows: the request is too big.", "B": "Measuring and budgeting is the right habit, but here the budget itself says the current window cannot hold the need.", "D": "The chapter has to be read whole; removing the oldest parts defeats the task."}}, {"name": "An early feasibility check", "fact": "On day one of a prototype, the team asks whether a single lesson prompt of about 2,000 characters could ever come near the window. They need a rough yes or no.", "winner": "A", "why": "The question is only whether the prompt is anywhere near the ceiling. A quick character-based estimate with a margin answers it without building anything.", "losers": {"B": "Full measurement is the right step later, but it is more work than a rough yes or no needs today.", "C": "Nothing suggests the prompt is close to the window, so a bigger one solves no problem.", "D": "No conversation exists yet, so there is nothing to drop."}}, {"name": "Independent questions", "fact": "The product changes to a flashcard quiz. Each question stands alone, and the learner's progress is saved in the app's own records.", "winner": "D", "why": "Old turns carry nothing the next question needs, because progress lives elsewhere. Dropping the oldest turns keeps calls small at no real loss.", "losers": {"A": "Estimating is still unneeded effort when nothing builds up, and it would be least accurate.", "B": "A peak budget is still good practice, but the real fix is simply not keeping stale turns.", "C": "A larger window pays for space that no longer holds anything useful."}}]};</script>
+<script>
+(function () {
+  var T = window.TRAP, box = document.getElementById('world'), opts = document.getElementById('opts');
+  function show(i) {
+    var w = T.worlds[i];
+    document.querySelectorAll('.worlds button').forEach(function (b, j) { b.classList.toggle('on', i === j); });
+    box.innerHTML = '<b>' + w.name + ':</b> ' + w.fact;
+    opts.innerHTML = T.options.map(function (o) {
+      var win = o.id === w.winner;
+      return '<li class="' + (win ? 'win' : '') + '"><b>' + o.id + (win ? ' ✅ wins' : ' ❌') + '</b> ' + o.t +
+        '<span class="why">' + (win ? w.why : (w.losers[o.id] || '')) + '</span></li>';
+    }).join('');
+  }
+  document.querySelectorAll('.worlds button').forEach(function (b, j) { b.onclick = function () { show(j); }; });
+  show(0);
+})();
+</script>
+</body>
+</html>
