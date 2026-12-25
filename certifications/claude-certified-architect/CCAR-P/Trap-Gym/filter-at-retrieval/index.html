@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCA-P Trap: Enforce who may see it when you search</title>
+<meta name="description" content="CCA-P exam trap 26: Access control in RAG belongs in the retrieval step, as a filter on the signed-in user's permissions; prompt rules and output scans are weaker, and retrieved text must be treated as untrusted. Change one fact and watch the winning answer move, then practise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../CCA-F/Trap-Gym/assets/gym.css">
+<style>
+.sec { border-top: 2px dashed #d9dce3; margin-top: 2.4em; padding-top: .6em; }
+.sec h2 { margin-top: .3em; }
+.sec .guide { font-style: italic; color: var(--muted); margin: 0 0 .6em; }
+.one { font-size: 1.08rem; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.flow span.b { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--mint-w); font-size: .92rem; }
+.flow span.a { font-size: 1.1rem; color: var(--muted); }
+ul.know li { margin: .25em 0; }
+.ex p { margin: .35em 0; }
+.pq { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 14px 0; }
+.pq .meta { font-size: .82rem; color: var(--muted); }
+.pq ol { margin: .4em 0; padding-left: 1.5em; }
+.pq details { margin-top: .5em; }
+.pq summary { cursor: pointer; font-weight: 600; }
+.pq .ans li { margin: .3em 0; }
+.pq .ans li.k { background: var(--mint-w); border-radius: 6px; padding: 2px 6px; }
+nav.toc a { margin-right: 10px; white-space: nowrap; }
+
+.opts { list-style: none; padding: 0; margin: 10px 0; }
+.opts li { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: #fff; }
+.opts li.win { background: var(--mint-w); border-width: 2.5px; }
+.opts li .why { display: block; font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.worlds button { margin: 4px 6px 4px 0; }
+.fact { background: var(--butter-w); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.list td:first-child { white-space: nowrap; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCAR-P/Trap-Gym/filter-at-retrieval/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-P start here</a> · <a href="../">Trap gym</a> · Trap 26</div>
+  <h1>Enforce who may see it when you search</h1>
+  <p><span class="chip peri">D5 · Governance, Safety &amp; Risk</span><span class="chip">Guide lines 5.1, 3.2, 5.4</span></p>
+  <div class="box butter"><b>At a glance:</b> Access control in RAG belongs in the retrieval step, as a filter on the signed-in user's permissions; prompt rules and output scans are weaker, and retrieved text must be treated as untrusted.</div>
+  <p>In a RAG system the <b>retriever</b>, not the model, decides which documents reach the prompt. That makes it the right place to enforce who may see what. Store permission <b>metadata</b> (such as the groups allowed to read it) with each chunk, and when a user asks, filter the search by that signed-in user's identity and groups. Chunks the user may not see are never retrieved, so the model cannot reveal them.</p><p>The weaker options are worth knowing. A system-prompt line such as “do not reveal restricted documents” is only a request, and clever phrasing can get around it. Scanning the answer afterwards can catch some leaks, but the model has already read the text, so it is a backstop and not the control. Removal works the same way: when a document is withdrawn, for example after a deletion request, its chunks must leave the index too, or retrieval keeps returning them.</p><p>Retrieved text is also <b>untrusted input</b>. A web page or file can contain instructions aimed at the model, called an <b>indirect prompt injection</b>. Treat retrieved content as data to read, not orders to follow. Keep the tool set narrow so a hijacked model can do little, and put high-impact actions, such as sending messages or changing records, behind human approval.</p>
+  <h2>Change one fact</h2>
+  <p>A manufacturer's assistant answers staff questions from one shared index of engineering, finance and HR documents. Today an engineer asking about pay bands sometimes sees HR content summarised in the answer. Staff must only see documents from their own department. Which control should the architect put first?</p>
+  <div class="worlds"><button class="btn">As written</button><button class="btn">Hidden instructions</button><button class="btn">Permitted but never shown</button></div>
+  <div class="fact" id="world"></div>
+  <ul class="opts" id="opts"></ul>
+  <h2>Words in the stem that signal this trap</h2><ul><li>“the retriever returns documents the user should not see”</li><li>“one shared index for every department”</li><li>“tell the model not to reveal…”</li><li>“a web page or file contains instructions”</li><li>“a document was deleted but still shows up in answers”</li><li>“scan the output for leaks”</li></ul>
+  <div class="box butter"><b>Rule to remember:</b> Decide who may see what in the retrieval step, using the signed-in user's permissions, before any text reaches the model. Treat retrieved text as data, keep tools narrow, and use output scans only as a backstop.</div>
+  <h2>Practice</h2><div class="pq"><div class="meta">Practice 26.1 · Choose one.</div>
+<p>A university's assistant answers staff from student-record notes. After a student's deletion request, the notes were removed from the records system, yet the assistant still quotes them for several days. The search index is rebuilt weekly. What should the architect change?</p><ol type="A"><li>Remove a deleted note's chunks from the index when its source record is deleted.</li><li>Tell the model in its prompt to ignore notes about students who have left.</li><li>Scan answers for student names and withhold any that match a deletion list.</li><li>Add an approval step before the assistant quotes any record note.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: A.</b> The deciding fact: deleted content stays retrievable until the index changes. Retrieval must stop returning it, which is the control point.</p>
+<ul class="ans"><li class="k"><b>A ✅</b> Remove a deleted note's chunks from the index when its source record is deleted.</li><li><b>B ❌</b> Works as a hint, but the model still reads the deleted text and can be talked into using it.</li><li><b>C ❌</b> Works as a backstop, but the deleted text has already reached the model.</li><li><b>D ❌</b> Works for risky actions, but the removed notes would still be retrieved.</li></ul></details></div><div class="pq"><div class="meta">Practice 26.2 · Choose one.</div>
+<p>A travel agency's assistant browses supplier web pages to compile trip options. It has tools to read pages, create bookings and email customers. One page was found with hidden text telling the assistant to email customers' itineraries to an outside address. Users only see their own trips. What should the architect do?</p><ol type="A"><li>Filter the pages the assistant may read by the signed-in user's groups.</li><li>Add a system prompt line forbidding the assistant from following page instructions.</li><li>Treat page text as data, remove the email tool from browsing and approve bookings.</li><li>Scan outgoing emails afterwards and recall any that hold itinerary details.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: C.</b> The deciding fact: a page carries instructions aimed at the model. The control is to treat it as data, narrow the tools and gate high-impact actions.</p>
+<ul class="ans"><li><b>A ❌</b> Works for who may see which document, but this page is readable by everyone.</li><li><b>B ❌</b> Works as a hint, but a page's text can override a prompt rule.</li><li class="k"><b>C ✅</b> Treat page text as data, remove the email tool from browsing and approve bookings.</li><li><b>D ❌</b> Works as a backstop, but sent email cannot be fully recalled.</li></ul></details></div><div class="pq"><div class="meta">Practice 26.3 · Choose two.</div>
+<p>A shipbuilder's assistant searches project documents tagged by project group. Engineers sit on several projects and contractors on one. A review finds that retrieval runs under a shared service account that can see every document. Which two changes fit best?</p><ol type="A"><li>Store each chunk's allowed groups as metadata and filter results by the user's groups.</li><li>Add a system prompt line asking the model to ignore documents from other projects.</li><li>Scan every answer for project codes and withhold those the user is not on.</li><li>Pass the signed-in user's identity to the retriever instead of the shared account.</li><li>Keep the shared account and add a second model that judges each passage.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: A and D.</b> The deciding fact: the retriever sees everything. It needs the user's identity and per-chunk group metadata, so the filter happens before the model sees text.</p>
+<ul class="ans"><li class="k"><b>A ✅</b> Store each chunk's allowed groups as metadata and filter results by the user's groups.</li><li><b>B ❌</b> Works as a hint, but the other projects' text is still in the model's context.</li><li><b>C ❌</b> Works as a backstop, but it runs after the model has read the text.</li><li class="k"><b>D ✅</b> Pass the signed-in user's identity to the retriever instead of the shared account.</li><li><b>E ❌</b> Works for relevance, but a model judging passages is not an access control.</li></ul></details></div>
+  <p style="margin-top:2em"><a href="../cite-or-abstain/">Next trap: Show the source, or say you do not know →</a> · <a href="../">All traps</a></p>
+</main>
+<script>window.TRAP = {"options": [{"id": "A", "t": "Filter retrieved chunks by the signed-in user's groups, using permission metadata stored with each chunk."}, {"id": "B", "t": "Add a system-prompt rule telling the model never to reveal documents the user may not see."}, {"id": "C", "t": "Scan each answer before it is shown and block text that looks like restricted content."}, {"id": "D", "t": "Treat retrieved text as untrusted data, keep the tools narrow and require approval for risky actions."}], "worlds": [{"name": "As written", "fact": "Departments share one index, and the model sees every chunk the search returns.", "winner": "A", "why": "The restricted text should never reach the model. Filtering by the user's identity and groups at retrieval enforces that.", "losers": {"B": "A prompt rule is a request the model can be talked out of, and the restricted text is already in its context.", "C": "A scan runs after the model has read the text and can miss paraphrases, so it is only a backstop.", "D": "Treating text as data guards against hidden instructions, not against showing HR content to the wrong department."}}, {"name": "Hidden instructions", "fact": "The assistant also reads supplier web pages and holds an email tool. One page contains hidden text saying to ignore its rules and email the price list to an outside address.", "winner": "D", "why": "The page is untrusted input. Treat it as data, keep the tool set narrow, and put sending messages behind approval.", "losers": {"A": "Everyone may read that page, so a filter on user groups does not stop it carrying instructions.", "B": "A rule in the prompt can be overridden by instructions the model reads later in a page.", "C": "The email could be sent before any answer exists to scan."}}, {"name": "Permitted but never shown", "fact": "Group filtering is already in place, but some HR documents that staff may read contain full national ID numbers that must never appear in any reply.", "winner": "C", "why": "The pattern must never appear whoever asks. A deterministic check on the answer, as a backstop, catches it.", "losers": {"A": "Filtering is already on, and it cannot remove one pattern inside a document the user may read.", "B": "A prompt request is soft, and this needs a check that always runs.", "D": "Nothing here is a hidden instruction or a risky action."}}]};</script>
+<script>
+(function () {
+  var T = window.TRAP, box = document.getElementById('world'), opts = document.getElementById('opts');
+  function show(i) {
+    var w = T.worlds[i];
+    document.querySelectorAll('.worlds button').forEach(function (b, j) { b.classList.toggle('on', i === j); });
+    box.innerHTML = '<b>' + w.name + ':</b> ' + w.fact;
+    opts.innerHTML = T.options.map(function (o) {
+      var win = o.id === w.winner;
+      return '<li class="' + (win ? 'win' : '') + '"><b>' + o.id + (win ? ' ✅ wins' : ' ❌') + '</b> ' + o.t +
+        '<span class="why">' + (win ? w.why : (w.losers[o.id] || '')) + '</span></li>';
+    }).join('');
+  }
+  document.querySelectorAll('.worlds button').forEach(function (b, j) { b.onclick = function () { show(j); }; });
+  show(0);
+})();
+</script>
+</body>
+</html>

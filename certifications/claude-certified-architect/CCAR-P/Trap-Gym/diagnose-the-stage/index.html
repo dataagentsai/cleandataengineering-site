@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCA-P Trap: Find which stage failed before you fix anything</title>
+<meta name="description" content="CCA-P exam trap 25: When a RAG answer is bad, find the stage that failed (recall, ranking, use of the context, or the source data) by measuring retrieval separately, before changing the model. Change one fact and watch the winning answer move, then practise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../CCA-F/Trap-Gym/assets/gym.css">
+<style>
+.sec { border-top: 2px dashed #d9dce3; margin-top: 2.4em; padding-top: .6em; }
+.sec h2 { margin-top: .3em; }
+.sec .guide { font-style: italic; color: var(--muted); margin: 0 0 .6em; }
+.one { font-size: 1.08rem; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.flow span.b { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--mint-w); font-size: .92rem; }
+.flow span.a { font-size: 1.1rem; color: var(--muted); }
+ul.know li { margin: .25em 0; }
+.ex p { margin: .35em 0; }
+.pq { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 14px 0; }
+.pq .meta { font-size: .82rem; color: var(--muted); }
+.pq ol { margin: .4em 0; padding-left: 1.5em; }
+.pq details { margin-top: .5em; }
+.pq summary { cursor: pointer; font-weight: 600; }
+.pq .ans li { margin: .3em 0; }
+.pq .ans li.k { background: var(--mint-w); border-radius: 6px; padding: 2px 6px; }
+nav.toc a { margin-right: 10px; white-space: nowrap; }
+
+.opts { list-style: none; padding: 0; margin: 10px 0; }
+.opts li { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: #fff; }
+.opts li.win { background: var(--mint-w); border-width: 2.5px; }
+.opts li .why { display: block; font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.worlds button { margin: 4px 6px 4px 0; }
+.fact { background: var(--butter-w); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.list td:first-child { white-space: nowrap; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCAR-P/Trap-Gym/diagnose-the-stage/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-P start here</a> · <a href="../">Trap gym</a> · Trap 25</div>
+  <h1>Find which stage failed before you fix anything</h1>
+  <p><span class="chip peri">D4 · Evaluation, Testing &amp; Optimization</span><span class="chip">Guide lines 4.4, 4.1, 3.5</span></p>
+  <div class="box butter"><b>At a glance:</b> When a RAG answer is bad, find the stage that failed (recall, ranking, use of the context, or the source data) by measuring retrieval separately, before changing the model.</div>
+  <p>A <b>RAG</b> answer passes through stages. The question becomes a search, the search returns candidate chunks, a ranking decides which go first, the chosen chunks are placed in the prompt, and the model writes an answer from them. A bad answer can come from any stage, and the fixes are different.</p><p>There are four common faults. <b>Recall</b>: the right chunk was never retrieved, so the fix is chunking, indexing or rewriting the query. <b>Ranking</b>: it was retrieved but sits too far down, so a <b>reranker</b> (a second step that re-scores candidates) helps. <b>Use of context</b>: it was in the prompt, yet the model ignored or misread it, so fix the prompt wording, the order of passages, or the instruction to answer only from them. <b>Source</b>: the document itself is wrong or out of date, so fix the data. A fifth cause is a permission filter that removed the right chunk.</p><p>To tell them apart, keep a <b>labeled set</b>: questions paired with the passage that should answer each. Then look at what actually came back for the failing ones, and score retrieval separately from the final answer. Switching to a larger model first is the common wrong move. It costs more, and it cannot fetch a chunk that was never retrieved or correct a document that is wrong.</p>
+  <h2>Change one fact</h2>
+  <p>A mortgage lender's assistant fails on about one question in six. The team has a labeled set pairing each question with the passage that should answer it, and has logged what the search returned for each failing question. A manager suggests a larger model. Based on what the logs show, which single change should the architect make?</p>
+  <div class="worlds"><button class="btn">Right chunk absent</button><button class="btn">Right chunk ranked 30th</button><button class="btn">In the top few, still wrong</button><button class="btn">Source is outdated</button></div>
+  <div class="fact" id="world"></div>
+  <ul class="opts" id="opts"></ul>
+  <h2>Words in the stem that signal this trap</h2><ul><li>“the correct passage was not in the retrieved results”</li><li>“it was retrieved, but ranked 30th”</li><li>“the right passage was in the prompt and the answer was still wrong”</li><li>“the answer matches the document, and the document is out of date”</li><li>“let's try a larger model” before anyone has read the retrieved chunks</li><li>“we only grade the final answer”</li></ul>
+  <div class="box butter"><b>Rule to remember:</b> Score retrieval separately from the answer, and read what came back for the failing questions. Fix the stage that failed: recall, ranking, use of context or the source. A larger model is rarely the first fix.</div>
+  <h2>Practice</h2><div class="pq"><div class="meta">Practice 25.1 · Choose one.</div>
+<p>A travel insurer's assistant is asked whether a pre-existing condition is excluded. In the logs the labeled clause is the fourth of five passages in the prompt, the wording is current and correct, and the answer states the opposite of it. Recall and ranking on the labeled set are both high. What should the architect change?</p><ol type="A"><li>Add a reranker so the labeled passage moves nearer the top of the results.</li><li>Re-chunk the policy wording into smaller pieces and rebuild the index.</li><li>Instruct Claude to answer only from the passages and quote the clause it used.</li><li>Replace the policy wording with the newest version and refresh the index.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: C.</b> The deciding fact: the right clause was in the prompt and the model still misused it. The fault is in how the evidence is used, so grounding the answer is the fix.</p>
+<ul class="ans"><li><b>A ❌</b> Works when the passage is ranked low, but this one already reached the prompt.</li><li><b>B ❌</b> Works when passages are missed, but this one was retrieved.</li><li class="k"><b>C ✅</b> Instruct Claude to answer only from the passages and quote the clause it used.</li><li><b>D ❌</b> Works when the source is out of date, but the logged wording is correct.</li></ul></details></div><div class="pq"><div class="meta">Practice 25.2 · Choose one.</div>
+<p>A utility's assistant quotes a standing charge of 41 cents a day. The logs show the right tariff document is retrieved first and Claude quotes it exactly. The regulator raised the charge in July, and the new tariff file was never added to the knowledge base. What should the architect do?</p><ol type="A"><li>Add the July tariff document to the knowledge base and refresh the index.</li><li>Switch to a larger model that is better at spotting out-of-date figures.</li><li>Add a grounding instruction telling Claude to prefer the most recent document.</li><li>Add a reranker that promotes newer tariff documents above older ones.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: A.</b> The deciding fact: retrieval and answer are both faithful, and the source is stale. The data has to be updated.</p>
+<ul class="ans"><li class="k"><b>A ✅</b> Add the July tariff document to the knowledge base and refresh the index.</li><li><b>B ❌</b> Works for weak reasoning, but the model is quoting what it was given.</li><li><b>C ❌</b> Works when both versions are present, but the new one is missing from the base.</li><li><b>D ❌</b> Works when old and new documents coexist, but the new one was never added.</li></ul></details></div><div class="pq"><div class="meta">Practice 25.3 · Choose two.</div>
+<p>A wine importer's assistant fails on 60 of 400 labeled test questions. So far the team has graded only the final answers, and a manager wants to trial a larger model. Which two steps should the architect take first?</p><ol type="A"><li>Trial a larger model on all 400 questions and compare the pass rates.</li><li>Check, for each failing question, whether the labeled passage was retrieved and at what rank.</li><li>Rewrite the system prompt with stricter wording and rerun the failing questions.</li><li>Score retrieval separately from the final answer across the whole labeled set.</li><li>Re-embed the full catalogue with a different setting and rebuild the index.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: B and D.</b> The deciding fact: only final answers were graded. Looking at what was retrieved, and scoring retrieval apart from the answer, shows which stage to fix.</p>
+<ul class="ans"><li><b>A ❌</b> Works sometimes, but it is a costly guess before the failing stage is known.</li><li class="k"><b>B ✅</b> Check, for each failing question, whether the labeled passage was retrieved and at what rank.</li><li><b>C ❌</b> Works if the model misused good evidence, but nobody has checked that yet.</li><li class="k"><b>D ✅</b> Score retrieval separately from the final answer across the whole labeled set.</li><li><b>E ❌</b> Works if recall is the fault, but it is a rebuild with no evidence it is needed.</li></ul></details></div>
+  <p style="margin-top:2em"><a href="../filter-at-retrieval/">Next trap: Enforce who may see it when you search →</a> · <a href="../">All traps</a></p>
+</main>
+<script>window.TRAP = {"options": [{"id": "A", "t": "Change chunking, indexing or query rewriting so the right passage is retrieved."}, {"id": "B", "t": "Add a reranker that re-scores a larger candidate set before the top few are chosen."}, {"id": "C", "t": "Tighten the grounding prompt and the order in which passages are placed in context."}, {"id": "D", "t": "Correct the source document and refresh the index that was built from it."}], "worlds": [{"name": "Right chunk absent", "fact": "For the failing questions, the labeled passage is not among the top 50 results at all.", "winner": "A", "why": "Retrieval never found it. Better chunking, indexing or a rewritten query is what raises recall.", "losers": {"B": "A reranker only reorders what was retrieved, and a passage missing from 50 candidates cannot be promoted.", "C": "Claude cannot use a passage it was never given.", "D": "The source already holds the right text; the search is the part failing to return it."}}, {"name": "Right chunk ranked 30th", "fact": "The labeled passage is among the top 50 results, usually around position 30, so it never reaches the five passages sent to Claude.", "winner": "B", "why": "The passage was found but ranked too low. A reranker improves the order so it reaches the prompt.", "losers": {"A": "Recall is fine, and re-chunking could break passages that already work.", "C": "Claude never sees the passage, so no wording in the prompt can help.", "D": "The source text is correct."}}, {"name": "In the top few, still wrong", "fact": "The labeled passage is among the five sent to Claude and its text is correct and current, yet the answer contradicts it or leans on another passage.", "winner": "C", "why": "The right evidence was in front of the model and was not used. The fix is the instruction to ground the answer and how the passages are laid out.", "losers": {"A": "Retrieval already succeeded, so changing it would not touch the fault.", "B": "The passage is already within the five, so the ranking is good enough.", "D": "The source is correct and current."}}, {"name": "Source is outdated", "fact": "The right passage comes back first and Claude quotes it accurately, but the document itself states last year's rate.", "winner": "D", "why": "Every stage worked, and the data is wrong. Update the document and refresh the index.", "losers": {"A": "Retrieval found exactly the document the system holds.", "B": "The passage already ranks first.", "C": "Claude is faithfully repeating a wrong source, and a stricter grounding prompt would only make it do that more faithfully."}}]};</script>
+<script>
+(function () {
+  var T = window.TRAP, box = document.getElementById('world'), opts = document.getElementById('opts');
+  function show(i) {
+    var w = T.worlds[i];
+    document.querySelectorAll('.worlds button').forEach(function (b, j) { b.classList.toggle('on', i === j); });
+    box.innerHTML = '<b>' + w.name + ':</b> ' + w.fact;
+    opts.innerHTML = T.options.map(function (o) {
+      var win = o.id === w.winner;
+      return '<li class="' + (win ? 'win' : '') + '"><b>' + o.id + (win ? ' ✅ wins' : ' ❌') + '</b> ' + o.t +
+        '<span class="why">' + (win ? w.why : (w.losers[o.id] || '')) + '</span></li>';
+    }).join('');
+  }
+  document.querySelectorAll('.worlds button').forEach(function (b, j) { b.onclick = function () { show(j); }; });
+  show(0);
+})();
+</script>
+</body>
+</html>

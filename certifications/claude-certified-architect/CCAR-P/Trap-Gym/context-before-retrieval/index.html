@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCA-P Trap: Do you need to retrieve at all?</title>
+<meta name="description" content="CCA-P exam trap 24: If the whole corpus is small, stable and fits comfortably in the prompt, put it there and cache it; build RAG only when size, change rate, slice size or citations demand it. Change one fact and watch the winning answer move, then practise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../CCA-F/Trap-Gym/assets/gym.css">
+<style>
+.sec { border-top: 2px dashed #d9dce3; margin-top: 2.4em; padding-top: .6em; }
+.sec h2 { margin-top: .3em; }
+.sec .guide { font-style: italic; color: var(--muted); margin: 0 0 .6em; }
+.one { font-size: 1.08rem; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.flow span.b { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--mint-w); font-size: .92rem; }
+.flow span.a { font-size: 1.1rem; color: var(--muted); }
+ul.know li { margin: .25em 0; }
+.ex p { margin: .35em 0; }
+.pq { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 14px 0; }
+.pq .meta { font-size: .82rem; color: var(--muted); }
+.pq ol { margin: .4em 0; padding-left: 1.5em; }
+.pq details { margin-top: .5em; }
+.pq summary { cursor: pointer; font-weight: 600; }
+.pq .ans li { margin: .3em 0; }
+.pq .ans li.k { background: var(--mint-w); border-radius: 6px; padding: 2px 6px; }
+nav.toc a { margin-right: 10px; white-space: nowrap; }
+
+.opts { list-style: none; padding: 0; margin: 10px 0; }
+.opts li { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: #fff; }
+.opts li.win { background: var(--mint-w); border-width: 2.5px; }
+.opts li .why { display: block; font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.worlds button { margin: 4px 6px 4px 0; }
+.fact { background: var(--butter-w); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.list td:first-child { white-space: nowrap; }
+</style>
+<link rel="canonical" href="https://cleandataengineering.ai/certifications/claude-certified-architect/CCAR-P/Trap-Gym/context-before-retrieval/">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../../">CCA-P start here</a> · <a href="../">Trap gym</a> · Trap 24</div>
+  <h1>Do you need to retrieve at all?</h1>
+  <p><span class="chip peri">D3 · Integration</span><span class="chip">Guide lines 3.5, 2.4, 3.8</span></p>
+  <div class="box butter"><b>At a glance:</b> If the whole corpus is small, stable and fits comfortably in the prompt, put it there and cache it; build RAG only when size, change rate, slice size or citations demand it.</div>
+  <p><b>RAG</b> (retrieval-augmented generation) means a search step finds the few passages that look relevant and puts only those in front of the model. It is powerful, but it is a whole system to build: you cut documents into chunks, index them, tune the search, and measure whether it finds the right passage. Each part can fail quietly.</p><p>If all your material is small, changes rarely and fits comfortably in the <b>context window</b> (the amount of text the model can read in one request), the simpler design is to put it all in the prompt. <b>Prompt caching</b> lets the fixed part of a prompt be reused across requests at lower cost and delay, so a large unchanging prefix is not a penalty. With no search step, there are no retrieval misses.</p><p>RAG earns its place when the corpus is too big for the window, changes faster than the prompt is redeployed, any one question needs only a small slice, or answers must cite their sources. A job that needs reasoning across many documents at once can also suffer under RAG, because the retriever scores each chunk on its own and may not bring back the whole picture.</p>
+  <h2>Change one fact</h2>
+  <p>A veterinary chain's assistant answers staff questions from a 60-page treatment handbook. The handbook is revised twice a year and released together with the app. It fits easily in the context window with room to spare, and nobody has asked for citations. Which design should the architect choose?</p>
+  <div class="worlds"><button class="btn">As written</button><button class="btn">Huge, changing corpus</button><button class="btn">Whole-set comparison</button></div>
+  <div class="fact" id="world"></div>
+  <ul class="opts" id="opts"></ul>
+  <h2>Words in the stem that signal this trap</h2><ul><li>“the handbook is 60 pages and fits in the window”</li><li>“revised twice a year, released with the app”</li><li>“each question needs only a few passages out of hundreds of thousands”</li><li>“answers must cite the page or source”</li><li>“compare or find conflicts across the whole set”</li><li>“we built a RAG pipeline because documents are involved”</li></ul>
+  <div class="box butter"><b>Rule to remember:</b> Ask whether you need to retrieve at all. A small, stable corpus belongs in a cached prompt; use RAG when the corpus is too big, changes faster than you redeploy, each question needs a small slice, or citations are required.</div>
+  <h2>Practice</h2><div class="pq"><div class="meta">Practice 24.1 · Choose one.</div>
+<p>A hospital network's assistant must answer clinicians from 350,000 pages of procedures and drug sheets. Pages are edited daily by several departments, a typical question needs two or three pages, and clinicians want each answer to name its source page. A teammate suggests loading everything into the prompt with caching. What should the architect choose?</p><ol type="A"><li>Load every page into the prompt and cache the large prefix between requests.</li><li>Chunk and index the pages, retrieve a few passages per question, and show each source.</li><li>Fine-tune the model on all the pages and retrain whenever departments make edits.</li><li>Load only the most-viewed pages into the prompt and leave out the remainder.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: B.</b> The deciding fact: the corpus is huge, changes daily and each question needs a small slice with a citation. That is where retrieval earns its place.</p>
+<ul class="ans"><li><b>A ❌</b> Works for a small, stable set, but 350,000 pages cannot fit in one request.</li><li class="k"><b>B ✅</b> Chunk and index the pages, retrieve a few passages per question, and show each source.</li><li><b>C ❌</b> Works for style or behaviour, but it cannot follow daily edits or name a source page.</li><li><b>D ❌</b> Keeps the prompt small, but it silently drops most of the knowledge.</li></ul></details></div><div class="pq"><div class="meta">Practice 24.2 · Choose one.</div>
+<p>A bakery franchise's assistant answers store managers from a 40-page operations manual of about 30,000 words. The manual is reissued once a year, and no citations are required. A vendor proposes a retrieval pipeline with an index and a reranker so that answers stay accurate. What should the architect recommend?</p><ol type="A"><li>Build the retrieval pipeline, since any assistant working over documents needs an index.</li><li>Fine-tune the model on the manual and retrain once a year with each reissue.</li><li>Give the assistant a search tool so it can look through the manual in pieces.</li><li>Place the manual in the prompt, cache that prefix and skip the retrieval pipeline.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: D.</b> The deciding fact: a small manual reissued yearly fits easily in one request. Caching it avoids building and maintaining a search system.</p>
+<ul class="ans"><li><b>A ❌</b> Works for large or fast-changing collections, but it adds failure points for a manual that fits easily.</li><li><b>B ❌</b> Can shape style, but recall of exact procedures is unreliable and retraining is heavy.</li><li><b>C ❌</b> Works for big corpora, but here it still brings back only fragments of a short manual.</li><li class="k"><b>D ✅</b> Place the manual in the prompt, cache that prefix and skip the retrieval pipeline.</li></ul></details></div><div class="pq"><div class="meta">Practice 24.3 · Choose two.</div>
+<p>A mining company holds 22 site environmental permits, together about 40% of the context window and unchanged for the review. Analysts want Claude to find which clauses differ from the standard template anywhere across the set, and to answer several follow-up questions. Which two design choices fit best?</p><ol type="A"><li>Retrieve the top ten chunks per clause type and compare only those.</li><li>Fine-tune the model on the permits so it remembers each one.</li><li>Put all 22 permits in one request so Claude sees every clause together.</li><li>Cache the permits as a fixed prefix, since the follow-ups will reuse them.</li><li>Index the permits and retrieve passages under a relevance cut-off.</li></ol>
+<details><summary>Show answer</summary><p><b>Answer: C and D.</b> The deciding facts: the set fits and the task spans all of it. Loading every permit lets Claude compare them, and caching the shared prefix keeps the follow-ups cheap.</p>
+<ul class="ans"><li><b>A ❌</b> Works when a question needs a slice, but chunks scored alone can miss clauses that differ.</li><li><b>B ❌</b> Works for behaviour, but it is a poor way to hold exact clause wording for comparison.</li><li class="k"><b>C ✅</b> Put all 22 permits in one request so Claude sees every clause together.</li><li class="k"><b>D ✅</b> Cache the permits as a fixed prefix, since the follow-ups will reuse them.</li><li><b>E ❌</b> Works for large sets, but it cuts away the very clauses a cross-set comparison needs.</li></ul></details></div>
+  <p style="margin-top:2em"><a href="../diagnose-the-stage/">Next trap: Find which stage failed before you fix anything →</a> · <a href="../">All traps</a></p>
+</main>
+<script>window.TRAP = {"options": [{"id": "A", "t": "Put the whole handbook in the prompt and cache that fixed prefix across requests."}, {"id": "B", "t": "Chunk and index the handbook, then retrieve the top passages for each question."}, {"id": "C", "t": "Give the assistant a database query tool that looks up handbook sections on demand."}, {"id": "D", "t": "Fine-tune the model on the handbook so the content lives in its weights."}], "worlds": [{"name": "As written", "fact": "The handbook is small, stable, released with the app, and fits easily in the window.", "winner": "A", "why": "Everything fits, nothing changes between releases, and there is no search step to get wrong. Caching the fixed prefix keeps repeat requests cheap and quick.", "losers": {"B": "It adds chunking, an index and a search to tune for a corpus that fits in one request, and each retrieval miss is a new way to fail.", "C": "A lookup tool adds a system and a round trip when nothing here is live or too large to hold.", "D": "Fine-tuning is slow to update for a twice-yearly handbook, and it does not give dependable recall of exact details."}}, {"name": "Huge, changing corpus", "fact": "The assistant must now cover 400,000 pages of protocols, supplier sheets and lab guides across the group. Pages change daily, each question needs a few pages, and staff want a page citation.", "winner": "B", "why": "The corpus is far too big for the window, changes faster than any redeploy, and each question needs a small slice. Retrieval also gives the page to cite.", "losers": {"A": "That much text cannot fit in one request, and trimming it would drop most of the knowledge.", "C": "A query tool suits structured rows with known fields, not free text where a search must find the right pages.", "D": "Training cannot follow daily edits, and a model cannot point to the page it learned something from."}}, {"name": "Whole-set comparison", "fact": "The task changes: compare 30 supplier contracts, together about a quarter of the window and unchanging, and list clauses that differ or conflict across all of them.", "winner": "A", "why": "The set fits, and the job needs every contract in view at once. Loading them all (cached, if reused) lets Claude compare them directly.", "losers": {"B": "The retriever scores chunks on their own, so it may return some clauses and miss the pattern across the whole set.", "C": "A tool returns one record at a time, but comparing everything needs all the text in view together.", "D": "Training does not let the model compare exact wording across 30 documents, and the set is too small to justify it."}}]};</script>
+<script>
+(function () {
+  var T = window.TRAP, box = document.getElementById('world'), opts = document.getElementById('opts');
+  function show(i) {
+    var w = T.worlds[i];
+    document.querySelectorAll('.worlds button').forEach(function (b, j) { b.classList.toggle('on', i === j); });
+    box.innerHTML = '<b>' + w.name + ':</b> ' + w.fact;
+    opts.innerHTML = T.options.map(function (o) {
+      var win = o.id === w.winner;
+      return '<li class="' + (win ? 'win' : '') + '"><b>' + o.id + (win ? ' ✅ wins' : ' ❌') + '</b> ' + o.t +
+        '<span class="why">' + (win ? w.why : (w.losers[o.id] || '')) + '</span></li>';
+    }).join('');
+  }
+  document.querySelectorAll('.worlds button').forEach(function (b, j) { b.onclick = function () { show(j); }; });
+  show(0);
+})();
+</script>
+</body>
+</html>
