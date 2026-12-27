@@ -18,6 +18,7 @@ import nav  # noqa: E402
 
 SRC = Path(sys.argv[1]).expanduser()
 SRC_BS = Path(sys.argv[2]).expanduser() if len(sys.argv) > 2 else None
+SRC_AC = Path(sys.argv[3]).expanduser() if len(sys.argv) > 3 else None
 SITE = "https://cleandataengineering.ai"
 BASE = "/student-corner/cbse/class-11/economics/"
 import os
@@ -201,6 +202,45 @@ if SRC_BS:
     shell(BASE_BS, "Business Studies, CBSE Class 11: study material and practice paper",
           "CBSE Class 11 Business Studies Units 7, 8 and 9 explained simply, with exam notes and a practice paper with answers.", bs_page)
 
+# ---------- Accountancy ----------
+BASE_AC = "/student-corner/cbse/class-11/accountancy/"
+if SRC_AC:
+    SUB_AC = [("CBSE", None), ("Class 11", None), ("Accountancy", BASE_AC)]
+    for f, slug, ttl, d, cr in [
+        ("ch6-depreciation-provisions-reserves/index.html", "ch6-depreciation-provisions-reserves/", "Chapter 6: Depreciation, Provisions and Reserves (CBSE Class 11 Accountancy)", "Depreciation, SLM and WDV methods with a simulator, recording and disposal, provisions and reserves, explained simply with exam notes.", "Chapter 6: Depreciation, Provisions and Reserves"),
+        ("ch7-trial-balance-and-errors/index.html", "ch7-trial-balance-and-errors/", "Chapter 7: Trial Balance and Rectification of Errors (CBSE Class 11 Accountancy)", "Trial balance, the four types of errors with a quiz, rectifying entries and the suspense account, explained simply.", "Chapter 7: Trial Balance and Errors"),
+        ("ch8-financial-statements-i/index.html", "ch8-financial-statements-i/", "Chapter 8: Financial Statements of a Sole Proprietorship I (CBSE Class 11 Accountancy)", "Revenue and capital items, trading and profit and loss account, balance sheet and every adjustment, with a worked example and simulator.", "Chapter 8: Financial Statements (I)")]:
+        convert(f, BASE_AC + slug, "CBSE · Class 11 · Accountancy · Study material", ttl, d, cr, src=SRC_AC, sub=SUB_AC)
+    convert("sample-papers/pt2-chapters-6-7-8.html", BASE_AC + "practice-paper-pt2-chapters-6-7-8/", "CBSE · Class 11 · Accountancy · Practice paper",
+            "Practice paper: Accountancy Chapters 6, 7 and 8, with answers (CBSE Class 11)", "A 30-mark, 45-minute practice paper on depreciation, trial balance and errors, and financial statements, with worked answers.",
+            "Practice paper (PT-2)", src=SRC_AC, sub=SUB_AC)
+    ac_page = (crumbs(("CBSE", None), ("Class 11", None), ("Accountancy", None)) + '''
+<p class="eyebrow" style="margin-top:22px">CBSE · Class 11</p>
+<h1>Accountancy</h1>
+<p class="lede">Each chapter is taught with a story, worked numbers and a simulation, then ends with a <b>minimum-notes table</b>: similar questions grouped on the left, the key words to write on the right.</p>
+''' + AI_NOTE + '''
+<div class="focus"><h3 style="margin-top:0">Periodic Test 2 (PT-2): what to study</h3>
+<p>The CBSE Class 11 PT-2 portion for 2026-27 has three Accountancy chapters. Study these, in this order:</p>
+<ol>
+<li><a href="''' + BASE_AC + '''ch6-depreciation-provisions-reserves/">Chapter 6: Depreciation, Provisions and Reserves</a> (SLM and WDV, recording, disposal, types of reserves)</li>
+<li><a href="''' + BASE_AC + '''ch7-trial-balance-and-errors/">Chapter 7: Trial Balance and Rectification of Errors</a> (types of errors, rectifying entries, suspense account)</li>
+<li><a href="''' + BASE_AC + '''ch8-financial-statements-i/">Chapter 8: Financial Statements of a Sole Proprietorship (I)</a> (trading and P&amp;L account, balance sheet, all the adjustments)</li>
+<li><a href="''' + BASE_AC + '''practice-paper-pt2-chapters-6-7-8/">Practice paper for PT-2</a></li></ol></div>
+<h2>Study material</h2>
+<div class="cards">
+''' + card(BASE_AC + "ch6-depreciation-provisions-reserves/", "6. Depreciation, Provisions and Reserves", "SLM, WDV, recording, disposal, provisions, reserves. With a depreciation simulator.", "ready", badge=PT)
+    + card(BASE_AC + "ch7-trial-balance-and-errors/", "7. Trial Balance and Errors", "Trial balance, four types of errors with a quiz, suspense account.", "ready", badge=PT)
+    + card(BASE_AC + "ch8-financial-statements-i/", "8. Financial Statements (I)", "Trading and P&amp;L account, balance sheet, adjustments, worked example.", "ready", badge=PT) + '''
+</div>
+<h2>Practice papers</h2>
+<div class="cards">
+''' + card(BASE_AC + "practice-paper-pt2-chapters-6-7-8/", "Chapters 6, 7 and 8", "30 marks, 45 minutes, with worked answers.", "ready", badge=PT) + '''
+</div>
+<p style="font-size:.9em;color:#6b6b6b">Wording and layouts can differ between textbooks and teachers. Where your book does it differently, follow the book.</p>
+''')
+    shell(BASE_AC, "Accountancy, CBSE Class 11: study material and practice paper",
+          "CBSE Class 11 Accountancy: depreciation, trial balance and errors, financial statements, explained simply with simulators, exam notes and a practice paper.", ac_page)
+
 # ---------- hub ----------
 hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Student Corner") + '''
 <p class="eyebrow" style="margin-top:22px">Student Corner</p>
@@ -211,7 +251,8 @@ hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Stude
 <tr><th>Board</th><th>Grade</th><th>Subject</th><th>What is there</th></tr>
 <tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE + '''">Economics (Introductory Microeconomics)</a></td><td>Study material (chapters 1–2) · Exam notes · Practice papers: <a href="''' + BASE + '''practice-paper-unit5-consumers-demand/">Consumers Equilibrium and Demand</a>, <a href="''' + BASE + '''practice-paper-ch1-2/">Chapters 1–2</a></td></tr>
 <tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE_BS + '''">Business Studies</a></td><td>Study material (Units 7–9) · Exam notes · <a href="''' + BASE_BS + '''practice-paper-pt2-units-7-8-9/">Practice paper</a></td></tr>
-<tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics, Accountancy, English</td><td>Coming</td></tr>
+<tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE_AC + '''">Accountancy</a></td><td>Study material (chapters 6–8) · Exam notes · <a href="''' + BASE_AC + '''practice-paper-pt2-chapters-6-7-8/">Practice paper</a></td></tr>
+<tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics, English</td><td>Coming</td></tr>
 <tr><td><b>English tests</b></td><td>Class 11 to 12 (applying abroad)</td><td><a href="/student-corner/english-tests/ielts/">IELTS Academic: preparation and roadmap</a></td><td>Test format · Score targets · 8-week plan · Tips for each part · IELTS or PTE</td></tr>
 <tr><td>ICSE, State boards, IB</td><td>–</td><td>–</td><td>Coming, after CBSE</td></tr>
 </table>

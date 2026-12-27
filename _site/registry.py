@@ -713,6 +713,13 @@ SECTIONS = [
             ("Unit 9: Internal Trade (PT-2)", "/student-corner/cbse/class-11/business-studies/ch9-internal-trade/"),
             ("Practice paper (PT-2): Units 7, 8, 9", "/student-corner/cbse/class-11/business-studies/practice-paper-pt2-units-7-8-9/"),
         ]),
+        ("CBSE · Class 11 · Accountancy", [
+            ("Accountancy: chapters and practice paper", "/student-corner/cbse/class-11/accountancy/"),
+            ("Chapter 6: Depreciation, Provisions, Reserves (PT-2)", "/student-corner/cbse/class-11/accountancy/ch6-depreciation-provisions-reserves/"),
+            ("Chapter 7: Trial Balance and Errors (PT-2)", "/student-corner/cbse/class-11/accountancy/ch7-trial-balance-and-errors/"),
+            ("Chapter 8: Financial Statements I (PT-2)", "/student-corner/cbse/class-11/accountancy/ch8-financial-statements-i/"),
+            ("Practice paper (PT-2): Chapters 6, 7, 8", "/student-corner/cbse/class-11/accountancy/practice-paper-pt2-chapters-6-7-8/"),
+        ]),
     ]),
 ]
 
