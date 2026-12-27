@@ -703,6 +703,7 @@ SECTIONS = [
             ("Economics: all chapters and papers", "/student-corner/cbse/class-11/economics/"),
             ("Chapter 1: Introduction", "/student-corner/cbse/class-11/economics/ch1-introduction/"),
             ("Chapter 2: Consumer Behaviour", "/student-corner/cbse/class-11/economics/ch2-consumer-behaviour/"),
+            ("Practice paper: Consumers Equilibrium and Demand", "/student-corner/cbse/class-11/economics/practice-paper-unit5-consumers-demand/"),
             ("Practice paper: Chapters 1-2", "/student-corner/cbse/class-11/economics/practice-paper-ch1-2/"),
         ]),
     ]),

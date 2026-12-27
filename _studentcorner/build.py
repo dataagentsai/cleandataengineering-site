@@ -109,6 +109,11 @@ convert("sample-papers/ch1-2.html", BASE + "practice-paper-ch1-2/", "CBSE · Cla
         "A 40-mark, 60-minute practice paper on Introduction and Consumer Behaviour with MCQs, short and long answers, and marking points.",
         "Practice paper")
 
+convert("sample-papers/pt2-unit5.html", BASE + "practice-paper-unit5-consumers-demand/", "CBSE · Class 11 · Economics · Practice paper",
+        "Practice paper: Consumers Equilibrium and Demand, with answers (CBSE Class 11 Economics)",
+        "A 30-mark, 45-minute practice paper on utility, consumer equilibrium, indifference curves, market demand and elasticity, with marking points.",
+        "Practice paper: Consumers Equilibrium and Demand")
+
 # ---------- subject page ----------
 def card(href, name, text, status, soon=False):
     cls = "soon" if soon else "live"
@@ -133,7 +138,7 @@ subject = (crumbs(*SUB_CRUMBS[:-1], ("Economics", None)) + '''
 <p>The minimum-notes table is at the end of each chapter: <a href="''' + BASE + '''ch1-introduction/#exam">Chapter 1</a> · <a href="''' + BASE + '''ch2-consumer-behaviour/#exam">Chapter 2</a>.</p>
 <h2>Practice papers</h2>
 <div class="cards">
-''' + card(BASE + "practice-paper-ch1-2/", "Chapters 1–2", "40 marks, 60 minutes. MCQs, short and long answers, with marking points.", "ready") + '''
+''' + card(BASE + "practice-paper-unit5-consumers-demand/", "Consumers Equilibrium and Demand", "30 marks, 45 minutes. Utility, indifference curves, market demand, elasticity (both methods).", "ready") + card(BASE + "practice-paper-ch1-2/", "Chapters 1–2", "40 marks, 60 minutes. MCQs, short and long answers, with marking points.", "ready") + '''
 </div>
 <h2>About the syllabus</h2>
 <p>The chapters follow the NCERT book <i>Introductory Microeconomics</i> (older printings label it Class 12). CBSE teaches this micro content in Class 11 in the current syllabus, but schools differ, so check yours.</p>
@@ -149,7 +154,7 @@ hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Stude
 <h2>Find your subject</h2>
 <table>
 <tr><th>Board</th><th>Grade</th><th>Subject</th><th>What is there</th></tr>
-<tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE + '''">Economics (Introductory Microeconomics)</a></td><td>Study material (chapters 1–2) · Exam notes · <a href="''' + BASE + '''practice-paper-ch1-2/">Practice paper</a></td></tr>
+<tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE + '''">Economics (Introductory Microeconomics)</a></td><td>Study material (chapters 1–2) · Exam notes · Practice papers: <a href="''' + BASE + '''practice-paper-unit5-consumers-demand/">Consumers Equilibrium and Demand</a>, <a href="''' + BASE + '''practice-paper-ch1-2/">Chapters 1–2</a></td></tr>
 <tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics</td><td>Coming</td></tr>
 <tr><td>ICSE, State boards, IB</td><td>–</td><td>–</td><td>Coming, after CBSE</td></tr>
 </table>
