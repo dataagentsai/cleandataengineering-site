@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "_paths"))
 import nav  # noqa: E402
 
 SRC = Path(sys.argv[1]).expanduser()
+SRC_BS = Path(sys.argv[2]).expanduser() if len(sys.argv) > 2 else None
 SITE = "https://cleandataengineering.ai"
 BASE = "/student-corner/cbse/class-11/economics/"
 import os
@@ -87,13 +88,14 @@ AI_NOTE = ('<div class="warn"><b>How this was made.</b> Written by the site auth
            '<b>new questions in the CBSE style, not real past papers</b>. Check answers with your teacher and your textbook.</div>')
 
 # ---------- chapter and paper pages ----------
-def convert(srcfile, path, label, title, desc, extra_crumb):
-    s = (SRC / srcfile).read_text()
+def convert(srcfile, path, label, title, desc, extra_crumb, src=None, sub=None):
+    src = src or SRC; sub = sub or SUB_CRUMBS
+    s = (src / srcfile).read_text()
     h1 = re.search(r"<h1>(.*?)</h1>", s).group(1)
     tags = re.findall(r'<(?:span|a)[^>]*class="tag"[^>]*?(?:href="(#[^"]*)")?[^>]*>(.*?)</(?:span|a)>', s)
     tagline = "".join((f'<a class="tag" href="{h}">{t}</a>' if h else f'<span class="tag">{t}</span>') for h, t in tags)
     body = s[s.index('<div class="wrap">'): s.rindex("</body>")]
-    main = (crumbs(*SUB_CRUMBS, (extra_crumb, None)) + f'\n<p class="eyebrow" style="margin-top:22px">{label}</p>\n<h1>{h1}</h1>\n<p>{tagline}</p>\n' + AI_NOTE + "\n" + body)
+    main = (crumbs(*sub, (extra_crumb, None)) + f'\n<p class="eyebrow" style="margin-top:22px">{label}</p>\n<h1>{h1}</h1>\n<p>{tagline}</p>\n' + AI_NOTE + "\n" + body)
     shell(path, title, desc, main)
 
 convert("ch1-introduction/index.html", BASE + "ch1-introduction/", "CBSE · Class 11 · Economics · Study material",
@@ -115,21 +117,35 @@ convert("sample-papers/pt2-unit5.html", BASE + "practice-paper-unit5-consumers-d
         "Practice paper: Consumers Equilibrium and Demand")
 
 # ---------- subject page ----------
-def card(href, name, text, status, soon=False):
+PT = '<span class="pt2">In PT-2</span>'
+NO = '<span class="extra">Not in PT-2</span>'
+
+def card(href, name, text, status, soon=False, badge=""):
     cls = "soon" if soon else "live"
     tag = "div" if soon else "a"
     h = "" if soon else f' href="{href}"'
-    return (f'<{tag} class="card {cls}"{h}><h3>{name}</h3><p>{text}</p><span class="pill{" soon" if soon else ""}">{status}</span></{tag}>')
+    return (f'<{tag} class="card {cls}"{h}><h3>{name}</h3><p>{text}</p><span class="pill{" soon" if soon else ""}">{status}</span>{badge}</{tag}>')
 
 subject = (crumbs(*SUB_CRUMBS[:-1], ("Economics", None)) + '''
 <p class="eyebrow" style="margin-top:22px">CBSE · Class 11</p>
 <h1>Economics: Introductory Microeconomics</h1>
 <p class="lede">Every chapter is taught in the same five steps, so you always know where you are: <b>Story</b> (the idea like you are 5), <b>Picture</b> (a drawing or mind map), <b>Play</b> (a simulation with a slider), <b>Maths</b> (the same idea as equations and graphs), <b>Check</b> (questions with hidden answers). Each chapter ends with a <b>minimum-notes table</b>: similar questions grouped on the left, the key words to write on the right.</p>
 ''' + AI_NOTE + '''
+<div class="focus"><h3 style="margin-top:0">Periodic Test 2 (PT-2): what to study</h3>
+<p>The CBSE Class 11 PT-2 portion for 2026-27 has one Economics micro unit: <b>Unit 5, Consumers Equilibrium and Demand</b>. Study these, in this order:</p>
+<ol>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#utility">Utility, marginal utility, law of diminishing marginal utility</a></li>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#mu-equilibrium">Consumer equilibrium using marginal utility analysis</a></li>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#budget">Budget set and budget line</a></li>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#indifference">Preferences, indifference curve and map</a>, then <a href="''' + BASE + '''ch2-consumer-behaviour/#demand">equilibrium and demand</a> (schedule, market demand, shifts)</li>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#elasticity">Price elasticity: factors, percentage method, total expenditure method</a></li>
+<li><a href="''' + BASE + '''ch2-consumer-behaviour/#exam">Minimum notes for exam answers</a></li>
+<li><a href="''' + BASE + '''practice-paper-unit5-consumers-demand/">Practice paper for PT-2</a></li></ol>
+<p style="margin-bottom:0"><b>Not in PT-2:</b> Chapter 1, and Chapters 3 to 5. <b>Also in the portion, not built here yet:</b> Statistics Unit 3 (mean, median, mode, correlation).</p></div>
 <h2>Study material</h2>
 <div class="cards">
-''' + card(BASE + "ch1-introduction/", "1. Introduction", "Scarcity, choice, opportunity cost, central problems of an economy, the PPC.", "ready")
-    + card(BASE + "ch2-consumer-behaviour/", "2. Theory of Consumer Behaviour", "Utility, budget line, indifference curves, demand, elasticity.", "ready")
+''' + card(BASE + "ch1-introduction/", "1. Introduction", "Scarcity, choice, opportunity cost, central problems of an economy, the PPC.", "ready", badge=NO)
+    + card(BASE + "ch2-consumer-behaviour/", "2. Theory of Consumer Behaviour", "Utility, budget line, indifference curves, demand, elasticity.", "ready", badge=PT)
     + card("", "3. Production and Costs", "Product curves, returns, cost curves.", "soon", True)
     + card("", "4. Firm under Perfect Competition", "Revenue, MR = MC, supply.", "soon", True)
     + card("", "5. Market Equilibrium", "Demand meets supply, price controls.", "soon", True) + '''
@@ -138,13 +154,52 @@ subject = (crumbs(*SUB_CRUMBS[:-1], ("Economics", None)) + '''
 <p>The minimum-notes table is at the end of each chapter: <a href="''' + BASE + '''ch1-introduction/#exam">Chapter 1</a> · <a href="''' + BASE + '''ch2-consumer-behaviour/#exam">Chapter 2</a>.</p>
 <h2>Practice papers</h2>
 <div class="cards">
-''' + card(BASE + "practice-paper-unit5-consumers-demand/", "Consumers Equilibrium and Demand", "30 marks, 45 minutes. Utility, indifference curves, market demand, elasticity (both methods).", "ready") + card(BASE + "practice-paper-ch1-2/", "Chapters 1–2", "40 marks, 60 minutes. MCQs, short and long answers, with marking points.", "ready") + '''
+''' + card(BASE + "practice-paper-unit5-consumers-demand/", "Consumers Equilibrium and Demand", "30 marks, 45 minutes. Utility, indifference curves, market demand, elasticity (both methods).", "ready", badge=PT) + card(BASE + "practice-paper-ch1-2/", "Chapters 1–2", "40 marks, 60 minutes. MCQs, short and long answers, with marking points.", "ready", badge=NO) + '''
 </div>
 <h2>About the syllabus</h2>
 <p>The chapters follow the NCERT book <i>Introductory Microeconomics</i> (older printings label it Class 12). CBSE teaches this micro content in Class 11 in the current syllabus, but schools differ, so check yours.</p>
 ''')
 shell(BASE, "Economics, CBSE Class 11: study material and practice papers",
       "CBSE Class 11 Introductory Microeconomics explained simply, with mind maps, simulations, exam notes and a practice paper with answers.", subject)
+
+# ---------- Business Studies ----------
+BASE_BS = "/student-corner/cbse/class-11/business-studies/"
+if SRC_BS:
+    SUB_BS = [("CBSE", None), ("Class 11", None), ("Business Studies", BASE_BS)]
+    for f, slug, ttl, d, cr in [
+        ("ch7-sources-of-business-finance/index.html", "ch7-sources-of-business-finance/", "Unit 7: Sources of Business Finance (CBSE Class 11 Business Studies)", "Owners' funds, debentures, bank loans, public deposits, trade credit and inter-corporate deposits explained simply, with exam notes.", "Unit 7: Sources of Business Finance"),
+        ("ch8-small-business-and-enterprises/index.html", "ch8-small-business-and-enterprises/", "Unit 8: Small Business and Enterprises (CBSE Class 11 Business Studies)", "Entrepreneurship development, Start-up India, funding, IPR, the MSMED Act, small business in rural India, NSIC and DIC, explained simply.", "Unit 8: Small Business and Enterprises"),
+        ("ch9-internal-trade/index.html", "ch9-internal-trade/", "Unit 9: Internal Trade (CBSE Class 11 Business Studies)", "Wholesalers, retailers, itinerant and fixed shops, departmental and chain stores, and GST explained simply, with exam notes.", "Unit 9: Internal Trade")]:
+        convert(f, BASE_BS + slug, "CBSE · Class 11 · Business Studies · Study material", ttl, d, cr, src=SRC_BS, sub=SUB_BS)
+    convert("sample-papers/pt2-units-7-8-9.html", BASE_BS + "practice-paper-pt2-units-7-8-9/", "CBSE · Class 11 · Business Studies · Practice paper",
+            "Practice paper: Business Studies Units 7, 8 and 9, with answers (CBSE Class 11)", "A 30-mark, 45-minute practice paper on sources of business finance, small business and internal trade, with marking points.",
+            "Practice paper (PT-2)", src=SRC_BS, sub=SUB_BS)
+    bs_page = (crumbs(("CBSE", None), ("Class 11", None), ("Business Studies", None)) + '''
+<p class="eyebrow" style="margin-top:22px">CBSE · Class 11</p>
+<h1>Business Studies</h1>
+<p class="lede">Each unit is taught in plain words with pictures and comparison tables, then ends with a <b>minimum-notes table</b>: similar questions grouped on the left, the key words to write on the right.</p>
+''' + AI_NOTE + '''
+<div class="focus"><h3 style="margin-top:0">Periodic Test 2 (PT-2): what to study</h3>
+<p>The CBSE Class 11 PT-2 portion for 2026-27 has three Business Studies units. Study these, in this order:</p>
+<ol>
+<li><a href="''' + BASE_BS + '''ch7-sources-of-business-finance/">Unit 7: Sources of Business Finance</a> (owners\' funds, debentures and bonds, bank and institution loans, public deposits, trade credit, ICD)</li>
+<li><a href="''' + BASE_BS + '''ch8-small-business-and-enterprises/">Unit 8: Small Business and Enterprises</a> (entrepreneurship development, Start-up India, IPR, MSMED Act 2006, role of small business, NSIC and DIC)</li>
+<li><a href="''' + BASE_BS + '''ch9-internal-trade/">Unit 9: Internal Trade</a> (wholesaler and retailer services, itinerant and fixed shops, departmental and chain stores, GST)</li>
+<li><a href="''' + BASE_BS + '''practice-paper-pt2-units-7-8-9/">Practice paper for PT-2</a></li></ol></div>
+<h2>Study material</h2>
+<div class="cards">
+''' + card(BASE_BS + "ch7-sources-of-business-finance/", "Unit 7: Sources of Business Finance", "Equity and preference shares, debentures, loans, deposits, trade credit.", "ready", badge=PT)
+    + card(BASE_BS + "ch8-small-business-and-enterprises/", "Unit 8: Small Business and Enterprises", "Entrepreneurship, Start-up India, MSMED Act, NSIC and DIC.", "ready", badge=PT)
+    + card(BASE_BS + "ch9-internal-trade/", "Unit 9: Internal Trade", "Wholesalers, retailers, store types, GST.", "ready", badge=PT) + '''
+</div>
+<h2>Practice papers</h2>
+<div class="cards">
+''' + card(BASE_BS + "practice-paper-pt2-units-7-8-9/", "Units 7, 8 and 9", "30 marks, 45 minutes, with marking points.", "ready", badge=PT) + '''
+</div>
+<p style="font-size:.9em;color:#6b6b6b">Lists and wording can differ between textbooks and teachers. Where your book words something differently, write the book\'s version.</p>
+''')
+    shell(BASE_BS, "Business Studies, CBSE Class 11: study material and practice paper",
+          "CBSE Class 11 Business Studies Units 7, 8 and 9 explained simply, with exam notes and a practice paper with answers.", bs_page)
 
 # ---------- hub ----------
 hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Student Corner") + '''
@@ -155,7 +210,8 @@ hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Stude
 <table>
 <tr><th>Board</th><th>Grade</th><th>Subject</th><th>What is there</th></tr>
 <tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE + '''">Economics (Introductory Microeconomics)</a></td><td>Study material (chapters 1–2) · Exam notes · Practice papers: <a href="''' + BASE + '''practice-paper-unit5-consumers-demand/">Consumers Equilibrium and Demand</a>, <a href="''' + BASE + '''practice-paper-ch1-2/">Chapters 1–2</a></td></tr>
-<tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics</td><td>Coming</td></tr>
+<tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE_BS + '''">Business Studies</a></td><td>Study material (Units 7–9) · Exam notes · <a href="''' + BASE_BS + '''practice-paper-pt2-units-7-8-9/">Practice paper</a></td></tr>
+<tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics, Accountancy, English</td><td>Coming</td></tr>
 <tr><td>ICSE, State boards, IB</td><td>–</td><td>–</td><td>Coming, after CBSE</td></tr>
 </table>
 <h2>How the Student Corner is organised</h2>

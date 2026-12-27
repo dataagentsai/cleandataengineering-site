@@ -701,10 +701,17 @@ SECTIONS = [
         ]),
         ("CBSE · Class 11 · Economics", [
             ("Economics: all chapters and papers", "/student-corner/cbse/class-11/economics/"),
-            ("Chapter 1: Introduction", "/student-corner/cbse/class-11/economics/ch1-introduction/"),
-            ("Chapter 2: Consumer Behaviour", "/student-corner/cbse/class-11/economics/ch2-consumer-behaviour/"),
-            ("Practice paper: Consumers Equilibrium and Demand", "/student-corner/cbse/class-11/economics/practice-paper-unit5-consumers-demand/"),
-            ("Practice paper: Chapters 1-2", "/student-corner/cbse/class-11/economics/practice-paper-ch1-2/"),
+            ("Chapter 1: Introduction (not PT-2)", "/student-corner/cbse/class-11/economics/ch1-introduction/"),
+            ("Chapter 2: Consumer Behaviour (PT-2)", "/student-corner/cbse/class-11/economics/ch2-consumer-behaviour/"),
+            ("Practice paper (PT-2): Consumers Equilibrium and Demand", "/student-corner/cbse/class-11/economics/practice-paper-unit5-consumers-demand/"),
+            ("Practice paper: Chapters 1-2 (not PT-2)", "/student-corner/cbse/class-11/economics/practice-paper-ch1-2/"),
+        ]),
+        ("CBSE · Class 11 · Business Studies", [
+            ("Business Studies: units and practice paper", "/student-corner/cbse/class-11/business-studies/"),
+            ("Unit 7: Sources of Business Finance (PT-2)", "/student-corner/cbse/class-11/business-studies/ch7-sources-of-business-finance/"),
+            ("Unit 8: Small Business and Enterprises (PT-2)", "/student-corner/cbse/class-11/business-studies/ch8-small-business-and-enterprises/"),
+            ("Unit 9: Internal Trade (PT-2)", "/student-corner/cbse/class-11/business-studies/ch9-internal-trade/"),
+            ("Practice paper (PT-2): Units 7, 8, 9", "/student-corner/cbse/class-11/business-studies/practice-paper-pt2-units-7-8-9/"),
         ]),
     ]),
 ]
