@@ -212,6 +212,7 @@ hub = (crumbs() .replace('<a href="/student-corner/">Student Corner</a>', "Stude
 <tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE + '''">Economics (Introductory Microeconomics)</a></td><td>Study material (chapters 1–2) · Exam notes · Practice papers: <a href="''' + BASE + '''practice-paper-unit5-consumers-demand/">Consumers Equilibrium and Demand</a>, <a href="''' + BASE + '''practice-paper-ch1-2/">Chapters 1–2</a></td></tr>
 <tr><td><b>CBSE</b></td><td>Class 11</td><td><a href="''' + BASE_BS + '''">Business Studies</a></td><td>Study material (Units 7–9) · Exam notes · <a href="''' + BASE_BS + '''practice-paper-pt2-units-7-8-9/">Practice paper</a></td></tr>
 <tr><td>CBSE</td><td>Class 11</td><td>Applied Mathematics, Accountancy, English</td><td>Coming</td></tr>
+<tr><td><b>English tests</b></td><td>Class 11 to 12 (applying abroad)</td><td><a href="/student-corner/english-tests/ielts/">IELTS Academic: preparation and roadmap</a></td><td>Test format · Score targets · 8-week plan · Tips for each part · IELTS or PTE</td></tr>
 <tr><td>ICSE, State boards, IB</td><td>–</td><td>–</td><td>Coming, after CBSE</td></tr>
 </table>
 <h2>How the Student Corner is organised</h2>
