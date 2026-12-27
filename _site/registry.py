@@ -695,6 +695,17 @@ SECTIONS = [
             ("Write or teach", "/about/#join"),
         ]),
     ]),
+    ("Student corner", [
+        ("Student Corner", [
+            ("By board, grade and subject", "/student-corner/"),
+        ]),
+        ("CBSE · Class 11 · Economics", [
+            ("Economics: all chapters and papers", "/student-corner/cbse/class-11/economics/"),
+            ("Chapter 1: Introduction", "/student-corner/cbse/class-11/economics/ch1-introduction/"),
+            ("Chapter 2: Consumer Behaviour", "/student-corner/cbse/class-11/economics/ch2-consumer-behaviour/"),
+            ("Practice paper: Chapters 1-2", "/student-corner/cbse/class-11/economics/practice-paper-ch1-2/"),
+        ]),
+    ]),
 ]
 
 # One plain-English line under each section name in the menu, for people who don't know the jargon.
@@ -715,6 +726,7 @@ SECTION_BLURBS = {
     "Certifications": "Exams that prove your skills, and how to prepare",
     "Project delivery": "How data and AI projects are run: planning, people, leadership, risk",
     "Community": "Open projects, research, and AI used for good causes",
+    "Student corner": "Free study material and practice papers for school students, by board, grade and subject",
 }
 
 # Old menu targets that stay reachable, but from a page instead of the menu (no page loses its way in).
