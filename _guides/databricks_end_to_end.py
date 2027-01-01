@@ -1,0 +1,212 @@
+"""Databricks end to end, design first: /learn/databricks-end-to-end/.
+
+    python3 _guides/databricks_end_to_end.py
+
+A small investment-data platform on Databricks Free Edition, driven by metadata,
+explained mostly with pictures, ending in interview practice. All data is made up.
+Code: ~/investment-lakehouse (public repo dataagentsai/investment-lakehouse).
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import components as C  # noqa: E402
+import medallion as M  # noqa: E402  (page CSS)
+from diagrams import arrow, box, svg, text  # noqa: E402
+
+wb, E, ROOT = M.wb, M.E, M.ROOT
+URL = f"{wb.SITE}/learn/databricks-end-to-end/"
+REPO = "https://github.com/dataagentsai/investment-lakehouse"
+
+
+def fig(s, cap):
+    return f'<figure class="diagram">{s}<figcaption>{cap}</figcaption></figure>'
+
+
+def flow(items, cap, w=160, h=84, gap=34):
+    b, x = "", 10
+    for i, (t, s, f) in enumerate(items):
+        b += box(x, 14, w, h, t, s, f)
+        if i < len(items) - 1:
+            b += arrow(x + w + 2, 14 + h / 2, x + w + gap - 4, 14 + h / 2)
+        x += w + gap
+    return fig(svg(x - gap + 10, h + 28, b, cap), cap)
+
+
+def big_picture():
+    return flow([("Sources", "vendors, accounts,\ncustodian", "grey"), ("Drop point", "ADLS Gen2\nfiles", "white"),
+                 ("Bronze", "as received", "bronze"), ("Silver", "checked,\nbad rows aside", "silver"),
+                 ("Gold", "golden copy,\nstar schema", "gold"), ("Delivery", "SQL, files,\nAPI", "mint")],
+                "The whole platform on one line. Unity Catalog governs every box.", w=150)
+
+
+def drop_point():
+    b = box(10, 20, 250, 250, "", "", "grey") + text(135, 44, "ADLS Gen2 container: landing", 15, fill="#1F1F1F")
+    for i, f in enumerate(["CSV", "JSON", "Excel (xls, xlsx)", "Parquet", "PDF"]):
+        b += box(35, 58 + i * 41, 200, 34, f, "", "white")
+    b += arrow(264, 145, 338, 145) + box(340, 105, 190, 80, "External volume", "governed path\nin Unity Catalog", "lilac")
+    b += arrow(534, 145, 608, 145) + box(610, 105, 180, 80, "Auto Loader", "only new files", "white")
+    b += arrow(794, 145, 848, 145) + box(850, 105, 200, 80, "Bronze", "Delta, UC\nmanaged table", "bronze")
+    b += text(950, 215, "silver and gold too:", 15) + text(950, 235, "Delta, managed", 15)
+    return fig(svg(1060, 290, b, "Files land in ADLS Gen2; from bronze onwards everything is Delta"),
+               "Any format at the drop point. One format after it: Delta, in Unity Catalog managed tables.")
+
+
+def unity():
+    b = box(420, 8, 220, 50, "catalog: invest", "", "peri")
+    names = [("meta", "rules, profile", "lilac"), ("landing", "drop point", "white"), ("bronze", "raw tables", "bronze"),
+             ("silver", "clean +\nexceptions", "silver"), ("gold", "dims, fact,\nscores", "gold")]
+    for i, (t, s, f) in enumerate(names):
+        x = 20 + i * 210
+        b += arrow(530, 60, x + 90, 104) + box(x, 106, 180, 84, t, s, f)
+    return fig(svg(1060, 200, b, "One catalog with five schemas"), "One catalog, five schemas. Consumers get read access to gold only.")
+
+
+def metadata():
+    b = box(10, 70, 230, 100, "feeds.json", "name, format, keys,\nrules, owner", "lilac")
+    for i, (t, s) in enumerate([("Load", "one loop, every feed"), ("Check", "one function, every rule"), ("Score", "one scorecard")]):
+        y = 10 + i * 80
+        b += arrow(244, 120, 398, y + 32) + box(400, y, 260, 64, t, s, "white")
+    b += arrow(664, 120, 748, 120) + box(750, 70, 290, 100, "New feed?", "add one entry.\nNo new code.", "mint")
+    return fig(svg(1060, 250, b, "Metadata drives loading, checking and scoring"), "Metadata driven: the code stays still, the configuration changes.")
+
+
+def checks():
+    b = box(10, 60, 170, 74, "Bronze row", "", "bronze") + arrow(182, 97, 228, 97)
+    b += box(230, 60, 170, 74, "Same key twice?", "in one file", "white") + arrow(402, 97, 448, 97)
+    b += box(450, 60, 170, 74, "Newest version", "per key", "white") + arrow(622, 97, 668, 97)
+    b += box(670, 60, 170, 74, "All rules pass?", "", "white")
+    b += arrow(842, 97, 888, 97, "yes") + box(890, 60, 160, 74, "Silver", "", "silver")
+    b += arrow(315, 136, 315, 198) + arrow(755, 136, 755, 198, "")
+    b += box(230, 200, 610, 60, "silver.exceptions", "feed, record key, date, rule", "rose")
+    return fig(svg(1060, 270, b, "Validation flow"), "Nothing is silently dropped. A bad row is set aside with the reason.")
+
+
+def golden():
+    b = box(10, 10, 220, 70, "Vendor A", "rating: empty", "grey") + box(10, 110, 220, 70, "Vendor B", "rating: A-", "grey")
+    b += arrow(234, 45, 398, 85) + arrow(234, 145, 398, 105)
+    b += box(400, 55, 240, 80, "Survivorship", "A wins,\nB fills gaps", "white") + arrow(644, 95, 768, 95)
+    b += box(770, 55, 270, 80, "Golden copy", "one row per security\nrating: A-", "gold")
+    return fig(svg(1060, 190, b, "Two vendors become one golden record"), "Golden copy: two opinions in, one trusted row out.")
+
+
+def star():
+    b = box(390, 66, 280, 160, "fact_position", "date, account, security\nquantity, price\nmarket value, yield,\nduration", "gold")
+    b += box(20, 95, 240, 100, "dim_security", "golden copy: name,\nclass, sector, rating", "peri")
+    b += box(800, 95, 240, 100, "dim_account", "account, product", "mint")
+    b += arrow(262, 145, 386, 145, "isin") + arrow(798, 145, 674, 145, "account_id")
+    b += text(530, 45, "grain: one row per account, security and day", 17, fill="#1F1F1F")
+    return fig(svg(1060, 240, b, "Star schema with one fact and two dimensions"), "The data mart: say the grain first, then the facts, then the dimensions.")
+
+
+def job():
+    return flow([(t, s, f) for t, s, f in [("00 setup", "catalog,\nvolumes", "lilac"), ("01 drop", "files arrive", "grey"),
+                 ("02 bronze", "Auto Loader", "bronze"), ("03 silver", "profile, check", "silver"),
+                 ("04 gold", "model, score", "gold"), ("05 deliver", "export, grant", "mint")]],
+                "One job, six tasks, serverless compute.", w=150)
+
+
+def plan():
+    return flow([("Day 1 morning", "read the design,\ndraw it yourself", "peri"), ("Day 1 evening", "run it, read\neach notebook", "bronze"),
+                 ("Day 2 morning", "do the three\nchanges", "silver"), ("Day 2 evening", "say it aloud,\nanswer questions", "gold")],
+                "Two days, four sittings.", w=230)
+
+
+def page():
+    decisions = C.table(["Question to ask", "Choice here", "Why"], [
+        ["How often does data arrive?", "Daily files", "Batch is enough; streaming would add cost"],
+        ["What makes a record unique?", "ISIN; account + ISIN + date", "Keys decide deduplication and joins"],
+        ["Two sources disagree?", "Vendor A wins, B fills gaps", "A written rule beats a guess"],
+        ["What happens to bad rows?", "Set aside with a reason", "Someone can fix and resend them"],
+        ["Who reads it?", "Gold only", "Raw data stays private"],
+        ["How do we rerun safely?", "Bronze skips read files; silver and gold are rebuilt", "Same input, same result"],
+    ])
+    changes = C.table(["Change", "What you touch", "What it shows"], [
+        ["Add a rule: quantity must be above 0", "One line in config/feeds.json and one test row", "Metadata driven"],
+        ["Add an FX rate feed, report in one currency", "A feed entry, sample rows, one gold join", "You can extend a design"],
+        ["Keep rating history in dim_security (SCD2)", "Gold step", "Data modeling depth"],
+    ])
+    qa = [
+        ("Why three layers?", "Bronze lets us replay, silver is where trust is earned, gold is shaped for one use. Each layer has one job."),
+        ("Data lake, warehouse, data mart?", "A lake holds files of any shape. A warehouse holds modeled, governed tables. A mart is the slice for one domain; here, positions."),
+        ("What does metadata driven buy you?", "A new feed is configuration, not a new pipeline. Rules are reviewable by data owners. The cost: complex logic does not fit in config, so keep it in code."),
+        ("How do you profile new data?", "Row count, empty values and distinct values per column first. Then ranges, key uniqueness and joins that fail. Agree the rules with the owner."),
+        ("How do you measure quality?", "Completeness: key fields filled. Accuracy here means records that passed every rule, which is really validity: say so."),
+        ("Why managed tables, not external?", "Unity Catalog handles layout, optimisation and clean-up, and all access goes through it. Use external tables when another tool must own or read the files in place."),
+        ("An Excel or PDF arrives. Then what?", "Excel reads directly, one sheet at a time. A PDF is stored as bytes in bronze, parsed with an AI function, and checked before anyone trusts the values."),
+        ("How is it governed?", "Unity Catalog: one place for permissions and lineage. Consumers read gold only. Every feed has an owner."),
+        ("RDBMS or document database?", "Relational for related data with firm keys and transactions. Document for nested, changing shapes read as one object. Analytics goes to the lakehouse."),
+        ("Where would AI help?", "Drafting rules from a profile, explaining exceptions, writing tests. A person approves; AI never changes data by itself."),
+        ("How would you split this by domain?", "Securities, clients and positions each have an owner, their own schemas and a published gold table others join to."),
+        ("How would you mentor an analyst on it?", "Start with one feed: profile it, write two rules, add tests, review together. Then hand over the feed."),
+        ("What would you change for production?", "Alerts, history for dimensions, secrets, a CI pipeline, separate dev and prod, and a real exception workflow with status and owner."),
+    ]
+    formats = C.table(["At the drop point", "Read in Databricks with", "Watch out for"], [
+        ["CSV", "Built in. Auto Loader csv", "Headers, delimiters, quotes; load as text"],
+        ["JSON", "Built in. Auto Loader json", "Nested fields; flatten in silver"],
+        ["Excel (.xls, .xlsx)", "Built in from Runtime 17.1. Auto Loader excel", "One sheet per read; no password files; no schema evolution"],
+        ["Parquet", "Built in. Auto Loader parquet", "Carries its own types; watch for type changes"],
+        ["PDF", "Auto Loader binaryFile, then ai_parse_document", "Not a table until parsed; AI cost and region limits; check the output"],
+    ])
+    adls = """CREATE EXTERNAL VOLUME invest.landing.drop
+  LOCATION 'abfss://landing@<storage-account>.dfs.core.windows.net/invest';
+-- files are then read from /Volumes/invest/landing/drop/<feed>/"""
+    body = f"""{M.CSS}
+<p class="crumbs"><a href="/learn/">Learn</a> / Databricks end to end</p>
+<h1>Databricks end to end: design it, then code it</h1>
+<p class="lede">A small investment-data platform: sources, drop point, bronze, silver, gold, delivery. Metadata driven, Unity Catalog, made-up data.</p>
+{big_picture()}
+<p class="note">Tested: 25 table-driven tests on local Spark, and the job run on Databricks Free Edition for day 1, day 2 and a rerun.</p>
+
+<h2>1. Design</h2>
+<p>Ask before you draw.</p>
+{decisions}
+{unity()}
+{metadata()}
+
+<h2>2. Drop point and file formats</h2>
+{drop_point()}
+{formats}
+<p><strong>Managed table:</strong> Unity Catalog owns both the table and its files, so there is no path to manage. The raw files stay in ADLS Gen2, so bronze can always be reloaded.</p>
+{C.code(adls, "Point a volume at ADLS Gen2 (needs a storage credential first)")}
+<p class="note">The practice run used CSV files in a managed volume, because the Free Edition workspace used here runs on AWS. The ADLS Gen2 setup and the JSON, Excel, Parquet and PDF paths are design, not yet run.</p>
+
+<h2>3. Validate</h2>
+{checks()}
+<p>Day 1 files contain deliberate mistakes: a wrong ISIN, a negative price, an unknown account, a row sent twice. Day 2 sends corrections.</p>
+
+<h2>4. Model</h2>
+{golden()}
+{star()}
+<p>Yield and duration use textbook shortcuts. Market values stay in their own currency.</p>
+
+<h2>5. Code and run</h2>
+{job()}
+{C.code('''git clone %s
+cd investment-lakehouse
+databricks auth login --profile free
+databricks bundle deploy -p free
+databricks bundle run daily -p free                    # day 1
+databricks bundle run daily -p free --params day=2     # corrections''' % REPO, "Run it on your own Free Edition workspace")}
+<p>Then open <code>sql/analytics.sql</code> in the SQL warehouse, and look at the lineage tab of <code>invest.gold.fact_position</code> in Catalog Explorer.</p>
+
+<h2>6. Make it yours</h2>
+{changes}
+
+<h2>7. Interview in two days</h2>
+{plan()}
+<h3>Tell it in one minute</h3>
+<p>"Investment data came from several sources that did not always agree. I designed a medallion platform in Databricks with Unity Catalog. Ingestion is driven by metadata, so a new feed is a configuration entry. Bad records are set aside with a reason, two vendors are merged into one golden copy, and a star schema serves positions. Quality is scored on every run."</p>
+<p class="note">Say it is a practice project. Interviewers ask follow-ups, and what you built and understand holds up.</p>
+<h3>Questions to practise</h3>
+{C.faq(qa)}
+"""
+    desc = "Design and build a metadata-driven medallion platform on Databricks Free Edition with Unity Catalog, in pictures, with interview practice."
+    return wb.page("Databricks end to end: design it, then code it", desc, URL, body)
+
+
+if __name__ == "__main__":
+    out = ROOT / "learn" / "databricks-end-to-end"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text(page())
+    print("guide ->", out)
