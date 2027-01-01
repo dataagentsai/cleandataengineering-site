@@ -34,20 +34,70 @@ def flow(items, cap, w=160, h=84, gap=34):
 
 
 def big_picture():
-    items = [("Sources", "vendors, accounts,\ncustodian", "grey"), ("Drop point", "ADLS Gen2\nfiles", "white"), ("Bronze", "as received", "bronze"),
-             ("Silver", "checked,\nbad rows aside", "silver"), ("Gold", "golden copy,\nstar schema", "gold"), ("Delivery", "SQL, files,\nAPI", "mint")]
-    w, gap, top = 140, 58, 132
-    b = box(30, 10, 280, 72, "Postgres: metadata store", "sources, datasets, run and schema log", "lilac")
-    for i, (t, sub, f) in enumerate(items):
-        x = 10 + i * (w + gap)
-        b += box(x, top, w, 84, t, sub, f)
-        if i < len(items) - 1:
-            b += arrow(x + w + 2, top + 42, x + w + gap - 4, top + 42)
-    middle = 10 + w + gap / 2  # the step the metadata drives
-    b += arrow(middle, 84, middle, top + 34, "") + text(middle + 12, 108, "tells the ingestors what to pull", 14, "start")
-    b += text(middle, top + 62, "ingest", 13)
-    return fig(svg(10 + len(items) * (w + gap) - gap + 10, top + 96, b, "Sources to delivery, with a Postgres metadata store driving ingestion"),
-               "The whole platform on one line. Postgres drives ingestion (design); Unity Catalog governs the data from the drop point on.")
+    """The whole platform top to bottom: sources, folders, formats, transformations and what Unity Catalog holds."""
+    out = []
+
+    def panel(y, h, fill, dashed=False, x=190, w=640):
+        dash = ' stroke-dasharray="7 5"' if dashed else ""
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{FILL[fill]}" stroke="#1F1F1F" stroke-width="1.4"{dash}/>')
+
+    def label(y, title, sub=""):
+        out.append(text(22, y, title, 20, "start", "#1F1F1F") + (text(22, y + 20, sub, 14, "start") if sub else ""))
+
+    def step(y, lines):
+        out.append(arrow(510, y, 510, y + 20))
+        panel(y + 22, 14 + 20 * len(lines), "white", True)
+        for i, line in enumerate(lines):
+            out.append(text(510, y + 43 + i * 20, line, 16, fill="#1F1F1F"))
+        out.append(arrow(510, y + 38 + 20 * len(lines), 510, y + 62 + 20 * len(lines)))
+
+    # the Unity Catalog boundary, drawn first so everything inside sits on top of it
+    out.append('<rect x="8" y="176" width="1044" height="864" rx="18" fill="#F1F4FB" fill-opacity="0.45" stroke="#3B4FA0" stroke-width="2.6"/>')
+    out.append(text(1036, 202, "Unity Catalog: invest", 19, "end", "#3B4FA0"))
+
+    label(34, "Sources", "outside")
+    for i, (name, kind) in enumerate([("Bloomberg", "file, CSV"), ("Refinitiv", "API, JSON"), ("Account master", "database"),
+                                      ("ICE", "file, CSV"), ("Custodians", "file, CSV")]):
+        out.append(box(190 + i * 130, 10, 120, 58, name, kind, "grey"))
+    step(70, ["Ingestors: copy, call or query, then write a file.", "No values are changed."])
+    out.append(box(850, 82, 200, 72, "Postgres", "metadata store:\nwhat to pull, run log", "lilac"))
+    out.append(arrow(848, 118, 834, 118))
+
+    out.append(arrow(510, 172, 510, 188))
+    label(226, "Drop point", "volume (files)")
+    panel(190, 176, "white", w=640)
+    out.append(text(206, 214, "ADLS Gen2:  landing/invest/<source>/<dataset>/<yyyy>/<mm>/<dd>/", 15, "start", "#1F1F1F"))
+    for i, (path, name) in enumerate([("bloomberg/securities/2026/03/02/", "securities.csv"), ("refinitiv/securities/2026/03/02/", "securities.json"),
+                                      ("account_master/accounts/2026/03/02/", "accounts.parquet"), ("ice/prices/2026/03/02/", "prices.csv"),
+                                      ("custodian/positions/2026/03/02/", "positions.csv")]):
+        y = 242 + i * 24
+        out.append(text(222, y, path, 15, "start") + text(590, y, name, 15, "start", "#1F1F1F"))
+    out.append(text(850, 286, "Also possible:", 14, "start") + text(850, 306, "Excel, PDF", 14, "start"))
+
+    def tables(y, title, sub, items, fill):
+        label(y + 26, title, sub)
+        w = (640 - 10 * (len(items) - 1)) / len(items)
+        for i, (t, s) in enumerate(items):
+            out.append(box(190 + i * (w + 10), y, w, 60, t, s, fill))
+
+    five = ["vendor_a", "vendor_b", "accounts", "prices", "positions"]
+    step(368, ["Databricks job (Auto Loader): new files only, all columns as text,", "add file name and load time."])
+    tables(470, "Bronze", "Delta tables", [(t, "raw") for t in five], "bronze")
+    step(532, ["Remove duplicates, keep the newest per key, apply rules,", "send bad rows to silver.exceptions with the reason."])
+    tables(634, "Silver", "Delta tables", [(t, "clean") for t in five] + [("exceptions", "rejected")], "silver")
+    step(696, ["Merge the two vendors into a golden copy. Join positions to price,", "account and security. Calculate value, yield and duration."])
+    tables(798, "Gold", "Delta tables", [("dim_security", "golden copy"), ("dim_account", "accounts"), ("fact_position", "star schema"),
+                                         ("dq_scorecard", "quality")], "gold")
+    step(860, ["SQL warehouse: join, total by fund and sector,", "count open exceptions."])
+    tables(962, "Reporting", "materialized views", [("mv_fund_value", "per fund"), ("mv_sector_exposure", "per sector"),
+                                                    ("mv_open_exceptions", "review")], "mint")
+    label(1096, "Power BI", "outside")
+    out.append(arrow(510, 1024, 510, 1070))
+    out.append(box(190, 1072, 640, 58, "Power BI Desktop", "reads the views through the SQL warehouse", "sky"))
+
+    return fig(svg(1060, 1140, "".join(out), "Sources, drop point folders and formats, each transformation, and which layers Unity Catalog holds"),
+               "Everything inside the blue line is governed by Unity Catalog. Solid boxes are data, dashed boxes are what happens to it. "
+               "Ingestors, Postgres, the ADLS Gen2 folders and non-CSV formats are design; the practice run used generated CSV files in a managed volume.")
 
 
 def ingestion():
