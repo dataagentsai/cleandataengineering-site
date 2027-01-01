@@ -34,10 +34,20 @@ def flow(items, cap, w=160, h=84, gap=34):
 
 
 def big_picture():
-    return flow([("Sources", "vendors, accounts,\ncustodian", "grey"), ("Drop point", "ADLS Gen2\nfiles", "white"),
-                 ("Bronze", "as received", "bronze"), ("Silver", "checked,\nbad rows aside", "silver"),
-                 ("Gold", "golden copy,\nstar schema", "gold"), ("Delivery", "SQL, files,\nAPI", "mint")],
-                "The whole platform on one line. Unity Catalog governs every box.", w=150)
+    items = [("Sources", "vendors, accounts,\ncustodian", "grey"), ("Drop point", "ADLS Gen2\nfiles", "white"), ("Bronze", "as received", "bronze"),
+             ("Silver", "checked,\nbad rows aside", "silver"), ("Gold", "golden copy,\nstar schema", "gold"), ("Delivery", "SQL, files,\nAPI", "mint")]
+    w, gap, top = 140, 58, 132
+    b = box(30, 10, 280, 72, "Postgres: metadata store", "sources, datasets, run and schema log", "lilac")
+    for i, (t, sub, f) in enumerate(items):
+        x = 10 + i * (w + gap)
+        b += box(x, top, w, 84, t, sub, f)
+        if i < len(items) - 1:
+            b += arrow(x + w + 2, top + 42, x + w + gap - 4, top + 42)
+    middle = 10 + w + gap / 2  # the step the metadata drives
+    b += arrow(middle, 84, middle, top + 34, "") + text(middle + 12, 108, "tells the ingestors what to pull", 14, "start")
+    b += text(middle, top + 62, "ingest", 13)
+    return fig(svg(10 + len(items) * (w + gap) - gap + 10, top + 96, b, "Sources to delivery, with a Postgres metadata store driving ingestion"),
+               "The whole platform on one line. Postgres drives ingestion (design); Unity Catalog governs the data from the drop point on.")
 
 
 def ingestion():
