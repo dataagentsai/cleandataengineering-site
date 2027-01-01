@@ -60,6 +60,20 @@ def ingestion():
                "Sources differ, the landing rule does not: every ingestor writes a file to the drop point.")
 
 
+def metadata_ingestion():
+    b = box(330, 10, 380, 86, "Postgres: metadata", "ingest.source: who and how\ningest.dataset: what to pull", "lilac")
+    for i, (t, sub) in enumerate([("API ingestor", "sources of type api"), ("Database ingestor", "sources of type database"),
+                                  ("File ingestor", "sources of type file")]):
+        x = 40 + i * 350
+        b += arrow(520, 98, x + 130, 150) + box(x, 152, 260, 70, t, sub, "white") + arrow(x + 130, 224, 520, 282)
+    b += text(770, 60, "read at the start of each run", 14, "start")
+    b += box(330, 284, 380, 70, "ADLS Gen2 drop point", "source / dataset / yyyy / mm / dd", "grey")
+    b += arrow(520, 356, 520, 398, "then record") + box(200, 400, 310, 76, "Postgres: run_log", "status, rows, file, error", "lilac")
+    b += box(530, 400, 310, 76, "Postgres: schema_log", "columns seen, what changed", "lilac")
+    return fig(svg(1060, 486, b, "Metadata in Postgres drives the API, database and file ingestors"),
+               "Metadata driven ingestion: a new source or dataset is a new row, not a new pipeline.")
+
+
 def folders():
     def node(x, y, w, label, f="white"):
         return (f'<rect x="{x}" y="{y}" width="{w}" height="30" rx="8" fill="{FILL[f]}" stroke="#1F1F1F" stroke-width="1.3"/>'
@@ -196,6 +210,70 @@ def page():
     adls = """CREATE EXTERNAL VOLUME invest.landing.drop
   LOCATION 'abfss://landing@<storage-account>.dfs.core.windows.net/invest';
 -- files are then read from /Volumes/invest/landing/drop/<feed>/"""
+    source_rows = C.table(["source", "type", "connects to", "secret_name", "enabled"], [
+        ["bloomberg", "file", "SFTP server", "sftp-bloomberg", "yes"],
+        ["refinitiv", "api", "REST base URL", "api-refinitiv", "yes"],
+        ["ice", "file", "SFTP server", "sftp-ice", "yes"],
+        ["account_master", "database", "database server", "db-account-master", "yes"],
+        ["custodian", "file", "SFTP server", "sftp-custodian", "yes"],
+    ])
+    dataset_rows = C.table(["source", "dataset", "format", "pulls", "schedule"], [
+        ["bloomberg", "securities", "csv", "a folder", "daily"],
+        ["refinitiv", "securities", "json", "an endpoint", "daily"],
+        ["ice", "prices", "csv", "a folder", "daily"],
+        ["account_master", "accounts", "parquet", "a table, new rows only", "daily"],
+        ["custodian", "positions", "csv", "a folder", "daily"],
+    ])
+    log_rules = C.table(["What happens", "Run log", "Schema log", "What we do"], [
+        ["File lands as expected", "succeeded, with row count", "no new row", "Carry on"],
+        ["A column is added", "succeeded", "lists it as added", "Load it, tell the owner"],
+        ["A column is removed or changes type", "failed, with the reason", "lists it", "Stop that dataset, ask the source"],
+        ["Source cannot be reached", "failed, with the error", "no new row", "Retry, then alert"],
+    ])
+    ddl = """CREATE TABLE ingest.source (          -- who sends data, and how to reach them
+    source      text    PRIMARY KEY,   -- bloomberg
+    type        text    NOT NULL CHECK (type IN ('api', 'database', 'file')),
+    connection  text    NOT NULL,      -- host or base URL
+    secret_name text    NOT NULL,      -- name in the secret store, never the password
+    enabled     boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE ingest.dataset (         -- what each source sends
+    source    text NOT NULL REFERENCES ingest.source,
+    dataset   text NOT NULL,           -- securities
+    format    text NOT NULL,           -- csv, json, parquet, xlsx, pdf
+    object    text NOT NULL,           -- folder, endpoint or table to pull
+    schedule  text NOT NULL,
+    watermark text,                    -- last value loaded (database and API)
+    PRIMARY KEY (source, dataset)
+);"""
+    logs = """CREATE TABLE ingest.run_log (         -- one row per dataset per run
+    run_id      bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source      text        NOT NULL,
+    dataset     text        NOT NULL,
+    started_at  timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz,
+    status      text        NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+    rows        bigint,
+    file_path   text,                 -- what was written to the drop point
+    error       text,
+    FOREIGN KEY (source, dataset) REFERENCES ingest.dataset
+);
+
+CREATE TABLE ingest.schema_log (      -- a new row only when the columns change
+    run_id    bigint      NOT NULL REFERENCES ingest.run_log,
+    columns   jsonb       NOT NULL,   -- [{"name": "isin", "type": "string"}, ...]
+    added     text[]      NOT NULL DEFAULT '{}',
+    removed   text[]      NOT NULL DEFAULT '{}',
+    retyped   text[]      NOT NULL DEFAULT '{}',
+    seen_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (run_id)
+);"""
+    read = """SELECT s.source, s.type, s.connection, s.secret_name,
+       d.dataset, d.format, d.object, d.watermark
+FROM ingest.source s
+JOIN ingest.dataset d USING (source)
+WHERE s.enabled AND s.type = 'api';   -- each ingestor asks for its own type"""
     body = f"""{M.CSS}
 <p class="crumbs"><a href="/learn/">Learn</a> / Databricks end to end</p>
 <h1>Databricks end to end: design it, then code it</h1>
@@ -211,6 +289,18 @@ def page():
 
 <h2>2. Sources, ingestion and drop point</h2>
 {ingestion()}
+<h3>Metadata driven ingestion</h3>
+{metadata_ingestion()}
+<p><strong>Sources</strong></p>
+{source_rows}
+<p><strong>Datasets</strong>, one or more per source</p>
+{dataset_rows}
+{C.code(ddl, "The metadata tables in Postgres")}
+{C.code(read, "What an ingestor reads at the start of a run")}
+<h3>Run log and schema log</h3>
+{C.code(logs, "What the ingestors write back")}
+{log_rules}
+<p>Each ingestor reads its enabled datasets, pulls the data, writes the file to the folder built from the row, and records the run. Passwords stay in a secret store; the row only names the secret.</p>
 <p class="note">Vendor and system names show the kinds of source. Nothing here connects to them and all data is made up. How each one really delivers depends on the contract.</p>
 {folders()}
 {C.code("""landing/invest/                      root
@@ -229,7 +319,7 @@ landing/invest/custodian/positions/2026/03/02/positions_2026-03-02.csv""", "Fold
 {formats}
 <p><strong>Managed table:</strong> Unity Catalog owns both the table and its files, so there is no path to manage. The raw files stay in ADLS Gen2, so bronze can always be reloaded.</p>
 {C.code(adls, "Point a volume at ADLS Gen2 (needs a storage credential first)")}
-<p class="note">The practice run used CSV files in a managed volume, because the Free Edition workspace used here runs on AWS. The code uses a flatter folder per feed and a sample generator in place of the ingestors. The ingestors, this folder structure, the ADLS Gen2 setup and the JSON, Excel, Parquet and PDF paths are design, not yet run.</p>
+<p class="note">The practice run used CSV files in a managed volume, because the Free Edition workspace used here runs on AWS. The code uses a flatter folder per feed and a sample generator in place of the ingestors. The Postgres metadata tables, the ingestors, this folder structure, the ADLS Gen2 setup and the JSON, Excel, Parquet and PDF paths are design, not yet run.</p>
 
 <h2>3. Validate</h2>
 {checks()}
