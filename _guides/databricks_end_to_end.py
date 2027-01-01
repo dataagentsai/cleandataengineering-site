@@ -445,6 +445,7 @@ REFRESH MATERIALIZED VIEW invest.gold.mv_fund_value;"""
 <p class="crumbs"><a href="/learn/">Learn</a> / Databricks end to end</p>
 <h1>Databricks end to end: design it, then code it</h1>
 <p class="lede">A small investment-data platform: sources, drop point, bronze, silver, gold, delivery. Metadata driven, Unity Catalog, made-up data.</p>
+<p><a href="/learn/databricks-end-to-end/code/"><strong>Read the code, start to finish →</strong></a></p>
 {big_picture()}
 <p class="note">Tested: 25 table-driven tests on local Spark, and the job run on Databricks Free Edition for day 1, day 2 and a rerun.</p>
 
