@@ -191,6 +191,8 @@ SECTIONS = [
             ("Hop 2: bronze to silver", "/learn/data-platform-architecture/bronze-to-silver/"),
             ("Hop 3: silver to gold", "/learn/data-platform-architecture/gold/"),
             ("The metadata store", "/learn/data-platform-architecture/metadata-store/"),
+            ("Databricks end to end: design it", "/learn/databricks-end-to-end/"),
+            ("Databricks end to end: the code", "/learn/databricks-end-to-end/code/"),
             ("Declarative pipelines: open source vs Lakeflow", "/learn/spark-declarative-pipelines/"),
             ("Lakeflow Connect", "/learn/databricks-interview/lakeflow-connect/"),
             ("What declarative means + semantic example", "/learn/databricks-interview/declarative-and-semantic/"),
