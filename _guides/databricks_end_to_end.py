@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import components as C  # noqa: E402
 import medallion as M  # noqa: E402  (page CSS)
-from diagrams import arrow, box, svg, text  # noqa: E402
+from diagrams import FILL, arrow, box, svg, text  # noqa: E402
 
 wb, E, ROOT = M.wb, M.E, M.ROOT
 URL = f"{wb.SITE}/learn/databricks-end-to-end/"
@@ -38,6 +38,51 @@ def big_picture():
                  ("Bronze", "as received", "bronze"), ("Silver", "checked,\nbad rows aside", "silver"),
                  ("Gold", "golden copy,\nstar schema", "gold"), ("Delivery", "SQL, files,\nAPI", "mint")],
                 "The whole platform on one line. Unity Catalog governs every box.", w=150)
+
+
+def ingestion():
+    b = text(130, 22, "Sources", 18, fill="#1F1F1F") + text(500, 22, "Ingestion", 18, fill="#1F1F1F") + text(880, 22, "Drop point", 18, fill="#1F1F1F")
+    groups = [("API", 34, [("Refinitiv", "securities, ratings")], "Call the API,\nsave JSON", "peri"),
+              ("Database", 142, [("Account master", "products, accounts")], "Query new rows,\nsave Parquet", "mint"),
+              ("File", 250, [("Bloomberg", "securities"), ("ICE", "prices"), ("Custodians, brokers", "positions")],
+               "Copy from SFTP,\nfile unchanged", "butter")]
+    for kind, y, sources, how, f in groups:
+        h = 82 if len(sources) == 1 else 232
+        b += f'<rect x="8" y="{y}" width="250" height="{h + 12}" rx="14" fill="none" stroke="#1F1F1F" stroke-dasharray="6 5"/>'
+        b += text(22, y + 18, kind, 13, "start")
+        for i, (name, what) in enumerate(sources):
+            b += box(48, y + 28 + i * 70, 200, 56, name, what, f)
+        mid = y + (h + 12) / 2
+        b += arrow(262, mid, 388, mid) + box(390, mid - 42, 220, 84, kind + " ingestor", how, "white")
+        b += arrow(612, mid, 768, mid, "writes")
+    b += box(770, 34, 260, 460, "ADLS Gen2", "files only,\nwritten once", "grey")
+    return fig(svg(1040, 504, b, "API, database and file sources, each with an ingestor that writes files to the drop point"),
+               "Sources differ, the landing rule does not: every ingestor writes a file to the drop point.")
+
+
+def folders():
+    def node(x, y, w, label, f="white"):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="30" rx="8" fill="{FILL[f]}" stroke="#1F1F1F" stroke-width="1.3"/>'
+                + text(x + 12, y + 20, label, 14, "start", "#1F1F1F"))
+
+    def link(px, py, x, y):
+        return f'<path d="M{px},{py} V{y} H{x}" fill="none" stroke="#1F1F1F" stroke-width="1.2"/>'
+
+    tree = [("bloomberg/", "securities/", "securities_2026-03-02.csv"),
+            ("refinitiv/", "securities/", "securities_2026-03-02.json"),
+            ("ice/", "prices/", "prices_2026-03-02.csv"),
+            ("account_master/", "accounts/", "accounts_2026-03-02.parquet"),
+            ("custodian/", "positions/", "positions_2026-03-02.csv")]
+    b = node(10, 10, 300, "landing/invest/   (root)", "lilac")
+    for i, (source, dataset, name) in enumerate(tree):
+        y = 56 + i * 44
+        b += link(30, 40, 60, y + 15) + node(60, y, 160, source, "butter")
+        b += arrow(222, y + 15, 258, y + 15) + node(260, y, 160, dataset, "peri")
+        b += arrow(422, y + 15, 458, y + 15) + node(460, y, 170, "2026/03/02/", "mint")
+        b += arrow(632, y + 15, 668, y + 15) + node(670, y, 300, name)
+    b += text(140, 292, "source", 13) + text(340, 292, "dataset", 13) + text(545, 292, "arrival date", 13) + text(820, 292, "file", 13)
+    return fig(svg(1000, 304, b, "Drop point folder structure: root, source, dataset, date, file"),
+               "Folder structure: root, then source, dataset and date. Anyone can see who sent what, and when.")
 
 
 def drop_point():
@@ -164,12 +209,27 @@ def page():
 {unity()}
 {metadata()}
 
-<h2>2. Drop point and file formats</h2>
+<h2>2. Sources, ingestion and drop point</h2>
+{ingestion()}
+<p class="note">Vendor and system names show the kinds of source. Nothing here connects to them and all data is made up. How each one really delivers depends on the contract.</p>
+{folders()}
+{C.code("""landing/invest/                      root
+  <source>/                          who sent it
+    <dataset>/                       what it is
+      <yyyy>/<mm>/<dd>/              when it arrived
+        <dataset>_<yyyy-mm-dd>.<ext>
+
+landing/invest/bloomberg/securities/2026/03/02/securities_2026-03-02.csv
+landing/invest/refinitiv/securities/2026/03/02/securities_2026-03-02.json
+landing/invest/ice/prices/2026/03/02/prices_2026-03-02.csv
+landing/invest/account_master/accounts/2026/03/02/accounts_2026-03-02.parquet
+landing/invest/custodian/positions/2026/03/02/positions_2026-03-02.csv""", "Folder structure at the drop point")}
+<h3>File formats</h3>
 {drop_point()}
 {formats}
 <p><strong>Managed table:</strong> Unity Catalog owns both the table and its files, so there is no path to manage. The raw files stay in ADLS Gen2, so bronze can always be reloaded.</p>
 {C.code(adls, "Point a volume at ADLS Gen2 (needs a storage credential first)")}
-<p class="note">The practice run used CSV files in a managed volume, because the Free Edition workspace used here runs on AWS. The ADLS Gen2 setup and the JSON, Excel, Parquet and PDF paths are design, not yet run.</p>
+<p class="note">The practice run used CSV files in a managed volume, because the Free Edition workspace used here runs on AWS. The code uses a flatter folder per feed and a sample generator in place of the ingestors. The ingestors, this folder structure, the ADLS Gen2 setup and the JSON, Excel, Parquet and PDF paths are design, not yet run.</p>
 
 <h2>3. Validate</h2>
 {checks()}
