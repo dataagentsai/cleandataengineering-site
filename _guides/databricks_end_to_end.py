@@ -99,6 +99,81 @@ def folders():
                "Folder structure: root, then source, dataset and date. Anyone can see who sent what, and when.")
 
 
+def pipeline_map():
+    """Stages as rows, sources as columns, and what happens to each one in between."""
+    left, w, gap = 170, 190, 12
+    out, y = [], 6
+
+    def x(col):
+        return left + col * (w + gap)
+
+    def span(cols):
+        return cols * w + (cols - 1) * gap
+
+    def stage(name, items):
+        nonlocal y
+        out.append(text(10, y + 34, name, 19, "start", "#1F1F1F"))
+        for col, cols, title, sub, fill in items:
+            out.append(box(x(col), y, span(cols), 58, title, sub, fill))
+        y += 58
+
+    def transform(name, runner, items):
+        nonlocal y
+        h = 30 + 19 * max(len(lines) for _, _, lines in items)
+        out.append(text(10, y + h / 2 + 14, name, 15, "start", "#1F1F1F") + text(10, y + h / 2 + 32, runner, 13, "start"))
+        for col, cols, lines in items:
+            mid = x(col) + span(cols) / 2
+            out.append(arrow(mid, y + 2, mid, y + 24))
+            out.append(f'<rect x="{x(col)}" y="{y + 27}" width="{span(cols)}" height="{h - 14}" rx="8" fill="#FFFFFF" '
+                       'stroke="#1F1F1F" stroke-width="1" stroke-dasharray="6 4"/>')
+            for i, line in enumerate(lines):
+                out.append(text(mid, y + 45 + i * 19, line, 15, fill="#1F1F1F"))
+            out.append(arrow(mid, y + h + 14, mid, y + h + 34))
+        y += h + 37
+
+    def each(texts):
+        return [(i, 1, t) for i, t in enumerate(texts)]
+
+    tables = ["vendor_a", "vendor_b", "accounts", "prices", "positions"]
+    stage("Source", [(0, 1, "Bloomberg", "file", "grey"), (1, 1, "Refinitiv", "API", "grey"), (2, 1, "Account master", "database", "grey"),
+                     (3, 1, "ICE", "file", "grey"), (4, 1, "Custodians", "file", "grey")])
+    transform("SourceToDropPoint", "ingestors", each([["copy file", "unchanged"], ["call the API", "save the answer"], ["query new rows", "write a file"],
+                                                    ["copy file", "unchanged"], ["copy file", "unchanged"]]))
+    stage("Drop point", each_files())
+    transform("DropPointToBronze", "Databricks job", [(0, 5, ["Auto Loader picks up new files only",
+              "every column kept as text, nothing cleaned or filtered", "adds _file (where it came from) and _loaded_at (when)"])])
+    stage("Bronze", [(i, 1, t, "as received", "bronze") for i, t in enumerate(tables)])
+    transform("BronzeToSilver", "Databricks job", each([
+        ["remove duplicates", "newest per ISIN", "name, class, currency", "ISIN check digit", "bond dates in order"],
+        ["remove duplicates", "newest per ISIN", "name, class, currency", "ISIN check digit"],
+        ["remove duplicates", "newest per account", "account id present"],
+        ["remove duplicates", "newest per ISIN + date", "price above zero", "ISIN check digit"],
+        ["remove duplicates", "one per account,", "ISIN and date", "quantity is a number", "ISIN check digit"]]))
+    stage("Silver", [(i, 1, t, "clean rows", "silver") for i, t in enumerate(tables)])
+    out.append(box(left, y + 8, span(5), 34, "failed rows go to silver.exceptions with the reason", "", "rose"))
+    y += 46
+    transform("SilverToGold", "Databricks job", [
+        (0, 2, ["merge by ISIN", "vendor_a wins, vendor_b fills gaps", "result: one golden record"]),
+        (2, 1, ["keep id,", "name, product"]),
+        (3, 2, ["join position to price, account, security", "market value, yield, duration", "unmatched rows go to exceptions"])])
+    stage("Gold", [(0, 2, "dim_security", "golden copy", "gold"), (2, 1, "dim_account", "dimension", "gold"), (3, 2, "fact_position", "account, security, day", "gold")])
+    transform("GoldToViews", "SQL warehouse", [(0, 5, ["join the fact to both dimensions, then add up market value by fund, currency and day, and by sector",
+              "count open exceptions by feed and rule", "refresh after each load"])])
+    stage("Materialized views", [(0, 2, "mv_fund_value", "per fund and day", "mint"), (2, 1, "mv_sector_exposure", "per sector", "mint"),
+                                 (3, 2, "mv_open_exceptions", "from silver.exceptions", "mint")])
+    transform("ViewsToReport", "Power BI Desktop", [(0, 5, ["connect to the SQL warehouse, import the three views, build the visuals"])])
+    stage("Power BI", [(0, 5, "Report", "fund value, sector mix, open exceptions", "sky")])
+    width = left + span(5) + 10
+    return fig(svg(width, y + 6, "".join(out), "Each stage from source to Power BI, with the transformation applied between them"),
+               "Read top to bottom. Solid boxes are data, dashed boxes are what happens to it. The first step is design only "
+               "(the practice run used generated CSV files), and the Power BI report is yours to build.")
+
+
+def each_files():
+    files = [("securities", ".csv"), ("securities", ".json"), ("accounts", ".parquet"), ("prices", ".csv"), ("positions", ".csv")]
+    return [(i, 1, name, ext + " file", "white") for i, (name, ext) in enumerate(files)]
+
+
 def drop_point():
     b = box(10, 20, 250, 250, "", "", "grey") + text(135, 44, "ADLS Gen2 container: landing", 15, fill="#1F1F1F")
     for i, f in enumerate(["CSV", "JSON", "Excel (xls, xlsx)", "Parquet", "PDF"]):
@@ -274,12 +349,61 @@ CREATE TABLE ingest.schema_log (      -- a new row only when the columns change
 FROM ingest.source s
 JOIN ingest.dataset d USING (source)
 WHERE s.enabled AND s.type = 'api';   -- each ingestor asks for its own type"""
+    steps = C.table(["Step", "Run by", "What we do", "What we do not do"], [
+        ["Source to drop point", "Ingestors (API, database, file)", "Read metadata in Postgres, pull, write a file to source/dataset/date, log the run", "Change any value"],
+        ["Drop point to bronze", "Databricks job, Auto Loader", "Load only new files, keep every column as text, add file name and load time", "Clean or filter"],
+        ["Bronze to silver", "Same job", "Profile, remove duplicates, keep the newest version per key, apply rules, set bad rows aside", "Join sources"],
+        ["Silver to gold", "Same job", "Merge the two vendors, build dimensions and the fact, calculate value, yield and duration, score quality", "Accept a position with no security, account or price"],
+        ["Gold to materialized views", "SQL warehouse", "Pre-calculate the totals reports ask for, then refresh after each load", "Add new business rules"],
+        ["Views to Power BI", "Power BI Desktop", "Charts and tables for people", "Recalculate what gold already did"],
+    ])
+    per_source = C.table(["Table", "Silver checks", "Goes into gold as"], [
+        ["vendor_a (Bloomberg)", "Name, asset class, currency, ISIN check digit, bond dates", "dim_security; wins on conflict"],
+        ["vendor_b (Refinitiv)", "Name, asset class, currency, ISIN check digit", "dim_security; fills gaps"],
+        ["accounts (Account master)", "Account id present", "dim_account"],
+        ["prices (ICE)", "Price above zero, ISIN check digit", "price in fact_position"],
+        ["positions (Custodians)", "Quantity is a number, ISIN check digit, no duplicate", "rows of fact_position"],
+    ])
+    trace = C.table(["Stage", "One bond, Northwind 3% 2029, account ACC2, 3 March"], [
+        ["Drop point", "quantity 20000 in the positions file; price 101.00 in the prices file"],
+        ["Bronze", "The same values as text, plus file name and load time"],
+        ["Silver", "Both rows pass. On 2 March the price was -101.00, so it went to exceptions"],
+        ["Gold", "market value 20,200 EUR, yield 2.653%, modified duration 2.837; rating A- filled from vendor B"],
+        ["Materialized view", "Income fund, EUR, 20,200"],
+    ])
+    mv = """CREATE OR REPLACE MATERIALIZED VIEW invest.gold.mv_fund_value AS
+SELECT CAST(f.as_of_date AS DATE) AS as_of_date, a.account_name, a.product, s.currency,
+       SUM(f.market_value) AS market_value, COUNT(*) AS holdings
+FROM invest.gold.fact_position f
+JOIN invest.gold.dim_account a USING (account_id)
+JOIN invest.gold.dim_security s USING (isin)
+GROUP BY ALL;
+
+-- after each load
+REFRESH MATERIALIZED VIEW invest.gold.mv_fund_value;"""
     body = f"""{M.CSS}
 <p class="crumbs"><a href="/learn/">Learn</a> / Databricks end to end</p>
 <h1>Databricks end to end: design it, then code it</h1>
 <p class="lede">A small investment-data platform: sources, drop point, bronze, silver, gold, delivery. Metadata driven, Unity Catalog, made-up data.</p>
 {big_picture()}
 <p class="note">Tested: 25 table-driven tests on local Spark, and the job run on Databricks Free Edition for day 1, day 2 and a rerun.</p>
+
+<h2>The pipeline, table by table</h2>
+{pipeline_map()}
+<h3>What each step does</h3>
+{steps}
+<h3>What happens to each source</h3>
+{per_source}
+<h3>Follow one row</h3>
+{trace}
+<h3>Materialized views, then Power BI</h3>
+{C.code(mv, "One of the three views. All are in sql/materialized_views.sql")}
+<ol>
+<li>Install Power BI Desktop (it runs on Windows only).</li>
+<li>Get data, then the Databricks connector. Enter the server hostname and HTTP path from your SQL warehouse's connection details, and sign in.</li>
+<li>Pick catalog <code>invest</code>, schema <code>gold</code>, and the three views. Import is enough for daily data.</li>
+<li>Build three visuals: fund value by date (one per currency), sector mix for the latest day, and a table of open exceptions.</li>
+</ol>
 
 <h2>1. Design</h2>
 <p>Ask before you draw.</p>
