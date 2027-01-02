@@ -263,16 +263,17 @@ CREATE TABLE ingest.dataset (
     format    text NOT NULL,
     object    text NOT NULL,           -- folder, endpoint or table to pull
     watermark text NOT NULL DEFAULT &#x27;1900-01-01&#x27;,
+    load_group text NOT NULL,          -- which schedule pulls it: reference, prices, positions
     PRIMARY KEY (source, dataset)
 );</pre><p class="cap">Who sends data, and what they send</p>
 <pre class="code">-- What should be loaded now?
-CREATE FUNCTION ingest.datasets_to_load()
+CREATE FUNCTION ingest.datasets_to_load(p_group text DEFAULT &#x27;all&#x27;)
 RETURNS TABLE (source text, dataset text, type text, format text, connection text,
                secret_name text, object text, watermark text)
 LANGUAGE sql AS $$
     SELECT s.source, d.dataset, s.type, d.format, s.connection, s.secret_name, d.object, d.watermark
     FROM ingest.source s JOIN ingest.dataset d USING (source)
-    WHERE s.enabled
+    WHERE s.enabled AND p_group IN (&#x27;all&#x27;, d.load_group)
     ORDER BY 1, 2
 $$;
 
@@ -298,8 +299,61 @@ RETURNS text LANGUAGE sql AS $$
 $$;</pre><p class="cap">The three functions Data Factory calls</p>
 
 <h2>2. Ingestion (Azure Data Factory)</h2>
-<figure class="diagram"><svg viewBox="0 0 1040 480" role="img" aria-label="pl_ingest calls pl_ingest_one for each dataset, then starts the Databricks job."><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F1F1F"/></marker></defs><rect x="30" y="8" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="43.0" text-anchor="middle" font-size="19" fill="#1F1F1F">lkp_datasets (Lookup)</text><text x="390" y="43" text-anchor="start" font-size="17" fill="#1F1F1F">SELECT * FROM ingest.datasets_to_load()</text><line x1="195" y1="68" x2="195" y2="86" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="88" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="123.0" text-anchor="middle" font-size="19" fill="#1F1F1F">fe_dataset (ForEach)</text><text x="390" y="123" text-anchor="start" font-size="17" fill="#1F1F1F">runs pl_ingest_one once per row, with parameters item and run_date</text><line x1="195" y1="148" x2="195" y2="166" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="168" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="203.0" text-anchor="middle" font-size="19" fill="#1F1F1F">scr_start_run (Script)</text><text x="390" y="203" text-anchor="start" font-size="17" fill="#1F1F1F">ingest.start_run(source, dataset) returns run_id</text><line x1="195" y1="228" x2="195" y2="246" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="248" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="283.0" text-anchor="middle" font-size="19" fill="#1F1F1F">sw_type (Switch on item.type)</text><text x="390" y="283" text-anchor="start" font-size="17" fill="#1F1F1F">file: binary copy · api: REST to JSON · database: query to Parquet</text><line x1="195" y1="308" x2="195" y2="326" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="328" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="363.0" text-anchor="middle" font-size="19" fill="#1F1F1F">scr_succeeded / scr_failed</text><text x="390" y="363" text-anchor="start" font-size="17" fill="#1F1F1F">ingest.finish_run(...); the watermark moves only on success</text><line x1="195" y1="388" x2="195" y2="406" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="408" width="330" height="58" rx="14" fill="#F5E3D3" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="443.0" text-anchor="middle" font-size="19" fill="#1F1F1F">dbx_medallion (Databricks Job)</text><text x="390" y="443" text-anchor="start" font-size="17" fill="#1F1F1F">jobId, jobParameters: catalog = invest</text></svg><figcaption>pl_ingest calls pl_ingest_one for each dataset, then starts the Databricks job.</figcaption></figure>
-<div class="tw"><table class="t"><tr><th>Parameter</th><th>Where</th><th>Example</th></tr><tr><td><b>run_date</b></td><td>both pipelines</td><td>2026-03-02</td></tr><tr><td><b>databricks_job_id</b></td><td>pl_ingest</td><td>the id of the daily job</td></tr><tr><td><b>item</b></td><td>pl_ingest_one</td><td>one row: source, dataset, type, format, object, watermark</td></tr></table></div>
+<figure class="diagram"><svg viewBox="0 0 1040 480" role="img" aria-label="pl_ingest calls pl_ingest_one for each dataset, then starts the Databricks job."><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F1F1F"/></marker></defs><rect x="30" y="8" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="43.0" text-anchor="middle" font-size="19" fill="#1F1F1F">lkp_datasets (Lookup)</text><text x="390" y="43" text-anchor="start" font-size="17" fill="#1F1F1F">SELECT * FROM ingest.datasets_to_load(load_group)</text><line x1="195" y1="68" x2="195" y2="86" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="88" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="123.0" text-anchor="middle" font-size="19" fill="#1F1F1F">fe_dataset (ForEach)</text><text x="390" y="123" text-anchor="start" font-size="17" fill="#1F1F1F">runs pl_ingest_one once per row, with parameters item and run_date</text><line x1="195" y1="148" x2="195" y2="166" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="168" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="203.0" text-anchor="middle" font-size="19" fill="#1F1F1F">scr_start_run (Script)</text><text x="390" y="203" text-anchor="start" font-size="17" fill="#1F1F1F">ingest.start_run(source, dataset) returns run_id</text><line x1="195" y1="228" x2="195" y2="246" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="248" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="283.0" text-anchor="middle" font-size="19" fill="#1F1F1F">sw_type (Switch on item.type)</text><text x="390" y="283" text-anchor="start" font-size="17" fill="#1F1F1F">file: binary copy · api: REST to JSON · database: query to Parquet</text><line x1="195" y1="308" x2="195" y2="326" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="328" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="363.0" text-anchor="middle" font-size="19" fill="#1F1F1F">scr_succeeded / scr_failed</text><text x="390" y="363" text-anchor="start" font-size="17" fill="#1F1F1F">ingest.finish_run(...); the watermark moves only on success</text><line x1="195" y1="388" x2="195" y2="406" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="408" width="330" height="58" rx="14" fill="#F5E3D3" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="443.0" text-anchor="middle" font-size="19" fill="#1F1F1F">dbx_medallion (Databricks Job)</text><text x="390" y="443" text-anchor="start" font-size="17" fill="#1F1F1F">only if run_medallion: jobId, jobParameters: catalog = invest</text></svg><figcaption>pl_ingest calls pl_ingest_one for each dataset, then starts the Databricks job.</figcaption></figure>
+<div class="tw"><table class="t"><tr><th>Parameter</th><th>Where</th><th>Example</th></tr><tr><td><b>load_group</b></td><td>pl_ingest</td><td>reference, prices, positions or all</td></tr><tr><td><b>run_medallion</b></td><td>pl_ingest</td><td>true only for the last group of the day</td></tr><tr><td><b>run_date</b></td><td>both pipelines</td><td>2026-03-02</td></tr><tr><td><b>databricks_job_id</b></td><td>pl_ingest</td><td>the id of the daily job</td></tr><tr><td><b>item</b></td><td>pl_ingest_one</td><td>one row: source, dataset, type, format, object, watermark</td></tr></table></div>
+<h3>Dataset groups and when they run</h3>
+<p>Datasets that arrive at about the same time share a <code>load_group</code>, and each group has its own schedule trigger. All three call the same pipeline with different parameters. Times are examples: set them to when your sources actually deliver.</p>
+<div class="tw"><table class="t"><tr><th>Group</th><th>Time (UTC, Mon to Fri)</th><th>Datasets</th><th>Trigger</th><th>Runs Databricks</th></tr><tr><td><b>reference</b></td><td>18:00</td><td>bloomberg securities, refinitiv securities, account_master accounts</td><td><code>tr_reference</code></td><td>false</td></tr><tr><td><b>prices</b></td><td>19:00</td><td>ice prices</td><td><code>tr_prices</code></td><td>false</td></tr><tr><td><b>positions</b></td><td>22:00</td><td>custodian positions</td><td><code>tr_positions</code></td><td>true</td></tr></table></div>
+<figure class="diagram"><svg viewBox="0 0 1040 392" role="img" aria-label="How the 22:00 trigger passes parameters down to the Databricks job."><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F1F1F"/></marker></defs><rect x="30" y="8" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="43" text-anchor="middle" font-size="19" fill="#1F1F1F">Schedule trigger</text><text x="390" y="43" text-anchor="start" font-size="17" fill="#1F1F1F">22:00 UTC, Monday to Friday: tr_positions</text><line x1="195" y1="68" x2="195" y2="86" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="88" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="123" text-anchor="middle" font-size="19" fill="#1F1F1F">pl_ingest</text><text x="390" y="123" text-anchor="start" font-size="17" fill="#1F1F1F">load_group = positions, run_date = the scheduled day, run_medallion = true</text><line x1="195" y1="148" x2="195" y2="166" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="168" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="203" text-anchor="middle" font-size="19" fill="#1F1F1F">lkp_datasets</text><text x="390" y="203" text-anchor="start" font-size="17" fill="#1F1F1F">datasets_to_load(&#x27;positions&#x27;) returns one row: custodian</text><line x1="195" y1="228" x2="195" y2="246" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="248" width="330" height="58" rx="14" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="283" text-anchor="middle" font-size="19" fill="#1F1F1F">pl_ingest_one</text><text x="390" y="283" text-anchor="start" font-size="17" fill="#1F1F1F">item = that row, run_date passed down</text><line x1="195" y1="308" x2="195" y2="326" stroke="#1F1F1F" stroke-width="1.6" marker-end="url(#ah)"/><rect x="30" y="328" width="330" height="58" rx="14" fill="#F6F2FC" stroke="#1F1F1F" stroke-width="1.6"/><text x="195.0" y="363" text-anchor="middle" font-size="19" fill="#1F1F1F">Databricks job</text><text x="390" y="363" text-anchor="start" font-size="17" fill="#1F1F1F">started by job id, with catalog = invest</text></svg><figcaption>The 22:00 run, from trigger to Databricks. The earlier runs stop after ingestion.</figcaption></figure>
+<pre class="code">{
+  &quot;name&quot;: &quot;tr_positions&quot;,
+  &quot;properties&quot;: {
+    &quot;type&quot;: &quot;ScheduleTrigger&quot;,
+    &quot;typeProperties&quot;: {
+      &quot;recurrence&quot;: {
+        &quot;frequency&quot;: &quot;Week&quot;,
+        &quot;interval&quot;: 1,
+        &quot;startTime&quot;: &quot;2027-01-04T22:00:00Z&quot;,
+        &quot;timeZone&quot;: &quot;UTC&quot;,
+        &quot;schedule&quot;: {
+          &quot;weekDays&quot;: [
+            &quot;Monday&quot;,
+            &quot;Tuesday&quot;,
+            &quot;Wednesday&quot;,
+            &quot;Thursday&quot;,
+            &quot;Friday&quot;
+          ],
+          &quot;hours&quot;: [
+            22
+          ],
+          &quot;minutes&quot;: [
+            0
+          ]
+        }
+      }
+    },
+    &quot;pipelines&quot;: [
+      {
+        &quot;pipelineReference&quot;: {
+          &quot;referenceName&quot;: &quot;pl_ingest&quot;,
+          &quot;type&quot;: &quot;PipelineReference&quot;
+        },
+        &quot;parameters&quot;: {
+          &quot;load_group&quot;: &quot;positions&quot;,
+          &quot;run_date&quot;: &quot;@formatDateTime(trigger().scheduledTime,&#x27;yyyy-MM-dd&#x27;)&quot;,
+          &quot;run_medallion&quot;: true,
+          &quot;databricks_job_id&quot;: &quot;&lt;your job id&gt;&quot;
+        }
+      }
+    ]
+  }
+}</pre><p class="cap">The trigger passes the parameters · adf/triggers/tr_positions.json</p>
+<pre class="code">az datafactory pipeline create-run \
+  --resource-group &lt;resource group&gt; --factory-name &lt;factory&gt; --name pl_ingest \
+  --parameters &#x27;{&quot;load_group&quot;: &quot;prices&quot;, &quot;run_date&quot;: &quot;2027-01-04&quot;,
+                 &quot;run_medallion&quot;: false, &quot;databricks_job_id&quot;: &quot;&lt;your job id&gt;&quot;}&#x27;</pre><p class="cap">Run one group by hand, for example to load prices again</p>
+<p class="note">The 22:00 run starts the medallion job even if an earlier group failed, so check <code>ingest.run_log</code> before you trust the day. A trigger has to be published and started before it fires.</p>
+<h3>Inside the pipeline</h3>
 <pre class="code">{
   &quot;variableName&quot;: &quot;folder&quot;,
   &quot;value&quot;: {
